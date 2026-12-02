@@ -15,6 +15,49 @@ import type { ViewProps } from '@lynx-js/types'
 
 export type SheetSide = 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end'
 
+/**
+ * Optional local viewport inside SheetView. Wrap the backdrop and content
+ * together for a localized backdrop, or place SheetBackdrop as a sibling inside
+ * SheetView for a full-screen backdrop with a constrained sheet viewport (such as
+ * asymmetric safe areas).
+ * Pass `insets` (`top`, `right`, `bottom`, `left`, plus `enableRTL`-aware `start`
+ * and `end`) to inset the viewport from SheetView edges while subtracting from
+ * fallback viewport bounds on Frame 0, or pass explicit positive `width` and
+ * `height` in logical pixels for fixed-size sub-panes. Omitted axes auto-measure
+ * the positioner's own bounds on layout. `style` and `className` style the
+ * positioner element without entering snap or surface math.
+ * Updating `insets` or dimensions preserves the selected snap and active gestures.
+ * @zh SheetView 内可选的局部视口。可同时包裹背景遮罩与内容实现局部遮罩，
+ * 也可与 SheetBackdrop 在 SheetView 内并列放置，保留全屏遮罩并将面板视口约束在安全区域内。
+ * 传入 `insets`（支持物理四边与跟随 `enableRTL` 的 `start`/`end`）可按逻辑像素从容器边缘内缩视口，并在首帧同步从回退视口尺寸中扣除；对于固定尺寸子区域，也可直接传入正逻辑像素 `width` 和 `height`。未显式约束的轴会在布局时自动测量容器尺寸。`style` 与 `className` 仅用于样式控制，不参与吸附与表面计算。更新 `insets` 或宽高会保留吸附索引和正在进行的手势。
+ */
+export interface SheetPositionerProps extends ComponentBasicProps {
+  /**
+   * Edge offsets inside SheetView in logical pixels (`top`, `right`, `bottom`, `left`,
+   * plus logical `start` / `end` resolved against `SheetRoot`'s `enableRTL`).
+   * Positions the viewport edges and subtracts from fallback screen bounds on Frame 0.
+   * @zh SheetView 内的局部视口边缘内缩偏移（逻辑像素），支持物理四边及跟随 `SheetRoot` `enableRTL` 解析的 `start` / `end`。用于定位视口边缘并在首帧从回退屏幕尺寸中扣除。
+   */
+  insets?: SheetViewportInsets
+  /** Local viewport width in positive logical pixels (for fixed-size sub-panes). Overrides screenWidth and `insets` width subtraction; auto-measured when omitted. @zh 局部视口宽度，正逻辑像素（适用于固定尺寸子区域）；优先于 screenWidth 与 `insets` 水平扣减，省略时自动测量。 */
+  width?: number
+  /** Local viewport height in positive logical pixels (for fixed-size sub-panes). Overrides screenHeight and `insets` height subtraction; auto-measured when omitted. @zh 局部视口高度，正逻辑像素（适用于固定尺寸子区域）；优先于 screenHeight 与 `insets` 垂直扣减，省略时自动测量。 */
+  height?: number
+  /**
+   * Called whenever resolved local viewport dimensions become available or change.
+   * Fires for both explicit `width`/`height` props and auto-measured bounds.
+   * @zh 当局部视口尺寸首次可用或发生变化时触发，同时覆盖显式传入宽高和自动测量场景。
+   */
+  onSizeChange?: (size: SheetViewportSize) => void
+  children?: ReactNode
+  /**
+   * Native properties for the positioner view. Dimensions, clipping, and
+   * `insets` edge offsets are owned by SheetPositioner; use `insets` or `style` for placement.
+   * @zh 定位容器的原生属性。宽高、裁剪与 `insets` 边距由 SheetPositioner 管理，请使用 `insets` 或 `style` 设置位置。
+   */
+  positionerProps?: ViewProps
+}
+
 export interface SheetRootRef {
   /**
    * @docTypeFallback (index: number, opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void

@@ -1847,6 +1847,381 @@ Controls the Sheet's overlay layer and stacking order.
   }
 ]}/>
 
+### SheetPositioner {#api-sheet-positioner}
+
+Optional local viewport inside SheetView. Wrap the backdrop and content
+together for a localized backdrop, or place SheetBackdrop as a sibling inside
+SheetView for a full-screen backdrop with a constrained sheet viewport (such as
+asymmetric safe areas).
+Pass `insets` (`top`, `right`, `bottom`, `left`, plus `enableRTL`-aware `start`
+and `end`) to inset the viewport from SheetView edges while subtracting from
+fallback viewport bounds on Frame 0, or pass explicit positive `width` and
+`height` in logical pixels for fixed-size sub-panes. Omitted axes auto-measure
+the positioner's own bounds on layout. `style` and `className` style the
+positioner element without entering snap or surface math.
+Updating `insets` or dimensions preserves the selected snap and active gestures.
+
+<UIApiTable source={[
+  {
+    "name": "children",
+    "type": "ReactNode",
+    "summary": [],
+    "summary_zh": [],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "className",
+    "type": "string",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "className"
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "类名"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": true,
+    "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "height",
+    "type": "number",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Local viewport height in positive logical pixels (for fixed-size sub-panes). Overrides screenHeight and "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " height subtraction; auto-measured when omitted."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "局部视口高度，正逻辑像素（适用于固定尺寸子区域）；优先于 screenHeight 与 "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " 垂直扣减，省略时自动测量。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "insets",
+    "type": "SheetViewportInsets",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Edge offsets inside SheetView in logical pixels ("
+      },
+      {
+        "kind": "code",
+        "text": "`top`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`right`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`bottom`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`left`"
+      },
+      {
+        "kind": "text",
+        "text": ",\nplus logical "
+      },
+      {
+        "kind": "code",
+        "text": "`start`"
+      },
+      {
+        "kind": "text",
+        "text": " / "
+      },
+      {
+        "kind": "code",
+        "text": "`end`"
+      },
+      {
+        "kind": "text",
+        "text": " resolved against "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetRoot`"
+      },
+      {
+        "kind": "text",
+        "text": "'s "
+      },
+      {
+        "kind": "code",
+        "text": "`enableRTL`"
+      },
+      {
+        "kind": "text",
+        "text": ").\nPositions the viewport edges and subtracts from fallback screen bounds on Frame 0."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "SheetView 内的局部视口边缘内缩偏移（逻辑像素），支持物理四边及跟随 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetRoot`"
+      },
+      {
+        "kind": "text",
+        "text": " "
+      },
+      {
+        "kind": "code",
+        "text": "`enableRTL`"
+      },
+      {
+        "kind": "text",
+        "text": " 解析的 "
+      },
+      {
+        "kind": "code",
+        "text": "`start`"
+      },
+      {
+        "kind": "text",
+        "text": " / "
+      },
+      {
+        "kind": "code",
+        "text": "`end`"
+      },
+      {
+        "kind": "text",
+        "text": "。用于定位视口边缘并在首帧从回退屏幕尺寸中扣除。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "onSizeChange",
+    "type": "(size: SheetViewportSize) => void",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Called whenever resolved local viewport dimensions become available or change.\nFires for both explicit "
+      },
+      {
+        "kind": "code",
+        "text": "`width`"
+      },
+      {
+        "kind": "text",
+        "text": "/"
+      },
+      {
+        "kind": "code",
+        "text": "`height`"
+      },
+      {
+        "kind": "text",
+        "text": " props and auto-measured bounds."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "当局部视口尺寸首次可用或发生变化时触发，同时覆盖显式传入宽高和自动测量场景。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "positionerProps",
+    "type": "ViewProps",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Native properties for the positioner view. Dimensions, clipping, and\n"
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " edge offsets are owned by SheetPositioner; use "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " or "
+      },
+      {
+        "kind": "code",
+        "text": "`style`"
+      },
+      {
+        "kind": "text",
+        "text": " for placement."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "定位容器的原生属性。宽高、裁剪与 "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " 边距由 SheetPositioner 管理，请使用 "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " 或 "
+      },
+      {
+        "kind": "code",
+        "text": "`style`"
+      },
+      {
+        "kind": "text",
+        "text": " 设置位置。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "style",
+    "type": "CSSProperties",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "style"
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "样式"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": true,
+    "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "width",
+    "type": "number",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Local viewport width in positive logical pixels (for fixed-size sub-panes). Overrides screenWidth and "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " width subtraction; auto-measured when omitted."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "局部视口宽度，正逻辑像素（适用于固定尺寸子区域）；优先于 screenWidth 与 "
+      },
+      {
+        "kind": "code",
+        "text": "`insets`"
+      },
+      {
+        "kind": "text",
+        "text": " 水平扣减，省略时自动测量。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  }
+]}/>
+
 ### SheetContent {#api-sheet-content}
 
 The main content of the Sheet.
