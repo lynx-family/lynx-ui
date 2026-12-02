@@ -43,10 +43,17 @@ export const OverlayView = (props: OverlayViewProps) => {
 
   useEffect(() => {
     if (initialOverlayLevel !== undefined) {
+      let cancelled = false
       delayFrames(2, () => {
-        setIsOverlayVisible(true)
+        if (!cancelled) {
+          setIsOverlayVisible(true)
+        }
       })
+      return () => {
+        cancelled = true
+      }
     }
+    return undefined
   }, [])
 
   return container
