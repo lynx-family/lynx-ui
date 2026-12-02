@@ -502,6 +502,37 @@ export interface SheetNestedScrollContentProps
 }
 
 /**
+ * A body region that stays inside the local Sheet viewport safe-area boundaries
+ * as the panel moves, while keeping a constant view hierarchy so children never remount.
+ * @zh 在面板移动过程中保持在局部视口安全区边界内的内容区域，并保持固定节点层级以避免子组件重挂载。
+ */
+export interface SheetBodyProps extends ComponentBasicProps {
+  /**
+   * Body content.
+   * @zh 主体内容。
+   */
+  children?: ReactNode
+  /**
+   * Minimum distance from each supplied edge of the local viewport in logical pixels
+   * (`top`, `right`, `bottom`, `left`, plus logical `start`/`end` resolved with `enableRTL`).
+   * Place `SheetBody` inside `SheetContent` or `SheetNestedScrollContent` alongside any
+   * `SheetHandle` that should continue moving with the panel. Multiple `SheetBody` regions
+   * can be mounted independently. Clamping uses hardware `overflow: hidden` + `transform`
+   * with zero layout writes during steady drags across all four sides (including `'fit'`).
+   * @zh 距离局部视口各边的最小安全边距（逻辑像素，支持 `top`、`right`、`bottom`、`left` 及跟随 `enableRTL` 的 `start`、`end`）。可将 `SheetBody` 与跟随面板移动的 `SheetHandle` 并列放入 `SheetContent` 或 `SheetNestedScrollContent`，支持挂载多个独立的 `SheetBody`。拖拽期间通过 `overflow: hidden` 与 `transform` 裁剪，零布局重排。
+   */
+  viewportInsets?: SheetViewportInsets
+  /**
+   * Native view properties applied to the inner content node alongside `className` and `style`.
+   * @zh 作用于内层内容容器（与 `className` 和 `style` 同一节点）的原生 view 属性。
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  bodyViewProps?: ViewProps
+}
+
+/**
  * The root component of the Sheet, containing all of its child components.
  * @zh Sheet 的根组件，包含其所有子组件。
  */

@@ -13,9 +13,10 @@ This directory contains examples for the Sheet component.
 - **AutoHeight**: Sheet with auto height.
 - **Attached**: Default extended background coverage during upward rubber-banding.
 - **Floating**: Bounded coverage, independent 0px/8px bottom gap, and live coverage changes without replacing the scroll node.
-- **Positioner**: Host-sized local pane with dynamic resizing and asymmetric safe-area insets.
+- **FloatingFit**: A content-sized floating panel that responds to content changes.
 - **SurfaceRef**: A custom Motion spring animates the painted surface width on the main thread.
 - **Transition**: Floating-to-fullscreen styling after snap selection, including an intermediate snap and an immediate snap.
+- **SafeArea**: A moving handle beside a protected `SheetBody`, with simulated top/right viewport insets, a floating bottom gap, coordinated scrolling, and a main-thread fullscreen width/corner spring.
 - **Tablet**: Tablet-friendly Sheet layout.
 - **GestureScrollView**: Default same-finger handoff between Sheet and ScrollView.
 - **GestureList**: Coordinated handoff between the Sheet and native list scrolling.
