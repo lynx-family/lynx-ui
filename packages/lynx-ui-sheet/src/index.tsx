@@ -10,23 +10,33 @@ export { SheetHandle } from './SheetHandle'
 export { SheetFooter } from './SheetFooter'
 export { SheetView } from './SheetView'
 export { useSheetScrollGesture, useSnap } from './hooks'
+export { useSheetSurface } from './hooks/useSheetSurface'
 
 export type {
   SheetBackdropProps,
   SheetContentProps,
+  SheetCornerRadius,
   SheetFitBounds,
   SheetFitSnapPoint,
-  SheetFooterProps,
   SheetGestureConfig,
-  SheetGestureRelations,
-  SheetHandleProps,
   SheetNestedScrollContentProps,
   SheetNestedScrollRenderProps,
+  SheetGestureRelations,
+  SheetPresenceState,
   SheetRootProps,
-  SheetRootRef,
   SheetSide,
   SheetSnapPoint,
+  SheetSurfaceAlign,
+  SheetSurfaceController,
+  SheetSurfaceFrame,
+  SheetSurfaceHandle,
+  SheetSurfaceOptions,
   SheetSurfaceSize,
-  SheetTransition,
   SheetViewProps,
-} from './types/index.docs'
+  SheetViewportInsets,
+  SheetViewportSize,
+  SheetHandleProps,
+  SheetFooterProps,
+  SheetTransition,
+  SheetRootRef,
+} from './types'

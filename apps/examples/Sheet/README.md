@@ -11,6 +11,7 @@ This directory contains examples for the Sheet component.
 - **DefaultOpen**: Uncontrolled Sheet with `defaultShow` enabled.
 - **Imperative**: Imperative usage of Sheet.
 - **AutoHeight**: Sheet with auto height.
+- **Attached**: Default extended background coverage during upward rubber-banding.
 - **Tablet**: Tablet-friendly Sheet layout.
 - **GestureScrollView**: Default same-finger handoff between Sheet and ScrollView.
 - **GestureList**: Coordinated handoff between the Sheet and native list scrolling.
