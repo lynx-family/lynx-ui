@@ -4,8 +4,14 @@
 
 import type { ReactNode } from '@lynx-js/react'
 
+import type {
+  GestureKind,
+  NativeGesture,
+  PanGestureConfig,
+} from '@lynx-js/gesture-runtime'
 import type { ComponentBasicProps } from '@lynx-js/lynx-ui-common'
 import type { OverlayViewProps } from '@lynx-js/lynx-ui-overlay'
+import type { ViewProps } from '@lynx-js/types'
 
 export type SheetSide = 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end'
 
@@ -91,6 +97,60 @@ export interface SheetTransitionTween {
 export type SheetTransition = SheetTransitionSpring | SheetTransitionTween
 
 /**
+ * Panel size or fit bound inside the viewport, expressed in logical pixels,
+ * a `'px'` string, or a percentage string of the viewport.
+ * @docTypeFallback number | `${number}%` | `${number}px`
+ * @zh 视口内的面板尺寸或 fit 尺寸约束，支持逻辑像素数值、`'px'` 字符串或相对视口尺寸的百分比字符串。
+ */
+export type SheetSurfaceSize = number | `${number}%` | `${number}px`
+
+/**
+ * Main-axis bounds for a bounded `'fit'` snap point inside `snapPoints`,
+ * applied to the total `'fit'` panel size (including `SheetFooter` height).
+ * Values accept logical pixels, `'px'` strings, or viewport percentages.
+ * @zh 有界 `'fit'` 吸附点的主轴尺寸上下限（作用于包含 `SheetFooter` 的整体面板高度/宽度），支持逻辑像素数值、`'px'` 字符串或基于视口主轴尺寸的百分比字符串。
+ */
+export interface SheetFitBounds {
+  /**
+   * Minimum total panel size along the main axis in logical pixels, `'px'` string, or viewport percentage.
+   * @zh 主轴方向的整体面板最小尺寸，支持逻辑像素数值、`'px'` 字符串或视口百分比字符串。
+   */
+  min?: SheetSurfaceSize
+  /**
+   * Maximum total panel size along the main axis in logical pixels, `'px'` string, or viewport percentage.
+   * @zh 主轴方向的整体面板最大尺寸，支持逻辑像素数值、`'px'` 字符串或视口百分比字符串。
+   */
+  max?: SheetSurfaceSize
+}
+
+/**
+ * Bounded `'fit'` snap point entry for `snapPoints`. Passing `{ fit: {} }` is
+ * equivalent to `'fit'`.
+ * @zh `snapPoints` 中带上下限约束的 `'fit'` 吸附点配置；传入 `{ fit: {} }` 等同于 `'fit'`。
+ */
+export interface SheetFitSnapPoint {
+  /**
+   * Minimum and maximum bounds for this `'fit'` snap point.
+   * @zh 该 `'fit'` 吸附点的最小/最大尺寸约束。
+   */
+  fit: SheetFitBounds
+}
+
+/**
+ * A snap point entry accepted by `SheetRoot.snapPoints`.
+ * Accepts logical pixel numbers, `'%'` / `'px'` strings, `'fit'`, or `{ fit: { min?, max? } }`.
+ * @docTypeFallback number | 'fit' | `${number}%` | `${number}px` | (string & {}) | SheetFitSnapPoint
+ * @zh `SheetRoot.snapPoints` 支持的吸附点项：像素数值、百分比/`px` 字符串、`'fit'` 或 `{ fit: { min?, max? } }`。
+ */
+export type SheetSnapPoint =
+  | number
+  | 'fit'
+  | `${number}%`
+  | `${number}px`
+  | (string & {})
+  | SheetFitSnapPoint
+
+/**
  * The main content of the Sheet.
  * @zh Sheet 的主要内容。
  */
@@ -125,20 +185,42 @@ export interface SheetContentProps extends ComponentBasicProps {
   innerClassName?: string
   /**
    * Inline styles for the inner layer.
-   * Use this for content layout and sizing styles.
-   * Note: Visual styles (background, borderRadius, etc.) should be set via
-   * the main `style` prop which applies to the moving surface layer.
+   * Use this for content layout and sizing styles. Visual styles can also be
+   * applied here for a separately styled inner panel. The outer `style` prop
+   * styles the painted surface; Sheet owns its coverage height and movement.
    * In horizontal drawer mode, set drawer width here so `'fit'` can resolve
    * from the measured drawer width.
    * @zh 内层容器的内联样式。
    * 用于设置内容区域的布局和尺寸样式。
-   * 注意：背景、圆角等视觉样式应通过主 `style` 属性设置，该属性会应用到移动的 surface 层。
+   * 内层面板与外层宽度不同时，也可以在此设置背景和圆角。主 `style` 属性作用于背景面板，Sheet 管理覆盖高度和位移。
    * 在水平抽屉模式下，应在这里设置抽屉宽度，这样 `'fit'` 才能根据测量得到的抽屉宽度完成解析。
    * @Android
    * @iOS
    * @Harmony
    */
   innerStyle?: ComponentBasicProps['style']
+  /**
+   * Native view properties for the outer painted surface. Sheet owns its ref,
+   * layout measurement, gesture handlers, class name, and style; use `className`
+   * and `style` for styling.
+   * @zh 外层表面面板的原生 view 属性。Sheet 管理引用、布局测量、手势、类名和样式；
+   * 请使用 `className` 和 `style` 设置样式。
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  surfaceViewProps?: ViewProps
+  /**
+   * Native view properties for the inner panel. Sheet owns its ref, layout
+   * measurement, gesture handlers, class name, and style; use `innerClassName`
+   * and `innerStyle` for styling.
+   * @zh 内层面板的原生 view 属性。Sheet 管理引用、布局测量、手势、类名和样式；
+   * 请使用 `innerClassName` 和 `innerStyle` 设置样式。
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  innerViewProps?: ViewProps
   /**
    * children
    * @zh 子元素
@@ -147,6 +229,69 @@ export interface SheetContentProps extends ComponentBasicProps {
    * @Harmony
    */
   children?: ReactNode
+}
+
+export type SheetGestureConfig = Pick<
+  PanGestureConfig,
+  'enabled' | 'minDistance'
+>
+
+/**
+ * An optional action region pinned to the visible bottom sheet boundary.
+ * Place one SheetFooter directly inside SheetContent or SheetNestedScrollContent,
+ * outside any scrolling node. Supports side="bottom" only. Its intrinsic height
+ * contributes to 'fit' snap points; numeric and percentage snaps stay unchanged.
+ * Do not include the footer height again in the body's intrinsic 'fit' height.
+ * Position, transform, and transition are managed by the Sheet.
+ */
+export interface SheetFooterProps extends ComponentBasicProps {
+  /** Footer content. */
+  children?: ReactNode
+  /**
+   * Reports the measured height on layout changes and zero on unmount, not animation frames.
+   * Use it to reserve bottom padding in a custom scroll container. SheetFooter
+   * does not modify scroll padding or automatically handle keyboard/safe-area insets.
+   */
+  onHeightChange?: (height: number) => void
+}
+
+export interface SheetGestureRelations {
+  simultaneousWith?: GestureKind[]
+  /**
+   * Gestures that take priority over the Sheet pan. To isolate a same-axis
+   * native scroll region, bind its own NativeGesture and enable native
+   * consumption with manager.consumeGesture(true) in its onBegin callback.
+   */
+  waitFor?: GestureKind[]
+  continueWith?: GestureKind[]
+}
+
+export interface SheetNestedScrollRenderProps {
+  /**
+   * The coordinated native gesture to bind to the outermost main-axis scrolling
+   * node. This is the same object returned by useSheetScrollGesture().
+   */
+  scrollGesture: NativeGesture
+}
+
+/**
+ * A SheetContent replacement that coordinates sheet dragging and native scrolling;
+ * all other parts are reused.
+ * Requires enableNewGesture: true and LynxSDK 3.2 or newer.
+ */
+export interface SheetNestedScrollContentProps
+  extends Omit<SheetContentProps, 'children'>
+{
+  /**
+   * Regular content or a render function receiving the coordinated scroll
+   * gesture. Deep descendants can access the same gesture with
+   * useSheetScrollGesture().
+   */
+  children?: ReactNode | ((props: SheetNestedScrollRenderProps) => ReactNode)
+  /** Native pan recognition thresholds. */
+  gestureConfig?: SheetGestureConfig
+  /** Relationships between the Sheet pan and external gestures. */
+  gestureRelations?: SheetGestureRelations
 }
 
 /**
@@ -176,31 +321,38 @@ export interface SheetRootProps extends ComponentBasicProps {
    */
   enableRTL?: boolean
   /**
-   * The snap points of the Sheet. Can be pixel numbers, percentages, or 'fit'.
+   * The snap points of the Sheet. Can be pixel numbers, percentages, `'fit'`,
+   * or a bounded fit entry `{ fit: { min?, max? } }`.
    * - Numbers are treated as pixel values
    * - Percentages (e.g., '50%') are relative to screen height for `top` / `bottom`,
    *   and relative to screen width for `left` / `right` / `start` / `end`
-   * - 'fit' dynamically resolves to the measured content height for `top` / `bottom`,
+   * - `'fit'` dynamically resolves to the measured content height for `top` / `bottom`,
    *   and the measured content width for `left` / `right` / `start` / `end`
+   * - `{ fit: { min?, max? } }` resolves `'fit'` with main-axis bounds on the total
+   *   panel size (including `SheetFooter` height)
+   * - Bottom `'fit'` is capped at the viewport height.
+   *   Use scrollable content when the content exceeds that space.
    * @defaultValue ['fit']
    * The index order follows the order of this array.
    * @example snapPoints={['fit', '80%']} // First snap fits content, second is 80% of screen
-   * @zh Sheet 的吸附点。可以是像素数值、百分比或 'fit'。
+   * @zh Sheet 的吸附点。可以是像素数值、百分比、`'fit'` 或 `{ fit: { min?, max? } }`。
    * - 数字被视为像素值
    * - 百分比（例如 '50%'）在 `top` / `bottom` 模式下相对于屏幕高度，在 `left` / `right` / `start` / `end` 模式下相对于屏幕宽度
-   * - 'fit' 在 `top` / `bottom` 模式下动态解析为测量的内容高度，在 `left` / `right` / `start` / `end` 模式下动态解析为测量的内容宽度
+   * - `'fit'` 在 `top` / `bottom` 模式下动态解析为测量的内容高度，在 `left` / `right` / `start` / `end` 模式下动态解析为测量的内容宽度
+   * - `{ fit: { min?, max? } }` 为 `'fit'` 指定包含 `SheetFooter` 的整体面板主轴上下限
    * 索引顺序与该数组顺序一致。
    */
-  snapPoints?: Array<number | string>
+  snapPoints?: SheetSnapPoint[]
   /**
    * The initial snap point index.
    * @zh 初始吸附点索引。
    */
   initialSnap?: number
   /**
-   * Callback when the snap point changes.
+   * Called when the Sheet settles at a different snap index. During a drag,
+   * the Sheet waits for the touch to end, including after a nested scroll handoff.
    * `value` is the resolved snap point in pixels.
-   * @zh 吸附点变化时的回调。
+   * @zh Sheet 到达不同的吸附档位时触发。拖拽时会等待触摸结束，即使手势已交给嵌套滚动容器。
    * `value` 表示换算后的像素值。
    */
   onSnapChange?: (index: number, value: number) => void
@@ -228,12 +380,19 @@ export interface SheetRootProps extends ComponentBasicProps {
    * If false, disables rubber band effect.
    * If number, enables rubber band effect with the specified coefficient.
    * If object, allows specifying coefficient and max distance.
+   * Sheet-owned over-drag follows total finger displacement and holds until
+   * touch-up or cancellation. Its resistance geometry is sampled when the
+   * Sheet acquires the drag. Nested content uses its own native bounce settings
+   * after handoff at the maximum snap; this option does not enable content bounce.
    * @zh 橡皮筋效果配置。
    * 默认情况下，垂直 Sheet（`top` / `bottom`）启用橡皮筋效果，水平抽屉（`left` / `right` / `start` / `end`）禁用。
    * 如果为 true，启用默认橡皮筋效果（系数 0.5）。
    * 如果为 false，禁用橡皮筋效果。
    * 如果为数字，启用指定系数的橡皮筋效果。
    * 如果为对象，允许指定系数和最大距离。
+   * Sheet 的越界阻尼跟随手指累计位移，在抬手或取消前保持拖拽位置。
+   * 阻尼几何参数在 Sheet 接管拖拽时采样。嵌套内容在最大吸附点交接后
+   * 使用自身的原生回弹配置；此选项不会启用内容回弹。
    */
   rubberBand?: boolean | number | { coeff?: number, max?: number }
   /**

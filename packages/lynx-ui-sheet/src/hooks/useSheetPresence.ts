@@ -6,6 +6,8 @@ import type { MainThreadRef } from '@lynx-js/react'
 
 import { PresenceState } from '@lynx-js/lynx-ui-presence'
 
+import type { SheetPresenceState } from '../types'
+
 // Define valid state transitions to enforce state machine correctness
 const VALID_TRANSITIONS: Record<PresenceState, PresenceState[]> = {
   [PresenceState.Initial]: [PresenceState.Entering, PresenceState.Left],
@@ -19,20 +21,46 @@ const VALID_TRANSITIONS: Record<PresenceState, PresenceState[]> = {
 export interface SheetPresenceCallbacks {
   onEntered?: () => void
   onDismiss?: () => void
-  onUnmount?: () => void
-  onBeforeDismiss?: () => void
+  onUnmount?: (closedEpoch?: number) => void
+  onBeforeDismiss?: (leavingEpoch?: number) => void
+  onPresenceChangeMT?: (state: SheetPresenceState) => void
+}
+
+function mapPresenceStateMT(
+  state: PresenceState,
+): SheetPresenceState | null {
+  'main thread'
+  switch (state) {
+    case PresenceState.Entering:
+      return 'entering'
+    case PresenceState.Entered:
+      return 'entered'
+    case PresenceState.Leaving:
+      return 'exiting'
+    case PresenceState.Left:
+      return 'exited'
+    default:
+      return null
+  }
 }
 
 export function useSheetPresence(
   callbacks: SheetPresenceCallbacks,
   externalRef?: MainThreadRef<PresenceState>,
+  openEpochMTRef?: MainThreadRef<number>,
 ) {
   const internalRef = useMainThreadRef<PresenceState>(
     PresenceState.Left,
   )
   const presenceStateMTRef = externalRef ?? internalRef
 
-  const { onEntered, onDismiss, onUnmount, onBeforeDismiss } = callbacks
+  const {
+    onEntered,
+    onDismiss,
+    onUnmount,
+    onBeforeDismiss,
+    onPresenceChangeMT,
+  } = callbacks
 
   const transitionTo = (next: PresenceState) => {
     'main thread'
@@ -54,6 +82,10 @@ export function useSheetPresence(
     }
 
     presenceStateMTRef.current = next
+    const mapped = mapPresenceStateMT(next)
+    if (mapped) {
+      onPresenceChangeMT?.(mapped)
+    }
 
     switch (next) {
       case PresenceState.Entered:
@@ -63,7 +95,7 @@ export function useSheetPresence(
         break
       case PresenceState.Leaving:
         if (onBeforeDismiss) {
-          runOnBackground(onBeforeDismiss)()
+          runOnBackground(onBeforeDismiss)(openEpochMTRef?.current)
         }
         break
       case PresenceState.Left:
@@ -71,7 +103,7 @@ export function useSheetPresence(
           runOnBackground(onDismiss)()
         }
         if (onUnmount) {
-          runOnBackground(onUnmount)()
+          runOnBackground(onUnmount)(openEpochMTRef?.current)
         }
         break
       default:

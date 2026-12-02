@@ -6,22 +6,26 @@ import { runOnBackground, useMainThreadRef } from '@lynx-js/react'
 import type { MainThreadRef } from '@lynx-js/react'
 
 import { PresenceState } from '@lynx-js/lynx-ui-presence'
+import { createMotionValue } from '@lynx-js/motion/mini'
 import type { MotionValue } from '@lynx-js/motion/mini'
 
 import { useSheetPresence } from './useSheetPresence'
-import type { SheetTransition } from '../types'
+import type { SheetRootProps, SheetTransition } from '../types'
 
 export interface SheetControllerOptions {
   onEntered?: () => void
   onDismiss?: () => void
-  onUnmount?: () => void
-  onBeforeDismiss?: () => void
+  onUnmount?: (closedEpoch?: number) => void
+  onBeforeDismiss?: (leavingEpoch?: number) => void
   onResurrected?: () => void
+  onPresenceChangeMT?: SheetRootProps['main-thread:onPresenceChange']
   presenceStateMTRef?: MainThreadRef<PresenceState>
+  openEpochMTRef?: MainThreadRef<number>
 }
 
 export interface SheetControllerAnimationDeps {
   yRef: MainThreadRef<MotionValue<number>>
+  stopAnimationMT: () => void
   animateToMT: (
     value: number,
     cb?: () => void,
@@ -30,9 +34,17 @@ export interface SheetControllerAnimationDeps {
   getTargetForSnap: (index: number) => number
   getResolvedSnapPointValues: () => number[]
   onSnapChangeMT: (index: number, value: number) => void
+  onSnapStartMT?: SheetRootProps['main-thread:onSnapStart']
+  onDragStartNotifyMT?: SheetRootProps['main-thread:onDragStart']
+  onOpeningMT?: (entryTargetSize?: number) => void
+  onEntryTargetMT?: (entryTargetSize: number) => void
+  onDraggingMT?: () => void
+  onClosedBeforeEntryMT?: () => void
+  onSettledMT?: () => void
   enterAnimation: SheetTransition
   exitAnimation: SheetTransition
   initialSnap: number
+  retargetAnimationMT?: (value: number, complete: () => void) => boolean
 }
 
 /**
@@ -50,18 +62,29 @@ export function useSheetController(
     onUnmount,
     onBeforeDismiss,
     onResurrected,
+    onPresenceChangeMT,
     presenceStateMTRef: presenceStateMTRefProp,
+    openEpochMTRef,
   } = options
 
   const {
     yRef,
+    stopAnimationMT,
     animateToMT,
     getTargetForSnap,
     getResolvedSnapPointValues,
     onSnapChangeMT,
+    onSnapStartMT,
+    onDragStartNotifyMT,
+    onOpeningMT,
+    onEntryTargetMT,
+    onDraggingMT,
+    onClosedBeforeEntryMT,
+    onSettledMT,
     enterAnimation,
     exitAnimation,
     initialSnap,
+    retargetAnimationMT,
   } = deps
 
   const {
@@ -76,8 +99,10 @@ export function useSheetController(
       onDismiss,
       onUnmount,
       onBeforeDismiss,
+      onPresenceChangeMT,
     },
     presenceStateMTRefProp,
+    openEpochMTRef,
   )
 
   // Pending snap index and options (for 'fit' snap points that resolve after layout)
@@ -85,9 +110,23 @@ export function useSheetController(
     {
       index: number
       isEntry: boolean
+      fromClosed?: boolean
+      animate?: boolean
       animationConfig?: SheetTransition
     } | null
   >(null)
+  const activeSnapMTRef = useMainThreadRef<number | null>(null)
+
+  function beginOpeningMT(entryTargetSize?: number) {
+    'main thread'
+    if (
+      presenceStateMTRef.current === PresenceState.Left
+      || presenceStateMTRef.current === PresenceState.Leaving
+    ) {
+      onOpeningMT?.(entryTargetSize)
+    }
+    enter()
+  }
 
   /**
    * Complete a snap transition - handle state changes after animation
@@ -97,9 +136,11 @@ export function useSheetController(
     if (presenceStateMTRef.current === PresenceState.Entering) {
       onSnapChangeMT(index, value)
       entered()
+      onSettledMT?.()
     } else if (presenceStateMTRef.current === PresenceState.Entered) {
       // Already entered, just update snap index
       onSnapChangeMT(index, value)
+      onSettledMT?.()
     }
     // If Leaving/Left, close animation took over - do nothing
   }
@@ -113,34 +154,61 @@ export function useSheetController(
       animate?: boolean
       animationConfig?: SheetTransition
       isEntry?: boolean
+      fromClosed?: boolean
     },
   ) {
     'main thread'
+    const wasClosingOrClosed = presenceStateMTRef.current === PresenceState.Left
+      || presenceStateMTRef.current === PresenceState.Leaving
+    const fromClosed = opts?.fromClosed === true || wasClosingOrClosed
     const target = getTargetForSnap(index)
     const values = getResolvedSnapPointValues()
+    if (wasClosingOrClosed) {
+      onOpeningMT?.(target >= 0 ? target : undefined)
+      enter()
+    }
 
     // If target is -1, snap point not yet resolved (e.g., 'fit')
     // Queue for later when layout completes
     if (target === -1) {
       pendingSnapMTRef.current = {
         index,
-        isEntry: opts?.isEntry ?? false,
+        isEntry: opts?.isEntry === true
+          || (fromClosed && index === initialSnap),
+        fromClosed,
+        animate: opts?.animate,
         animationConfig: opts?.animationConfig,
       }
       return
     }
 
-    // If called when Left, transition to Entering first
-    if (presenceStateMTRef.current === PresenceState.Left) {
-      enter()
+    if (fromClosed && !wasClosingOrClosed) {
+      onEntryTargetMT?.(target)
     }
 
-    yRef.current.stop()
+    stopAnimationMT()
     const defaultConfig = opts?.isEntry ? enterAnimation : undefined
 
     const clampedIndex = Math.max(0, Math.min(index, values.length - 1))
+    // A new snap can interrupt the opening animation before presence reaches
+    // Entered, and an imperative snap from closed to a non-initial snap index
+    // must notify onSnapStartMT so surface transitions run immediately.
+    const isInitialEntry = opts?.isEntry === true
+      || (fromClosed && clampedIndex === initialSnap)
+    activeSnapMTRef.current = clampedIndex
+    if (!fromClosed && !isInitialEntry) {
+      onDraggingMT?.()
+    }
+    if (!isInitialEntry) {
+      onSnapStartMT?.(
+        clampedIndex,
+        values[clampedIndex],
+        opts?.animate !== false,
+      )
+    }
 
     if (opts?.animate === false) {
+      if (!yRef.current) yRef.current = createMotionValue(0)
       yRef.current.jump(target)
       completeSnapTransition(index, values[clampedIndex])
     } else {
@@ -163,19 +231,27 @@ export function useSheetController(
     animationConfig?: SheetTransition
   }) {
     'main thread'
-    // Guard: skip if already showing or shown
-    if (
-      presenceStateMTRef.current === PresenceState.Entering
-      || presenceStateMTRef.current === PresenceState.Entered
-    ) {
+    if (presenceStateMTRef.current === PresenceState.Entered) {
+      return
+    }
+    if (presenceStateMTRef.current === PresenceState.Entering) {
+      if (opts?.animate === false || opts?.animationConfig !== undefined) {
+        snapToMT(initialSnap, {
+          animate: opts.animate,
+          animationConfig: opts.animationConfig,
+          isEntry: true,
+        })
+      }
       return
     }
 
-    enter()
+    const initialTarget = getTargetForSnap(initialSnap)
+    beginOpeningMT(initialTarget >= 0 ? initialTarget : undefined)
     snapToMT(initialSnap, {
       animate: opts?.animate,
       animationConfig: opts?.animationConfig,
       isEntry: true,
+      fromClosed: true,
     })
   }
 
@@ -187,19 +263,28 @@ export function useSheetController(
     animationConfig?: SheetTransition
   }) {
     'main thread'
-    // Guard: skip if already closing or closed
-    if (
-      presenceStateMTRef.current === PresenceState.Leaving
-      || presenceStateMTRef.current === PresenceState.Left
-    ) {
+    // Guard: skip if already closing
+    if (presenceStateMTRef.current === PresenceState.Leaving) {
+      return
+    }
+    if (presenceStateMTRef.current === PresenceState.Left) {
+      activeSnapMTRef.current = null
+      pendingSnapMTRef.current = null
+      onClosedBeforeEntryMT?.()
+      if (onUnmount) {
+        runOnBackground(onUnmount)(openEpochMTRef?.current)
+      }
       return
     }
 
-    yRef.current.stop()
+    activeSnapMTRef.current = null
+    pendingSnapMTRef.current = null
+    stopAnimationMT()
     leave()
     const target = 0
 
     if (opts?.animate === false) {
+      if (!yRef.current) yRef.current = createMotionValue(0)
       yRef.current.jump(target)
       left()
     } else {
@@ -228,7 +313,7 @@ export function useSheetController(
       return
     }
 
-    yRef.current.stop()
+    stopAnimationMT()
     enter()
 
     // Notify background to sync React show state
@@ -248,22 +333,34 @@ export function useSheetController(
     pendingSnapMTRef.current = null
     snapToMT(pending.index, {
       isEntry: pending.isEntry,
+      fromClosed: pending.fromClosed,
+      animate: pending.animate,
       animationConfig: pending.animationConfig,
     })
   }
 
   /**
-   * Called by gesture handler when user starts a vertical drag
+   * Stop running animations or resurrect a closing sheet during an active drag
+   * rebase without re-emitting the public `onDragStart` callback.
    */
-  function onDragStartMT() {
+  function onDragRebaseMT() {
     'main thread'
-    // If currently closing, resurrect
+    activeSnapMTRef.current = null
     if (presenceStateMTRef.current === PresenceState.Leaving) {
       resurrectMT()
     } else {
-      // Just stop any running animation
-      yRef.current.stop()
+      stopAnimationMT()
     }
+    onDraggingMT?.()
+  }
+
+  /**
+   * Called by gesture handler when user starts a sheet drag
+   */
+  function onDragStartMT() {
+    'main thread'
+    onDragRebaseMT()
+    onDragStartNotifyMT?.()
   }
 
   /**
@@ -282,6 +379,8 @@ export function useSheetController(
    */
   function onDragEndCloseMT(opts?: { animationConfig?: SheetTransition }) {
     'main thread'
+    activeSnapMTRef.current = null
+    pendingSnapMTRef.current = null
     // Transition to close if not already
     if (
       presenceStateMTRef.current !== PresenceState.Leaving
@@ -303,6 +402,48 @@ export function useSheetController(
     )
   }
 
+  /** Reconcile local geometry without opening, firing a snap-start, or moving a drag. */
+  function reconcileSnapMT(previousOffsets: number[]) {
+    'main thread'
+    if (
+      presenceStateMTRef.current === PresenceState.Leaving
+      || presenceStateMTRef.current === PresenceState.Left
+    ) return
+    if (pendingSnapMTRef.current) {
+      resolvePendingSnapMT()
+      return
+    }
+    const index = activeSnapMTRef.current
+    if (index === null) return
+    const target = getTargetForSnap(index)
+    const value = getResolvedSnapPointValues()[index]
+    if (target < 0 || target === previousOffsets[index]) return
+    if (presenceStateMTRef.current === PresenceState.Entering) {
+      onEntryTargetMT?.(target)
+    }
+    const complete = () => {
+      'main thread'
+      completeSnapTransition(index, value)
+    }
+    if (retargetAnimationMT?.(target, complete)) return
+    const currentY = yRef.current ? yRef.current.get() : 0
+    if (Math.abs(currentY - previousOffsets[index]) < 0.5) {
+      if (!yRef.current) yRef.current = createMotionValue(0)
+      yRef.current.jump(target)
+      complete()
+    }
+  }
+
+  function canSettleHandoffMT() {
+    'main thread'
+    return (
+      presenceStateMTRef.current !== PresenceState.Leaving
+      && presenceStateMTRef.current !== PresenceState.Left
+      && activeSnapMTRef.current === null
+      && pendingSnapMTRef.current === null
+    )
+  }
+
   return {
     presenceStateMTRef,
     // Commands
@@ -311,10 +452,13 @@ export function useSheetController(
     snapToMT,
     // Gesture handlers
     onDragStartMT,
+    onDragRebaseMT,
     onDragEndSnapMT,
     onDragEndCloseMT,
+    canSettleHandoffMT,
     resurrectMT,
     // Layout helpers
     resolvePendingSnapMT,
+    reconcileSnapMT,
   }
 }

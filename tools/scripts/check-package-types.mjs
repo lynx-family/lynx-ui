@@ -87,6 +87,12 @@ function isRelevantDiagnostic(diagnostic, packages) {
 }
 
 function formatDiagnostic(diagnostic) {
+  if (!diagnostic.file) {
+    return `TS${diagnostic.code}: ${
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+    }`
+  }
+
   const position = diagnostic.file.getLineAndCharacterOfPosition(
     diagnostic.start ?? 0,
   )
@@ -96,6 +102,131 @@ function formatDiagnostic(diagnostic) {
   return `${location} TS${diagnostic.code}: ${
     ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
   }`
+}
+
+function checkGestureRuntimeConsumerTypes(label, moduleResolution, module) {
+  const gestureRuntimeBridgePath = path.join(
+    packagesRoot,
+    'lynx-ui-list',
+    '__gesture-runtime__.mts',
+  )
+  const consumerPath = path.join(
+    packagesRoot,
+    'lynx-ui',
+    '__gesture-props-consumer__.mts',
+  )
+  const virtualFiles = new Map([
+    [
+      gestureRuntimeBridgePath,
+      `export type {
+  BaseGesture,
+  ComposedGesture,
+  DefaultScrollGesture,
+  FlingGesture,
+  LongPressGesture,
+  NativeGesture,
+  PanGesture,
+  TapGesture,
+} from '@lynx-js/gesture-runtime'
+`,
+    ],
+    [
+      consumerPath,
+      `import type {
+  FeedListProps as AggregateFeedListProps,
+  ListProps as AggregateListProps,
+  ScrollCoordinatorProps as AggregateScrollCoordinatorProps,
+  ScrollViewProps as AggregateScrollViewProps,
+  SheetGestureRelations as AggregateSheetGestureRelations,
+  SheetNestedScrollRenderProps as AggregateSheetNestedScrollRenderProps,
+} from './dist/index.js'
+import type { FeedListProps } from '@lynx-js/lynx-ui-feed-list'
+import type { ListProps } from '@lynx-js/lynx-ui-list'
+import type { ScrollCoordinatorProps } from '@lynx-js/lynx-ui-scroll-coordinator'
+import type { ScrollViewProps } from '@lynx-js/lynx-ui-scroll-view'
+import type {
+  SheetGestureRelations,
+  SheetNestedScrollRenderProps,
+} from '@lynx-js/lynx-ui-sheet'
+import type {
+  BaseGesture,
+  ComposedGesture,
+  DefaultScrollGesture,
+  FlingGesture,
+  LongPressGesture,
+  NativeGesture,
+  PanGesture,
+  TapGesture,
+} from '../lynx-ui-list/__gesture-runtime__.mjs'
+
+declare const gesture:
+  | BaseGesture
+  | ComposedGesture
+  | DefaultScrollGesture
+  | FlingGesture
+  | LongPressGesture
+  | NativeGesture
+  | PanGesture
+  | TapGesture
+declare const sheetRenderProps: SheetNestedScrollRenderProps
+declare const aggregateSheetRenderProps: AggregateSheetNestedScrollRenderProps
+
+export const listGesture: ListProps['main-thread:gesture'] = gesture
+export const feedListGesture: FeedListProps['main-thread:gesture'] = gesture
+export const scrollViewGesture: ScrollViewProps['main-thread:gesture'] = gesture
+export const coordinatorGesture: ScrollCoordinatorProps['main-thread:gesture'] = gesture
+export const sheetScrollOnList: ListProps['main-thread:gesture'] = sheetRenderProps.scrollGesture
+export const sheetRelations: SheetGestureRelations = {
+  simultaneousWith: [gesture],
+  waitFor: [gesture],
+  continueWith: [gesture],
+}
+
+export const aggregateListGesture: AggregateListProps['main-thread:gesture'] = gesture
+export const aggregateFeedListGesture: AggregateFeedListProps['main-thread:gesture'] = gesture
+export const aggregateScrollViewGesture: AggregateScrollViewProps['main-thread:gesture'] = gesture
+export const aggregateCoordinatorGesture: AggregateScrollCoordinatorProps['main-thread:gesture'] = gesture
+export const aggregateSheetScrollOnList: AggregateListProps['main-thread:gesture'] = aggregateSheetRenderProps.scrollGesture
+export const aggregateSheetRelations: AggregateSheetGestureRelations = {
+  simultaneousWith: [gesture],
+  waitFor: [gesture],
+  continueWith: [gesture],
+}
+
+// @ts-expect-error A callback function does not implement the gesture protocol.
+export const invalidCallback: ListProps['main-thread:gesture'] = () => {}
+// @ts-expect-error An object without gesture methods is not a gesture.
+export const invalidObject: FeedListProps['main-thread:gesture'] = {}
+`,
+    ],
+  ])
+
+  const options = {
+    jsx: ts.JsxEmit.ReactJSX,
+    jsxImportSource: '@lynx-js/react',
+    module,
+    moduleResolution,
+    noEmit: true,
+    skipLibCheck: true,
+    strict: true,
+    target: ts.ScriptTarget.ESNext,
+    types: [],
+  }
+  const host = ts.createCompilerHost(options)
+  const fileExists = host.fileExists.bind(host)
+  const readFile = host.readFile.bind(host)
+  host.fileExists = (file) => virtualFiles.has(file) || fileExists(file)
+  host.readFile = (file) => virtualFiles.get(file) ?? readFile(file)
+
+  const program = ts.createProgram([consumerPath], options, host)
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+  if (diagnostics.length > 0) {
+    throw new Error(
+      `${label} gesture runtime consumer type check failed:\n${
+        diagnostics.map((diagnostic) => formatDiagnostic(diagnostic)).join('\n')
+      }`,
+    )
+  }
 }
 
 function checkResolution(packages, label, moduleResolution, module) {
@@ -144,8 +275,18 @@ try {
     ts.ModuleResolutionKind.NodeNext,
     ts.ModuleKind.NodeNext,
   )
+  checkGestureRuntimeConsumerTypes(
+    'Bundler',
+    ts.ModuleResolutionKind.Bundler,
+    ts.ModuleKind.ESNext,
+  )
+  checkGestureRuntimeConsumerTypes(
+    'NodeNext',
+    ts.ModuleResolutionKind.NodeNext,
+    ts.ModuleKind.NodeNext,
+  )
   console.log(
-    `Package type resolution check passed for ${packages.length} packages (Bundler and NodeNext) and verified dist targets for ${checkedPackages.length} publishable packages.`,
+    `Package type resolution and gesture runtime consumer checks passed for ${packages.length} packages (Bundler and NodeNext) and verified dist targets for ${checkedPackages.length} publishable packages.`,
   )
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
