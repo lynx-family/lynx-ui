@@ -19,6 +19,7 @@ import type { ActiveSheetScrollGesture } from '../context'
 import type {
   SheetGestureConfig,
   SheetGestureRelations,
+  SheetScrollHandoff,
   SheetSide,
 } from '../types'
 import { setupSheetScrollGestureRelations } from './gestureRelations'
@@ -184,6 +185,7 @@ interface PanOverrides {
   flingMinVelocity?: number
   gestureConfig?: SheetGestureConfig
   gestureRelations?: SheetGestureRelations
+  scrollHandoff?: SheetScrollHandoff
   viewportSize?: number
   sheetSize?: number
   activeScroll?: InitialScrollState | null
@@ -506,6 +508,7 @@ async function makePan(offsets = [450, 900], overrides: PanOverrides = {}) {
       flingMinVelocity: overrides.flingMinVelocity,
       gestureConfig: overrides.gestureConfig,
       gestureRelations: overrides.gestureRelations,
+      scrollHandoff: overrides.scrollHandoff,
       activeScrollMTRef,
       yRef,
       viewportSize,
@@ -945,6 +948,7 @@ async function makeCoordinator(
       flingMinVelocity: overrides.flingMinVelocity,
       gestureConfig: overrides.gestureConfig,
       gestureRelations: overrides.gestureRelations,
+      scrollHandoff: overrides.scrollHandoff,
       activeScrollMTRef,
       yRef,
       viewportSize,
@@ -962,6 +966,7 @@ async function makeCoordinator(
       sheetGesture: panHook.gesture,
       activeScrollMTRef,
       resolvedSide,
+      scrollHandoff: overrides.scrollHandoff,
       minDistance: overrides.minDistance,
       position: yRef,
       sheetDraggingMTRef: panHook.sheetDraggingMTRef,
@@ -2331,5 +2336,213 @@ describe('nested scroll side-aware collapse, fling, and race regressions', () =>
     expect(await motion.get()).toBe(300)
     await gesture.update(event(300, 140), manager) // -40px toward close
     expect(await motion.get()).toBe(260)
+  })
+})
+
+describe('scrollHandoff strategies', () => {
+  it('expand-only expands via scroll content and keeps collapsing in content (even for short content), while handles still close', async () => {
+    const { pan, scroll, motion, options, getActiveScroll } =
+      await makeCoordinator([450, 900], {
+        scrollHandoff: 'expand-only',
+        enableDragToClose: true,
+        linkScrollEndToFinishTouch: false,
+      })
+    const panManager = makeManager()
+    const scrollManager = makeManager()
+
+    // 1. Expand 450 -> 900 from scroll view and hand off into content; reversing at start keeps sheet at 900.
+    const startEvt = {
+      params: { pageX: 0, pageY: 500, isAtStart: true, isAtEnd: false },
+    }
+    await scroll.down(startEvt, scrollManager)
+    await pan.begin(startEvt, panManager)
+    await pan.update(event(50), panManager)
+    expect(await motion.get()).toBe(900)
+    await pan.update(event(-20), panManager)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await pan.update(event(120), panManager)
+    expect(await motion.get()).toBe(900)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await scroll.up(event(120), scrollManager)
+    await pan.up(event(120), panManager)
+    expect(options.onReleaseAtMaxMT).toHaveBeenCalledWith(1)
+
+    // 2. Starting at 450 on short/non-scrollable content and pulling down stays in content.
+    await motion.set(450)
+    const shortEvt = {
+      params: { pageX: 0, pageY: 500, isAtStart: true, isAtEnd: true },
+    }
+    await scroll.down(shortEvt, scrollManager)
+    await pan.begin(shortEvt, panManager)
+    await pan.update(event(580), panManager)
+    expect(await motion.get()).toBe(450)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await scroll.up(event(580), scrollManager)
+    await pan.up(event(580), panManager)
+
+    // 3. Uncommitted expand reversal (450 -> 650 -> 450) returns smoothly to start floor 450 without closing.
+    const revEvt = {
+      params: { pageX: 0, pageY: 500, isAtStart: true, isAtEnd: false },
+    }
+    await scroll.down(revEvt, scrollManager)
+    await pan.begin(revEvt, panManager)
+    await pan.update(event(300), panManager)
+    expect(await motion.get()).toBe(650)
+    await pan.update(event(600), panManager)
+    expect(await motion.get()).toBe(450)
+    await pan.update(event(650), panManager)
+    expect(await motion.get()).toBe(450)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await scroll.up(event(650), scrollManager)
+    await pan.up(event(650), panManager)
+
+    // 4. Non-scroll handle drags (activeScroll = null) still collapse and close normally.
+    const {
+      gesture: handlePan,
+      motion: handleMotion,
+      options: handleOptions,
+    } = await makePan([450, 900], {
+      activeScroll: null,
+      scrollHandoff: 'expand-only',
+      enableDragToClose: true,
+    })
+    await handleMotion.set(450)
+    await handlePan.begin(event(500), panManager)
+    await handlePan.update(event(860), panManager)
+    expect(await handleMotion.get()).toBe(90)
+    await handlePan.up(event(860), panManager)
+    expect(handleOptions.onDragEndCloseMT).toHaveBeenCalledTimes(1)
+  })
+
+  it('edge-collapse stops at collapse boundary after leaving it during the same touch, then collapses on a fresh touch', async () => {
+    const { pan, scroll, motion, getActiveScroll } = await makeCoordinator(
+      [450, 900],
+      {
+        scrollHandoff: 'edge-collapse',
+        linkScrollEndToFinishTouch: false,
+      },
+    )
+    const panManager = makeManager()
+    const scrollManager = makeManager()
+
+    // Touch 1: starts scrolled away (isAtStart: false), reaches start mid-swipe -> stays at 900.
+    await motion.set(900)
+    const scrolledDown = {
+      params: { pageX: 0, pageY: 500, isAtStart: false, isAtEnd: false },
+    }
+    await scroll.down(scrolledDown, scrollManager)
+    await pan.begin(scrolledDown, panManager)
+    await scroll.update(
+      { params: { pageX: 0, pageY: 540, isAtStart: false, isAtEnd: false } },
+      scrollManager,
+    )
+    await pan.update(event(540), panManager)
+    await scroll.update(
+      { params: { pageX: 0, pageY: 650, isAtStart: true, isAtEnd: false } },
+      scrollManager,
+    )
+    await pan.update(event(650), panManager)
+    expect(await motion.get()).toBe(900)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await scroll.up(event(650), scrollManager)
+    await pan.up(event(650), panManager)
+
+    // Touch 2: fresh touch already at start collapses cleanly.
+    const atTop = {
+      params: { pageX: 0, pageY: 500, isAtStart: true, isAtEnd: false },
+    }
+    await scroll.down(atTop, scrollManager)
+    await pan.begin(atTop, panManager)
+    await scroll.update(
+      { params: { pageX: 0, pageY: 620, isAtStart: true, isAtEnd: false } },
+      scrollManager,
+    )
+    await pan.update(event(620), panManager)
+    expect(await motion.get()).toBe(780)
+    await scroll.up(event(620), scrollManager)
+    await pan.up(event(620), panManager)
+  })
+
+  it('edge-collapse tracks the end boundary for top sheets and handles async getScrollInfo atStart', async () => {
+    const topCoord = await makeCoordinator([450, 900], {
+      side: 'top',
+      resolvedSide: 'top',
+      scrollHandoff: 'edge-collapse',
+      linkScrollEndToFinishTouch: false,
+    })
+    const pm1 = makeManager()
+    const sm1 = makeManager()
+    await topCoord.motion.set(900)
+    // Top sheet collapses upward (decreasing pageY); scroll away from end (isAtEnd: false) locks out mid-swipe collapse.
+    const awayFromEnd = {
+      params: { pageX: 0, pageY: 500, isAtStart: true, isAtEnd: false },
+    }
+    await topCoord.scroll.down(awayFromEnd, sm1)
+    await topCoord.pan.begin(awayFromEnd, pm1)
+    await topCoord.scroll.update(
+      { params: { pageX: 0, pageY: 460, isAtStart: true, isAtEnd: false } },
+      sm1,
+    )
+    await topCoord.pan.update(event(460), pm1)
+    await topCoord.scroll.update(
+      { params: { pageX: 0, pageY: 350, isAtStart: false, isAtEnd: true } },
+      sm1,
+    )
+    await topCoord.pan.update(event(350), pm1)
+    expect(await topCoord.motion.get()).toBe(900)
+    await topCoord.scroll.up(event(350), sm1)
+    await topCoord.pan.up(event(350), pm1)
+
+    // Bottom sheet with pending async getScrollInfo resolving atStart: true still collapses.
+    const asyncCoord = await makeCoordinator([450, 900], {
+      scrollHandoff: 'edge-collapse',
+      linkScrollEndToFinishTouch: false,
+    })
+    const pm2 = makeManager()
+    const sm2 = makeManager()
+    await asyncCoord.motion.set(900)
+    const q = asyncCoord.scroll.deferred()
+    await asyncCoord.scroll.down(
+      { params: { pageX: 0, pageY: 500 }, query: q },
+      sm2,
+    )
+    await asyncCoord.pan.begin(event(500), pm2)
+    await asyncCoord.pan.update(event(520), pm2)
+    expect(await asyncCoord.motion.get()).toBe(900)
+    await q.resolve({ scrollY: 0 })
+    await asyncCoord.pan.update(event(620), pm2)
+    expect(await asyncCoord.motion.get()).toBe(800)
+    await asyncCoord.scroll.up(event(620), sm2)
+    await asyncCoord.pan.up(event(620), pm2)
+  })
+
+  it('scrollHandoff false disables both directions in scroll content while non-scroll headers still drag', async () => {
+    const { gesture: pan, motion, getActiveScroll } = await makePan(
+      [450, 900],
+      {
+        activeScroll: { atStart: true, atEnd: false, consuming: false },
+        scrollHandoff: false,
+      },
+    )
+    const panManager = makeManager()
+    await motion.set(450)
+    await pan.begin(event(500), panManager)
+    await pan.update(event(200), panManager)
+    await pan.update(event(600), panManager)
+    expect(await motion.get()).toBe(450)
+    expect(await getActiveScroll()).toMatchObject({ consuming: true })
+    await pan.up(event(600), panManager)
+
+    const { gesture: headerPan, motion: headerMotion } = await makePan(
+      [450, 900],
+      {
+        activeScroll: null,
+        scrollHandoff: false,
+      },
+    )
+    await headerMotion.set(450)
+    await headerPan.begin(event(500), panManager)
+    await headerPan.update(event(300), panManager)
+    expect(await headerMotion.get()).toBe(650)
   })
 })

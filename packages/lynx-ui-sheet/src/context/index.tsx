@@ -309,6 +309,7 @@ export interface ActiveSheetScrollGesture {
   revision?: number
   atStart?: boolean
   atEnd?: boolean
+  scrolledFromCollapseEdge?: boolean
 }
 
 export interface SheetGestureContextValue {

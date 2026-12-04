@@ -24,6 +24,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     children,
     gestureConfig,
     gestureRelations,
+    scrollHandoff = true,
     ...surfaceProps
   } = props
   const { context, positioner, effectiveRubberBand, snap, snapPoints } =
@@ -44,6 +45,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     dismissThreshold: context.dismissThreshold,
     gestureConfig,
     gestureRelations,
+    scrollHandoff,
     activeScrollMTRef,
     yRef: snap.yRef,
     viewportSize: snap.viewportSize,
@@ -63,6 +65,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     minDistance: gestureConfig?.minDistance,
     contentDragEnabled: !context.handleOnly && !context.dragDisabled
       && (gestureConfig?.enabled ?? true),
+    scrollHandoff,
     activeScrollMTRef,
     resolvedSide: context.resolvedSide,
     position: snap.yRef,

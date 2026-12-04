@@ -25,6 +25,7 @@ export type {
   SheetNestedScrollContentProps,
   SheetNestedScrollRenderProps,
   SheetGestureRelations,
+  SheetScrollHandoff,
   SheetPresenceState,
   SheetRootProps,
   SheetSide,

@@ -118,6 +118,13 @@ describe('Sheet drag displacement', () => {
     expect(next.rawPosition).toBe(1000)
   })
 
+  it('drops lower displacement beyond the handoff minimum floor', async () => {
+    let state = await start(600)
+    state = await runOnMainThread(moveSheetDrag)(state, -300, 900, 450)
+    expect(state.position).toBe(450)
+    expect(state.rawPosition).toBe(450)
+  })
+
   it('discards invisible over-travel at hard stops when resistance is disabled', async () => {
     let state = await start(900, false)
     state = await runOnMainThread(moveSheetDrag)(state, 200)

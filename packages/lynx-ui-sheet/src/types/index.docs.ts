@@ -473,6 +473,31 @@ export interface SheetGestureRelations {
   continueWith?: GestureKind[]
 }
 
+/**
+ * Controls how nested scrolling inside `SheetNestedScrollContent` hands off
+ * gesture ownership to the Sheet:
+ * - `true` (default): Bidirectional continuous handoff — expanding drags expand the
+ *   Sheet to its maximum snap before content scrolls, and collapsing drags scroll
+ *   content back to the collapse boundary before continuously collapsing or closing in one swipe.
+ * - `'expand-only'`: Expanding drags hand off to expand the Sheet to its maximum snap,
+ *   while collapsing drags inside the scroll area stay with content instead of
+ *   collapsing or closing the Sheet (non-scroll areas such as `SheetHandle` still close).
+ * - `'edge-collapse'`: Expanding drags hand off continuously, while collapsing drags
+ *   stop at the collapse boundary if the touch scrolled away from it first (requiring
+ *   a fresh drag from that edge to collapse or close).
+ * - `false`: Disable scroll-container handoff in both directions while keeping
+ *   non-scroll areas of the surface draggable.
+ * @zh 控制 `SheetNestedScrollContent` 内嵌滚动区域与 Sheet 之间的手势交接策略：
+ * - `true`（默认）：双向连续交接——展开方向先将 Sheet 拉至最大吸附点再滚动内容；
+ *   收起方向先滚动内容到收起边界，再在同一手势内连续收起或关闭。
+ * - `'expand-only'`：展开方向可将 Sheet 交接拉大到最大吸附点，但收起/关闭方向的滑动保留在滚动内容内，
+ *   不交接给 Sheet（`SheetHandle` 等非滚动区域仍可正常收起和关闭）。
+ * - `'edge-collapse'`：展开方向连续交接；若当前触摸曾离开过收起边界，则在回到边界时停住，
+ *   不再于同一次滑动中继续收起或关闭（需抬手后从该边界重新拉动）。
+ * - `false`：双向禁用滚动容器向 Sheet 的手势交接，同时保持非滚动表面区域可拖拽。
+ */
+export type SheetScrollHandoff = boolean | 'expand-only' | 'edge-collapse'
+
 export interface SheetNestedScrollRenderProps {
   /**
    * The coordinated native gesture to bind to the outermost main-axis scrolling
@@ -499,6 +524,11 @@ export interface SheetNestedScrollContentProps
   gestureConfig?: SheetGestureConfig
   /** Relationships between the Sheet pan and external gestures. */
   gestureRelations?: SheetGestureRelations
+  /**
+   * Controls how nested scrolling hands off gesture ownership to the Sheet.
+   * @defaultValue true
+   */
+  scrollHandoff?: SheetScrollHandoff
 }
 
 /**

@@ -19,6 +19,7 @@ import { useSheetGestureContext } from '../context'
 import type {
   SheetGestureConfig,
   SheetGestureRelations,
+  SheetScrollHandoff,
   SheetSide,
 } from '../types'
 import {
@@ -35,7 +36,10 @@ import {
   setupSheetScrollGestureRelations,
 } from './gestureRelations'
 import type { ScrollBoundaryInfo } from './gestureRelations'
-import { resolveNestedScrollOwner } from './nestedScroll'
+import {
+  normalizeSheetScrollHandoff,
+  resolveNestedScrollOwner,
+} from './nestedScroll'
 import { createSheetDragState, moveSheetDrag } from './sheetDrag'
 import type { SheetDragState } from './sheetDrag'
 import { getSheetScrollGesture } from './sheetScrollGesture'
@@ -53,6 +57,7 @@ interface UseSheetPanGestureOptions {
   flingMinVelocity?: number
   gestureConfig?: SheetGestureConfig
   gestureRelations?: SheetGestureRelations
+  scrollHandoff?: SheetScrollHandoff
   activeScrollMTRef: MainThreadRef<ActiveSheetScrollGesture | null>
   yRef: MainThreadRef<MotionValue<number>>
   viewportSize: number
@@ -76,6 +81,7 @@ interface UseSheetPanGestureOptions {
 interface UseSheetNativeScrollGestureOptions {
   sheetGesture: GestureKind
   contentDragEnabled?: boolean
+  scrollHandoff?: SheetScrollHandoff
   minDistance?: number
   activeScrollMTRef: MainThreadRef<ActiveSheetScrollGesture | null>
   resolvedSide: 'top' | 'bottom' | 'left' | 'right'
@@ -111,6 +117,7 @@ export function useSheetPanGesture({
   flingMinVelocity = 200,
   gestureConfig,
   gestureRelations,
+  scrollHandoff = true,
   activeScrollMTRef,
   yRef,
   viewportSize,
@@ -136,8 +143,11 @@ export function useSheetPanGesture({
   const dragStateMTRef = useMainThreadRef<SheetDragState | null>(null)
   const handedOffAtMaxMTRef = useMainThreadRef(false)
   const interactionStartedMTRef = useMainThreadRef(false)
+  const scrollDragFloorMTRef = useMainThreadRef<number | undefined>(undefined)
+  const sawNonCollapseEdgeMTRef = useMainThreadRef(false)
   const originMTRef = useMainThreadRef({ pageX: 0, pageY: 0 })
   const dragEnabled = !dragDisabled && (gestureConfig?.enabled ?? true)
+  const normalizedScrollHandoff = normalizeSheetScrollHandoff(scrollHandoff)
 
   function finishTouchMT(cancelled = false) {
     'main thread'
@@ -154,6 +164,8 @@ export function useSheetPanGesture({
     dragStateMTRef.current = null
     const handedOffAtMax = handedOffAtMaxMTRef.current
     handedOffAtMaxMTRef.current = false
+    scrollDragFloorMTRef.current = undefined
+    sawNonCollapseEdgeMTRef.current = false
     if (!wasDragging) {
       if (canSettleHandoffMT && !canSettleHandoffMT()) {
         return
@@ -221,6 +233,8 @@ export function useSheetPanGesture({
     .onTouchesDown(() => {
       'main thread'
       dragStateMTRef.current = null
+      scrollDragFloorMTRef.current = undefined
+      sawNonCollapseEdgeMTRef.current = false
     })
     .onBegin(event => {
       'main thread'
@@ -238,6 +252,14 @@ export function useSheetPanGesture({
       dragStateMTRef.current = null
       handedOffAtMaxMTRef.current = false
       interactionStartedMTRef.current = false
+      scrollDragFloorMTRef.current = undefined
+      const initialScroll = activeScrollMTRef.current
+      const initialEdge = collapseAtEnd
+        ? initialScroll?.atEnd
+        : initialScroll?.atStart
+      sawNonCollapseEdgeMTRef.current =
+        initialScroll?.scrolledFromCollapseEdge === true
+        || initialEdge === false
     })
     .onUpdate((event: PanGestureChangeEvent, manager: StateManager) => {
       'main thread'
@@ -271,15 +293,29 @@ export function useSheetPanGesture({
       const maximumPosition = scroll
         ? resolveMaximumPosition(offsets)
         : undefined
+      if (scroll) {
+        const collapseBoundary = collapseAtEnd ? scroll.atEnd : scroll.atStart
+        if (
+          collapseBoundary === false
+          || scroll.scrolledFromCollapseEdge === true
+        ) {
+          sawNonCollapseEdgeMTRef.current = true
+        }
+      } else {
+        scrollDragFloorMTRef.current = undefined
+      }
       const owner = scroll && maximumPosition !== undefined
         ? resolveNestedScrollOwner({
           delta,
           position: current,
           maximumPosition,
           sheetDragging: draggingMTRef.current,
+          sheetDragFloor: scrollDragFloorMTRef.current,
           collapseAtEnd,
           contentAtStart: scroll.atStart,
           contentAtEnd: scroll.atEnd,
+          scrolledFromCollapseEdge: sawNonCollapseEdgeMTRef.current,
+          scrollHandoff: normalizedScrollHandoff,
         })
         : 'sheet'
       if (!interactionStartedMTRef.current) {
@@ -302,6 +338,7 @@ export function useSheetPanGesture({
           }
           draggingMTRef.current = false
           dragStateMTRef.current = null
+          scrollDragFloorMTRef.current = undefined
           if (scroll.consuming !== true) {
             scroll.manager?.consumeGesture(true)
             scroll.consuming = true
@@ -327,6 +364,9 @@ export function useSheetPanGesture({
         draggingMTRef.current = true
         handedOffAtMaxMTRef.current = false
         needsSettlementMTRef.current = true
+        scrollDragFloorMTRef.current = scroll && maximumPosition !== undefined
+          ? Math.min(current, maximumPosition)
+          : undefined
         if (!notifiedDragStartMTRef.current) {
           notifiedDragStartMTRef.current = true
           onDragStartMT()
@@ -355,7 +395,18 @@ export function useSheetPanGesture({
         )
       }
       if (!state) return
-      const next = moveSheetDrag(state, delta, handoffMaximum)
+      const handoffMinimum = scroll
+          && (normalizedScrollHandoff === 'expand-only'
+            || (normalizedScrollHandoff === 'edge-collapse'
+              && sawNonCollapseEdgeMTRef.current))
+        ? scrollDragFloorMTRef.current
+        : undefined
+      const next = moveSheetDrag(
+        state,
+        delta,
+        handoffMaximum,
+        handoffMinimum,
+      )
       dragStateMTRef.current = next
       yRef.current.set(next.position)
     })
@@ -409,6 +460,7 @@ function getDefaultScrollEndBoundary(
 export function useSheetNativeScrollGesture({
   sheetGesture,
   contentDragEnabled = true,
+  scrollHandoff = true,
   minDistance = 3,
   activeScrollMTRef,
   resolvedSide,
@@ -418,6 +470,7 @@ export function useSheetNativeScrollGesture({
   onScrollEndMT,
 }: UseSheetNativeScrollGestureOptions): NativeGesture {
   const nativeGesture = useGesture(NativeGesture)
+  const normalizedScrollHandoff = normalizeSheetScrollHandoff(scrollHandoff)
   const collapseAtEnd = resolvedSide === 'top' || resolvedSide === 'left'
   const lastCoordinateMTRef = useMainThreadRef(0)
   const scrollOriginMTRef = useMainThreadRef({ pageX: 0, pageY: 0 })
@@ -455,19 +508,20 @@ export function useSheetNativeScrollGesture({
         params,
       )
       const atEndFromParams = getDefaultScrollEndBoundary(params)
+      const primaryBoundary = collapseAtEnd
+        ? atEndFromParams
+        : boundaryFromParams
       const capturedState: ActiveSheetScrollGesture = {
         manager,
         atStart: boundaryFromParams,
         atEnd: atEndFromParams,
+        scrolledFromCollapseEdge: primaryBoundary === false,
         revision: 0,
       }
       scrollStateMTRef.current = capturedState
       activeScrollMTRef.current = capturedState
       // A cold query is only needed when the native event has no collapse boundary.
       // Never let it overwrite a newer observation or another touch/target.
-      const primaryBoundary = collapseAtEnd
-        ? atEndFromParams
-        : boundaryFromParams
       if (primaryBoundary !== undefined) return
       const target = event.currentTarget as
         | {
@@ -490,9 +544,15 @@ export function useSheetNativeScrollGesture({
           ) {
             if (capturedState.atStart === undefined && atStart !== undefined) {
               capturedState.atStart = atStart
+              if (!collapseAtEnd && atStart === false) {
+                capturedState.scrolledFromCollapseEdge = true
+              }
             }
             if (capturedState.atEnd === undefined && atEnd !== undefined) {
               capturedState.atEnd = atEnd
+              if (collapseAtEnd && atEnd === false) {
+                capturedState.scrolledFromCollapseEdge = true
+              }
             }
             scrollStateMTRef.current = capturedState
             activeScrollMTRef.current = capturedState
@@ -527,6 +587,9 @@ export function useSheetNativeScrollGesture({
             state.atEnd = undefined
           }
           state.atStart = boundaryFromParams
+          if (!collapseAtEnd && boundaryFromParams === false) {
+            state.scrolledFromCollapseEdge = true
+          }
         }
         if (atEndFromParams !== undefined) {
           if (
@@ -537,6 +600,9 @@ export function useSheetNativeScrollGesture({
             state.atStart = undefined
           }
           state.atEnd = atEndFromParams
+          if (collapseAtEnd && atEndFromParams === false) {
+            state.scrolledFromCollapseEdge = true
+          }
         }
         state.revision = (state.revision ?? 0) + 1
         scrollStateMTRef.current = state
@@ -586,6 +652,8 @@ export function useSheetNativeScrollGesture({
         collapseAtEnd,
         contentAtStart: state.atStart,
         contentAtEnd: state.atEnd,
+        scrolledFromCollapseEdge: state.scrolledFromCollapseEdge,
+        scrollHandoff: normalizedScrollHandoff,
       })
       if (owner === 'sheet' && state.consuming !== false) {
         manager.consumeGesture(false)

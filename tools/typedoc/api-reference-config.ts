@@ -84,6 +84,7 @@ export const apiReferenceConfig: Readonly<
       'SheetSurfaceController',
       'SheetGestureConfig',
       'SheetGestureRelations',
+      'SheetScrollHandoff',
       'SheetNestedScrollRenderProps',
     ],
   },
