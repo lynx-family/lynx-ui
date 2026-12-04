@@ -8,14 +8,20 @@
 
 .payment-layout {
   height: 100%;
-  display: linear;
-  linear-orientation: vertical;
+  display: flex;
+  flex-direction: column;
   background-color: var(--canvas);
+}
+
+.payment-handle,
+.payment-controls {
+  flex-shrink: 0;
 }
 
 .payment-heading {
   width: 100%;
   height: 72px;
+  flex-shrink: 0;
   padding-left: 24px;
   padding-right: 24px;
   display: flex;
@@ -37,13 +43,14 @@
 }
 
 .payment-methods {
+  flex: 1;
   width: 100%;
-  height: calc(100% - 132px);
+  min-height: 0;
 }
 
 .payment-method {
   width: 100%;
-  height: 72px;
+  height: 84px;
   padding-left: 24px;
   padding-right: 24px;
   display: flex;

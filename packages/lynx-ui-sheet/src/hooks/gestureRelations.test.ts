@@ -48,12 +48,14 @@ describe('setupSheetScrollGestureRelations', () => {
     expect(native.simultaneousWith).toContain(pan)
   })
 
-  it('each relation appears exactly once (idempotent)', () => {
+  it('each relation appears exactly once (idempotent) without mutating matching relations', () => {
     const native = makeFakeGesture()
     const pan = { type: 'pan' }
-    setupSheetScrollGestureRelations(native, pan)
-    setupSheetScrollGestureRelations(native, pan)
-    setupSheetScrollGestureRelations(native, pan)
+    expect(setupSheetScrollGestureRelations(native, pan)).toBe(true)
+    const initialArray = native.simultaneousWith
+    expect(setupSheetScrollGestureRelations(native, pan)).toBe(false)
+    expect(setupSheetScrollGestureRelations(native, pan)).toBe(false)
+    expect(native.simultaneousWith).toBe(initialArray)
     expect(native.simultaneousWith.filter(g => g === pan).length).toBe(1)
   })
 

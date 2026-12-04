@@ -14,6 +14,7 @@ const defaultConfig = exampleConfig(
     SheetImperative: './Imperative/index.tsx',
     SheetAttached: './Attached/index.tsx',
     SheetFloating: './Floating/index.tsx',
+    SheetFloatingFit: './FloatingFit/index.tsx',
     SheetGestureScrollView: './GestureScrollView/index.tsx',
     SheetTransition: './Transition/index.tsx',
     SheetSurfaceRef: './SurfaceRef/index.tsx',
@@ -21,6 +22,7 @@ const defaultConfig = exampleConfig(
     SheetGestureFixedFooter: './GestureFixedFooter/index.tsx',
     SheetGestureComposite: './GestureComposite/index.tsx',
     SheetPositioner: './Positioner/index.tsx',
+    SheetSafeArea: './SafeArea/index.tsx',
     // For Internal Tests
     // Uncomment entries below when running internal tests for Sheet.
     /*     SheetControlledOpen: './ControlledOpen/index.tsx',

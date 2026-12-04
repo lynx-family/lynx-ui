@@ -4,6 +4,7 @@
 
 export { SheetRoot } from './SheetRoot'
 export { SheetBackdrop } from './SheetBackdrop'
+export { SheetBody } from './SheetBody'
 export { SheetContent } from './SheetContent'
 export { SheetNestedScrollContent } from './SheetNestedScrollContent'
 export { SheetHandle } from './SheetHandle'
@@ -15,6 +16,7 @@ export { useSheetSurface } from './hooks/useSheetSurface'
 
 export type {
   SheetBackdropProps,
+  SheetBodyProps,
   SheetContentProps,
   SheetCornerRadius,
   SheetFitBounds,
@@ -23,6 +25,7 @@ export type {
   SheetNestedScrollContentProps,
   SheetNestedScrollRenderProps,
   SheetGestureRelations,
+  SheetScrollHandoff,
   SheetPresenceState,
   SheetRootProps,
   SheetSide,

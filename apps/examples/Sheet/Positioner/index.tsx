@@ -7,6 +7,7 @@ import { root, useRef, useState } from '@lynx-js/react'
 import {
   Button,
   SheetBackdrop,
+  SheetBody,
   SheetContent,
   SheetHandle,
   SheetNestedScrollContent,
@@ -108,26 +109,30 @@ function App() {
                   {({ scrollGesture }) => (
                     <>
                       <SheetHandle className='handle' />
-                      <scroll-view
-                        className='scroll'
-                        scroll-orientation={side === 'top'
-                            || side === 'bottom'
-                          ? 'vertical'
-                          : 'horizontal'}
-                        main-thread:gesture={scrollGesture}
-                        bounces={true}
+                      <SheetBody
+                        viewportInsets={{ top: 64, left: 32, right: 32 }}
                       >
-                        {Array.from(
-                          { length: 16 },
-                          (_, index) => (
-                            <view className='row' key={index}>
-                              <text className='row-label'>
-                                {`Item ${index + 1}`}
-                              </text>
-                            </view>
-                          ),
-                        )}
-                      </scroll-view>
+                        <scroll-view
+                          className='scroll'
+                          scroll-orientation={side === 'top'
+                              || side === 'bottom'
+                            ? 'vertical'
+                            : 'horizontal'}
+                          main-thread:gesture={scrollGesture}
+                          bounces={true}
+                        >
+                          {Array.from(
+                            { length: 16 },
+                            (_, index) => (
+                              <view className='row' key={index}>
+                                <text className='row-label'>
+                                  {`Item ${index + 1}`}
+                                </text>
+                              </view>
+                            ),
+                          )}
+                        </scroll-view>
+                      </SheetBody>
                     </>
                   )}
                 </SheetNestedScrollContent>

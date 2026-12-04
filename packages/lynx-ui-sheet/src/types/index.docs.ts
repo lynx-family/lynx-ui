@@ -473,6 +473,31 @@ export interface SheetGestureRelations {
   continueWith?: GestureKind[]
 }
 
+/**
+ * Controls how nested scrolling inside `SheetNestedScrollContent` hands off
+ * gesture ownership to the Sheet:
+ * - `true` (default): Bidirectional continuous handoff — expanding drags expand the
+ *   Sheet to its maximum snap before content scrolls, and collapsing drags scroll
+ *   content back to the collapse boundary before continuously collapsing or closing in one swipe.
+ * - `'expand-only'`: Expanding drags hand off to expand the Sheet to its maximum snap,
+ *   while collapsing drags inside the scroll area stay with content instead of
+ *   collapsing or closing the Sheet (non-scroll areas such as `SheetHandle` still close).
+ * - `'edge-collapse'`: Expanding drags hand off continuously, while collapsing drags
+ *   stop at the collapse boundary if the touch scrolled away from it first (requiring
+ *   a fresh drag from that edge to collapse or close).
+ * - `false`: Disable scroll-container handoff in both directions while keeping
+ *   non-scroll areas of the surface draggable.
+ * @zh 控制 `SheetNestedScrollContent` 内嵌滚动区域与 Sheet 之间的手势交接策略：
+ * - `true`（默认）：双向连续交接——展开方向先将 Sheet 拉至最大吸附点再滚动内容；
+ *   收起方向先滚动内容到收起边界，再在同一手势内连续收起或关闭。
+ * - `'expand-only'`：展开方向可将 Sheet 交接拉大到最大吸附点，但收起/关闭方向的滑动保留在滚动内容内，
+ *   不交接给 Sheet（`SheetHandle` 等非滚动区域仍可正常收起和关闭）。
+ * - `'edge-collapse'`：展开方向连续交接；若当前触摸曾离开过收起边界，则在回到边界时停住，
+ *   不再于同一次滑动中继续收起或关闭（需抬手后从该边界重新拉动）。
+ * - `false`：双向禁用滚动容器向 Sheet 的手势交接，同时保持非滚动表面区域可拖拽。
+ */
+export type SheetScrollHandoff = boolean | 'expand-only' | 'edge-collapse'
+
 export interface SheetNestedScrollRenderProps {
   /**
    * The coordinated native gesture to bind to the outermost main-axis scrolling
@@ -499,6 +524,42 @@ export interface SheetNestedScrollContentProps
   gestureConfig?: SheetGestureConfig
   /** Relationships between the Sheet pan and external gestures. */
   gestureRelations?: SheetGestureRelations
+  /**
+   * Controls how nested scrolling hands off gesture ownership to the Sheet.
+   * @defaultValue true
+   */
+  scrollHandoff?: SheetScrollHandoff
+}
+
+/**
+ * A body region that stays inside the local Sheet viewport safe-area boundaries
+ * as the panel moves, while keeping a constant view hierarchy so children never remount.
+ * @zh 在面板移动过程中保持在局部视口安全区边界内的内容区域，并保持固定节点层级以避免子组件重挂载。
+ */
+export interface SheetBodyProps extends ComponentBasicProps {
+  /**
+   * Body content.
+   * @zh 主体内容。
+   */
+  children?: ReactNode
+  /**
+   * Minimum distance from each supplied edge of the local viewport in logical pixels
+   * (`top`, `right`, `bottom`, `left`, plus logical `start`/`end` resolved with `enableRTL`).
+   * Place `SheetBody` inside `SheetContent` or `SheetNestedScrollContent` alongside any
+   * `SheetHandle` that should continue moving with the panel. Multiple `SheetBody` regions
+   * can be mounted independently. Clamping uses hardware `overflow: hidden` + `transform`
+   * with zero layout writes during steady drags across all four sides (including `'fit'`).
+   * @zh 距离局部视口各边的最小安全边距（逻辑像素，支持 `top`、`right`、`bottom`、`left` 及跟随 `enableRTL` 的 `start`、`end`）。可将 `SheetBody` 与跟随面板移动的 `SheetHandle` 并列放入 `SheetContent` 或 `SheetNestedScrollContent`，支持挂载多个独立的 `SheetBody`。拖拽期间通过 `overflow: hidden` 与 `transform` 裁剪，零布局重排。
+   */
+  viewportInsets?: SheetViewportInsets
+  /**
+   * Native view properties applied to the inner content node alongside `className` and `style`.
+   * @zh 作用于内层内容容器（与 `className` 和 `style` 同一节点）的原生 view 属性。
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  bodyViewProps?: ViewProps
 }
 
 /**

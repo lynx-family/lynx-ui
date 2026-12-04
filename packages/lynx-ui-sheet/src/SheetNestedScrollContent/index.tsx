@@ -2,7 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { useMainThreadRef } from '@lynx-js/react'
+import { useMainThreadRef, useMemo } from '@lynx-js/react'
 
 import type { ActiveSheetScrollGesture } from '../context'
 import { SheetGestureContext } from '../context'
@@ -24,6 +24,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     children,
     gestureConfig,
     gestureRelations,
+    scrollHandoff = true,
     ...surfaceProps
   } = props
   const { context, positioner, effectiveRubberBand, snap, snapPoints } =
@@ -44,6 +45,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     dismissThreshold: context.dismissThreshold,
     gestureConfig,
     gestureRelations,
+    scrollHandoff,
     activeScrollMTRef,
     yRef: snap.yRef,
     viewportSize: snap.viewportSize,
@@ -63,6 +65,7 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     minDistance: gestureConfig?.minDistance,
     contentDragEnabled: !context.handleOnly && !context.dragDisabled
       && (gestureConfig?.enabled ?? true),
+    scrollHandoff,
     activeScrollMTRef,
     resolvedSide: context.resolvedSide,
     position: snap.yRef,
@@ -79,17 +82,24 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
     ? children({ scrollGesture })
     : children
 
+  const gestureContext = useMemo(
+    () => ({
+      sheetGesture,
+      scrollGesture,
+      activeScrollMTRef,
+    }),
+    [sheetGesture, scrollGesture, activeScrollMTRef],
+  )
+  const dragHandlers = useMemo(
+    () => ({ gesture: dragEnabled ? sheetGesture : undefined }),
+    [dragEnabled, sheetGesture],
+  )
+
   return (
-    <SheetGestureContext.Provider
-      value={{
-        sheetGesture,
-        scrollGesture,
-        activeScrollMTRef,
-      }}
-    >
+    <SheetGestureContext.Provider value={gestureContext}>
       <SheetSurface
         {...surfaceProps}
-        dragHandlers={{ gesture: dragEnabled ? sheetGesture : undefined }}
+        dragHandlers={dragHandlers}
         sheetGesture={dragEnabled ? sheetGesture : undefined}
         resolvedSide={context.resolvedSide}
         enableRTL={context.enableRTL}

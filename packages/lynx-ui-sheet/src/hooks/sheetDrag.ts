@@ -81,14 +81,18 @@ export function moveSheetDrag(
   state: SheetDragState,
   delta: number,
   handoffMaximum?: number,
+  handoffMinimum?: number,
 ): SheetDragState {
   'main thread'
   if (delta === 0) return state
   let rawPosition = state.rawPosition + delta
-  // Native scrolling owns further expansion at this boundary. Do not retain
-  // its displacement as Sheet over-drag when the finger later reverses.
+  // Native scrolling owns further expansion/collapse at these boundaries. Do not
+  // retain its displacement as Sheet over-drag when the finger later reverses.
   if (handoffMaximum !== undefined) {
     rawPosition = Math.min(rawPosition, handoffMaximum)
+  }
+  if (handoffMinimum !== undefined) {
+    rawPosition = Math.max(rawPosition, handoffMinimum)
   }
   let position = rawPosition
   const { minimum, maximum, rubber, enableDragToClose } = state

@@ -29,9 +29,12 @@ function PaymentMethodList({ footerHeight }: { footerHeight: number }) {
   return (
     <scroll-view
       className='payment-methods'
-      style={{ paddingBottom: `${footerHeight}px` }}
+      style={footerHeight > 0
+        ? { marginBottom: `${footerHeight}px` }
+        : undefined}
       scroll-orientation='vertical'
       bounces={true}
+      event-through={false}
       main-thread:gesture={gesture}
     >
       {paymentMethods.map((method, index) => (
@@ -69,14 +72,14 @@ function App() {
             className='sheet-content payment-sheet'
             innerClassName='payment-layout'
           >
-            <SheetHandle className='sheet-handle' />
+            <SheetHandle className='sheet-handle payment-handle' />
             <view className='payment-heading'>
               <text className='payment-heading-title'>Payment methods</text>
               <text className='payment-heading-copy'>
                 Only this middle region scrolls.
               </text>
             </view>
-            <view className='gesture-controls'>
+            <view className='gesture-controls payment-controls'>
               <SnapButton
                 text='55%'
                 onClick={() => sheetRef.current?.collapse()}

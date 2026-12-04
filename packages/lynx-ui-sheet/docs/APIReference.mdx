@@ -2647,6 +2647,388 @@ The main content of the Sheet.
   }
 ]}/>
 
+### SheetBody {#api-sheet-body}
+
+A body region that stays inside the local Sheet viewport safe-area boundaries
+as the panel moves, while keeping a constant view hierarchy so children never remount.
+
+<UIApiTable source={[
+  {
+    "name": "bodyViewProps",
+    "type": "ViewProps",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Native view properties applied to the inner content node alongside "
+      },
+      {
+        "kind": "code",
+        "text": "`className`"
+      },
+      {
+        "kind": "text",
+        "text": " and "
+      },
+      {
+        "kind": "code",
+        "text": "`style`"
+      },
+      {
+        "kind": "text",
+        "text": "."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "作用于内层内容容器（与 "
+      },
+      {
+        "kind": "code",
+        "text": "`className`"
+      },
+      {
+        "kind": "text",
+        "text": " 和 "
+      },
+      {
+        "kind": "code",
+        "text": "`style`"
+      },
+      {
+        "kind": "text",
+        "text": " 同一节点）的原生 view 属性。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": true,
+    "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "children",
+    "type": "ReactNode",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Body content."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "主体内容。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
+    "name": "className",
+    "type": "string",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "className"
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "类名"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": true,
+    "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "style",
+    "type": "CSSProperties",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "style"
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "样式"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": true,
+    "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "viewportInsets",
+    "type": "SheetViewportInsets",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Minimum distance from each supplied edge of the local viewport in logical pixels\n("
+      },
+      {
+        "kind": "code",
+        "text": "`top`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`right`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`bottom`"
+      },
+      {
+        "kind": "text",
+        "text": ", "
+      },
+      {
+        "kind": "code",
+        "text": "`left`"
+      },
+      {
+        "kind": "text",
+        "text": ", plus logical "
+      },
+      {
+        "kind": "code",
+        "text": "`start`"
+      },
+      {
+        "kind": "text",
+        "text": "/"
+      },
+      {
+        "kind": "code",
+        "text": "`end`"
+      },
+      {
+        "kind": "text",
+        "text": " resolved with "
+      },
+      {
+        "kind": "code",
+        "text": "`enableRTL`"
+      },
+      {
+        "kind": "text",
+        "text": ").\nPlace "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetBody`"
+      },
+      {
+        "kind": "text",
+        "text": " inside "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetContent`"
+      },
+      {
+        "kind": "text",
+        "text": " or "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetNestedScrollContent`"
+      },
+      {
+        "kind": "text",
+        "text": " alongside any\n"
+      },
+      {
+        "kind": "code",
+        "text": "`SheetHandle`"
+      },
+      {
+        "kind": "text",
+        "text": " that should continue moving with the panel. Multiple "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetBody`"
+      },
+      {
+        "kind": "text",
+        "text": " regions\ncan be mounted independently. Clamping uses hardware "
+      },
+      {
+        "kind": "code",
+        "text": "`overflow: hidden`"
+      },
+      {
+        "kind": "text",
+        "text": " + "
+      },
+      {
+        "kind": "code",
+        "text": "`transform`"
+      },
+      {
+        "kind": "text",
+        "text": "\nwith zero layout writes during steady drags across all four sides (including "
+      },
+      {
+        "kind": "code",
+        "text": "`'fit'`"
+      },
+      {
+        "kind": "text",
+        "text": ")."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "距离局部视口各边的最小安全边距（逻辑像素，支持 "
+      },
+      {
+        "kind": "code",
+        "text": "`top`"
+      },
+      {
+        "kind": "text",
+        "text": "、"
+      },
+      {
+        "kind": "code",
+        "text": "`right`"
+      },
+      {
+        "kind": "text",
+        "text": "、"
+      },
+      {
+        "kind": "code",
+        "text": "`bottom`"
+      },
+      {
+        "kind": "text",
+        "text": "、"
+      },
+      {
+        "kind": "code",
+        "text": "`left`"
+      },
+      {
+        "kind": "text",
+        "text": " 及跟随 "
+      },
+      {
+        "kind": "code",
+        "text": "`enableRTL`"
+      },
+      {
+        "kind": "text",
+        "text": " 的 "
+      },
+      {
+        "kind": "code",
+        "text": "`start`"
+      },
+      {
+        "kind": "text",
+        "text": "、"
+      },
+      {
+        "kind": "code",
+        "text": "`end`"
+      },
+      {
+        "kind": "text",
+        "text": "）。可将 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetBody`"
+      },
+      {
+        "kind": "text",
+        "text": " 与跟随面板移动的 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetHandle`"
+      },
+      {
+        "kind": "text",
+        "text": " 并列放入 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetContent`"
+      },
+      {
+        "kind": "text",
+        "text": " 或 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetNestedScrollContent`"
+      },
+      {
+        "kind": "text",
+        "text": "，支持挂载多个独立的 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetBody`"
+      },
+      {
+        "kind": "text",
+        "text": "。拖拽期间通过 "
+      },
+      {
+        "kind": "code",
+        "text": "`overflow: hidden`"
+      },
+      {
+        "kind": "text",
+        "text": " 与 "
+      },
+      {
+        "kind": "code",
+        "text": "`transform`"
+      },
+      {
+        "kind": "text",
+        "text": " 裁剪，零布局重排。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  }
+]}/>
+
 ### SheetNestedScrollContent {#api-sheet-nested-scroll-content}
 
 A SheetContent replacement that coordinates sheet dragging and native scrolling;
@@ -2939,6 +3321,23 @@ Requires enableNewGesture: true and LynxSDK 3.2 or newer.
     "isSupportIOS": true,
     "isSupportAndroid": true,
     "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "scrollHandoff",
+    "type": "SheetScrollHandoff",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Controls how nested scrolling hands off gesture ownership to the Sheet."
+      }
+    ],
+    "summary_zh": [],
+    "defaultValue": "true",
+    "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
     "docTypeFallback": null
   },
   {
@@ -4679,6 +5078,129 @@ Drives surface bounds, clipping, and SheetBody safe-area clamping atomically on 
     "summary_zh": [],
     "defaultValue": "",
     "isOption": true,
+    "isSupportIOS": false,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  }
+]}/>
+
+### SheetScrollHandoff {#api-supporting-types-sheet-scroll-handoff}
+
+<UIApiTable source={[
+  {
+    "name": "SheetScrollHandoff",
+    "type": "boolean | expand-only | edge-collapse",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Controls how nested scrolling inside "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetNestedScrollContent`"
+      },
+      {
+        "kind": "text",
+        "text": " hands off\ngesture ownership to the Sheet:\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`true`"
+      },
+      {
+        "kind": "text",
+        "text": " (default): Bidirectional continuous handoff — expanding drags expand the\n  Sheet to its maximum snap before content scrolls, and collapsing drags scroll\n  content back to the collapse boundary before continuously collapsing or closing in one swipe.\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`'expand-only'`"
+      },
+      {
+        "kind": "text",
+        "text": ": Expanding drags hand off to expand the Sheet to its maximum snap,\n  while collapsing drags inside the scroll area stay with content instead of\n  collapsing or closing the Sheet (non-scroll areas such as "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetHandle`"
+      },
+      {
+        "kind": "text",
+        "text": " still close).\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`'edge-collapse'`"
+      },
+      {
+        "kind": "text",
+        "text": ": Expanding drags hand off continuously, while collapsing drags\n  stop at the collapse boundary if the touch scrolled away from it first (requiring\n  a fresh drag from that edge to collapse or close).\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`false`"
+      },
+      {
+        "kind": "text",
+        "text": ": Disable scroll-container handoff in both directions while keeping\n  non-scroll areas of the surface draggable."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "控制 "
+      },
+      {
+        "kind": "code",
+        "text": "`SheetNestedScrollContent`"
+      },
+      {
+        "kind": "text",
+        "text": " 内嵌滚动区域与 Sheet 之间的手势交接策略：\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`true`"
+      },
+      {
+        "kind": "text",
+        "text": "（默认）：双向连续交接——展开方向先将 Sheet 拉至最大吸附点再滚动内容；\n  收起方向先滚动内容到收起边界，再在同一手势内连续收起或关闭。\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`'expand-only'`"
+      },
+      {
+        "kind": "text",
+        "text": "：展开方向可将 Sheet 交接拉大到最大吸附点，但收起/关闭方向的滑动保留在滚动内容内，\n  不交接给 Sheet（"
+      },
+      {
+        "kind": "code",
+        "text": "`SheetHandle`"
+      },
+      {
+        "kind": "text",
+        "text": " 等非滚动区域仍可正常收起和关闭）。\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`'edge-collapse'`"
+      },
+      {
+        "kind": "text",
+        "text": "：展开方向连续交接；若当前触摸曾离开过收起边界，则在回到边界时停住，\n  不再于同一次滑动中继续收起或关闭（需抬手后从该边界重新拉动）。\n- "
+      },
+      {
+        "kind": "code",
+        "text": "`false`"
+      },
+      {
+        "kind": "text",
+        "text": "：双向禁用滚动容器向 Sheet 的手势交接，同时保持非滚动表面区域可拖拽。"
+      }
+    ],
+    "defaultValue": "",
+    "isOption": false,
     "isSupportIOS": false,
     "isSupportAndroid": false,
     "isSupportHarmony": false,
