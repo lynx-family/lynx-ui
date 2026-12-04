@@ -12,6 +12,7 @@ const defaultConfig = exampleConfig(
     SheetControlled: './Controlled/index.tsx',
     SheetDirectional: './Directional/index.tsx',
     SheetImperative: './Imperative/index.tsx',
+    SheetAttached: './Attached/index.tsx',
     SheetGestureScrollView: './GestureScrollView/index.tsx',
     SheetGestureList: './GestureList/index.tsx',
     SheetGestureFixedFooter: './GestureFixedFooter/index.tsx',
