@@ -23,34 +23,59 @@ function sameGesture(a: unknown, b: unknown): boolean {
   return first?.id !== undefined && first.id === second?.id
 }
 
-function appendUnique<T>(
-  existing: T[],
-  gesture: T,
-  append: (gesture: T) => unknown,
-) {
-  const kind = gesture as { toGestureArray?: () => T[] }
-  for (const entry of kind?.toGestureArray?.() ?? [gesture]) {
-    if (!existing.some(other => sameGesture(other, entry))) append(entry)
+function collectDesiredGestures<T>(entries?: T[]): T[] {
+  const desired: T[] = []
+  for (const entry of entries ?? []) {
+    const kind = entry as { toGestureArray?: () => T[] }
+    for (const item of kind?.toGestureArray?.() ?? [entry]) {
+      if (!desired.some(other => sameGesture(other, item))) {
+        desired.push(item)
+      }
+    }
   }
+  return desired
+}
+
+function relationsMatch<T>(existing: T[], desired: T[]): boolean {
+  return existing.length === desired.length
+    && existing.every((entry, index) => sameGesture(entry, desired[index]))
+}
+
+function syncRelation<T>(
+  existing: T[],
+  entries: T[] | undefined,
+  append: (gesture: T) => unknown,
+): boolean {
+  const desired = collectDesiredGestures(entries)
+  if (relationsMatch(existing, desired)) return false
+  existing.splice(0)
+  for (const item of desired) {
+    append(item)
+  }
+  return true
 }
 
 /** Replace the owned relations, including removal of obsolete prop values. */
 export function reconcileSheetGestureRelations<T>(
   gesture: GestureRelations<T>,
   relations?: { waitFor?: T[], continueWith?: T[], simultaneousWith?: T[] },
-): void {
-  gesture.waitFor.splice(0)
-  gesture.continueWith.splice(0)
-  gesture.simultaneousWith.splice(0)
-  for (const entry of relations?.waitFor ?? []) {
-    appendUnique(gesture.waitFor, entry, gesture.externalWaitFor)
-  }
-  for (const entry of relations?.continueWith ?? []) {
-    appendUnique(gesture.continueWith, entry, gesture.externalContinueWith)
-  }
-  for (const entry of relations?.simultaneousWith ?? []) {
-    appendUnique(gesture.simultaneousWith, entry, gesture.externalSimultaneous)
-  }
+): boolean {
+  const waitChanged = syncRelation(
+    gesture.waitFor,
+    relations?.waitFor,
+    gesture.externalWaitFor,
+  )
+  const continueChanged = syncRelation(
+    gesture.continueWith,
+    relations?.continueWith,
+    gesture.externalContinueWith,
+  )
+  const simultaneousChanged = syncRelation(
+    gesture.simultaneousWith,
+    relations?.simultaneousWith,
+    gesture.externalSimultaneous,
+  )
+  return waitChanged || continueChanged || simultaneousChanged
 }
 
 /**
@@ -61,8 +86,8 @@ export function reconcileSheetGestureRelations<T>(
 export function setupSheetScrollGestureRelations<TGesture>(
   nativeGesture: GestureRelations<TGesture>,
   sheetGesture?: TGesture,
-): void {
-  reconcileSheetGestureRelations(
+): boolean {
+  return reconcileSheetGestureRelations(
     nativeGesture,
     sheetGesture === undefined
       ? undefined

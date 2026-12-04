@@ -2,10 +2,10 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { useMainThreadRef } from '@lynx-js/react'
+import { useMainThreadRef, useRef } from '@lynx-js/react'
 import type { MainThreadRef } from '@lynx-js/react'
 
-import { NativeGesture, PanGesture, useGesture } from '@lynx-js/gesture-runtime'
+import { NativeGesture, PanGesture } from '@lynx-js/gesture-runtime'
 import type {
   GestureKind,
   NativeGestureChangeEvent,
@@ -105,6 +105,54 @@ function resolveMaximumPosition(offsets: number[]) {
   return valid.length > 0 ? Math.max(...valid) : 0
 }
 
+function serializeRubberBandKey(
+  rubberBand: boolean | number | { coeff?: number, max?: number },
+): string {
+  if (typeof rubberBand !== 'object' || rubberBand === null) {
+    return String(rubberBand)
+  }
+  return `obj:${rubberBand.coeff ?? ''}:${rubberBand.max ?? ''}`
+}
+
+function serializeRelationsKey(relations?: SheetGestureRelations): string {
+  if (!relations) return ''
+  const toIds = (list?: GestureKind[]) =>
+    (list ?? []).map(entry => String((entry as { id?: number })?.id ?? '?'))
+      .join(',')
+  return `${toIds(relations.waitFor)}|${toIds(relations.continueWith)}|${
+    toIds(relations.simultaneousWith)
+  }`
+}
+
+/**
+ * Maintain a gesture recognizer across renders without relying on
+ * `@lynx-js/gesture-runtime`'s `BaseGesture.clone()`, whose `Object.assign`
+ * leaves cloned arrow methods (`externalSimultaneous`, `enabled`, etc.) bound
+ * to the initial instance. Re-instantiating via `new Ctor(prev)` whenever the
+ * serialized dependency key changes preserves `id` and binds fresh methods.
+ */
+function useSheetGestureRecognizer<T>(
+  Ctor: new(prev?: T) => T,
+  key: string,
+): T {
+  const gestureRef = useRef<T | null>(null)
+  const keyRef = useRef<string | null>(null)
+  if (!gestureRef.current) {
+    gestureRef.current = new Ctor()
+    keyRef.current = key
+  } else if (keyRef.current !== key) {
+    const prev = gestureRef.current
+    const next = new Ctor(prev)
+    const prevId = (prev as { id?: number }).id
+    if (prevId !== undefined && (next as { id?: number }).id !== undefined) {
+      ;(next as { id: number }).id = prevId
+    }
+    gestureRef.current = next
+    keyRef.current = key
+  }
+  return gestureRef.current
+}
+
 export function useSheetPanGesture({
   side = 'bottom',
   enableRTL = false,
@@ -132,7 +180,6 @@ export function useSheetPanGesture({
   onReleaseAtMaxMT,
   canSettleHandoffMT,
 }: UseSheetPanGestureOptions) {
-  const pan = useGesture(PanGesture)
   const resolvedSide = resolveSheetSide(side, enableRTL)
   const collapseAtEnd = resolvedSide === 'top' || resolvedSide === 'left'
   const effectiveRubberBand = rubberBand ?? getDefaultRubberBand(resolvedSide)
@@ -147,7 +194,21 @@ export function useSheetPanGesture({
   const sawNonCollapseEdgeMTRef = useMainThreadRef(false)
   const originMTRef = useMainThreadRef({ pageX: 0, pageY: 0 })
   const dragEnabled = !dragDisabled && (gestureConfig?.enabled ?? true)
+  const minDistance = gestureConfig?.minDistance ?? 3
   const normalizedScrollHandoff = normalizeSheetScrollHandoff(scrollHandoff)
+  const panKey = `${resolvedSide}|${String(collapseAtEnd)}|${
+    String(dragEnabled)
+  }|${String(minDistance)}|${serializeRubberBandKey(effectiveRubberBand)}|${
+    String(enableDragToClose)
+  }|${String(dismissThreshold)}|${String(flingEnabled)}|${
+    String(flingDeceleration)
+  }|${String(flingMinVelocity)}|${normalizedScrollHandoff}|${
+    String(viewportSize)
+  }|${serializeRelationsKey(gestureRelations)}`
+  const pan = useSheetGestureRecognizer(
+    PanGesture as unknown as new(prev?: PanGesture) => PanGesture,
+    panKey,
+  )
 
   function finishTouchMT(cancelled = false) {
     'main thread'
@@ -229,7 +290,7 @@ export function useSheetPanGesture({
 
   pan
     .enabled(dragEnabled)
-    .minDistance(gestureConfig?.minDistance ?? 3)
+    .minDistance(minDistance)
     .onTouchesDown(() => {
       'main thread'
       dragStateMTRef.current = null
@@ -469,9 +530,18 @@ export function useSheetNativeScrollGesture({
   getResolvedSnapOffsets,
   onScrollEndMT,
 }: UseSheetNativeScrollGestureOptions): NativeGesture {
-  const nativeGesture = useGesture(NativeGesture)
   const normalizedScrollHandoff = normalizeSheetScrollHandoff(scrollHandoff)
   const collapseAtEnd = resolvedSide === 'top' || resolvedSide === 'left'
+  const sheetGestureId = contentDragEnabled
+    ? ((sheetGesture as { id?: number } | undefined)?.id ?? 'none')
+    : 'disabled'
+  const nativeKey = `${resolvedSide}|${String(collapseAtEnd)}|${
+    String(contentDragEnabled)
+  }|${normalizedScrollHandoff}|${String(minDistance)}|${String(sheetGestureId)}`
+  const nativeGesture = useSheetGestureRecognizer(
+    NativeGesture as unknown as new(prev?: NativeGesture) => NativeGesture,
+    nativeKey,
+  )
   const lastCoordinateMTRef = useMainThreadRef(0)
   const scrollOriginMTRef = useMainThreadRef({ pageX: 0, pageY: 0 })
   const mainAxisStartedMTRef = useMainThreadRef(false)
