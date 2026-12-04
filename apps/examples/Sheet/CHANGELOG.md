@@ -1,5 +1,21 @@
 # @lynx-example/lynx-ui-sheet
 
+## 0.0.26
+
+### Patch Changes
+
+- Add self-contained `SheetBody` with four-sided hardware-clipped `viewportInsets` (including RTL `start` and `end`), `bodyViewProps`, kebab-case inline fit bounds, multi-body subscription, and a constant view hierarchy that never remounts children across inset or snap changes. ([#400](https://github.com/lynx-family/lynx-ui/pull/400))
+
+- Add optional `SheetPositioner` for local viewports with `insets`, optional `width` and `height`, automatic host measurement, `onSizeChange`, and sibling `SheetBackdrop` hit-testing. ([#397](https://github.com/lynx-family/lynx-ui/pull/397))
+
+- Add examples for coordinated Sheet scrolling and a pinned footer. ([#387](https://github.com/lynx-family/lynx-ui/pull/387))
+
+- Add opt-in `useSheetSurface({ frame, cornerRadius })` and `SheetSurfaceHandle` (`surface` prop on `SheetContent` and `SheetNestedScrollContent`) for floating constraint frames (`insets`, `width`, `maxWidth`, `align`), exposed corner radii with unified replace semantics, hardware dual-translate surface clipping, and synchronous main-thread `SheetSurfaceController` updates (`setFrame`, `setCornerRadius`, `getViewportSize`) with zero bundle cost when unused. ([#388](https://github.com/lynx-family/lynx-ui/pull/388))
+  
+  Expose main-thread transition callbacks on `SheetRoot` (`main-thread:onSnapStart`, `main-thread:onDragStart`, `main-thread:onPositionChange`, and `main-thread:onPresenceChange`), and add `Attached`, `Floating`, `FloatingFit`, `SurfaceRef`, and `Transition` examples.
+- Updated dependencies [[`4f2406b`](https://github.com/lynx-family/lynx-ui/commit/4f2406b31cd37bef66638ef2cafa90a655785b51), [`f2d3078`](https://github.com/lynx-family/lynx-ui/commit/f2d30789adb9163f64f0cefdf9b15f4195289d01), [`e811ab8`](https://github.com/lynx-family/lynx-ui/commit/e811ab8ff1203ae3a77add335a3c080301aebc63), [`f10361c`](https://github.com/lynx-family/lynx-ui/commit/f10361c364c5954c59cfa565a15800f89577167c)]:
+  - @lynx-js/lynx-ui@3.144.0
+
 ## 0.0.25
 
 ### Patch Changes

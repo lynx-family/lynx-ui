@@ -1,5 +1,28 @@
 # @lynx-js/lynx-ui-sheet
 
+## 3.144.0
+
+### Minor Changes
+
+- Add self-contained `SheetBody` with four-sided hardware-clipped `viewportInsets` (including RTL `start` and `end`), `bodyViewProps`, kebab-case inline fit bounds, multi-body subscription, and a constant view hierarchy that never remounts children across inset or snap changes. ([#400](https://github.com/lynx-family/lynx-ui/pull/400))
+
+- Add `SheetNestedScrollContent` with a coordinated native scroll gesture exposed via both a render prop and the argument-free `useSheetScrollGesture` Hook, supporting four-sided natural handoff (`start` for `bottom` / `right`, `end` for `top` / `left`), closing flings, mid-snap reversal settlement, and imperative close/snap guards. ([#387](https://github.com/lynx-family/lynx-ui/pull/387))
+  
+  Add `SheetFooter` pinned on the main thread during snapping and dismissal, bounded `'fit'` snap points (`{ fit: { min?, max? } }`), finger-anchored rubber-band drag state (`sheetDrag`), `surfaceViewProps` / `innerViewProps` / `innerClassName` / `innerStyle` on `SheetContent` and `SheetNestedScrollContent`, and `user-interaction-enabled` gating on `SheetBackdrop`.
+- Add optional `SheetPositioner` for local viewports with `insets`, optional `width` and `height`, automatic host measurement, `onSizeChange`, and sibling `SheetBackdrop` hit-testing. ([#397](https://github.com/lynx-family/lynx-ui/pull/397))
+
+- Add opt-in `useSheetSurface({ frame, cornerRadius })` and `SheetSurfaceHandle` (`surface` prop on `SheetContent` and `SheetNestedScrollContent`) for floating constraint frames (`insets`, `width`, `maxWidth`, `align`), exposed corner radii with unified replace semantics, hardware dual-translate surface clipping, and synchronous main-thread `SheetSurfaceController` updates (`setFrame`, `setCornerRadius`, `getViewportSize`) with zero bundle cost when unused. ([#388](https://github.com/lynx-family/lynx-ui/pull/388))
+  
+  Expose main-thread transition callbacks on `SheetRoot` (`main-thread:onSnapStart`, `main-thread:onDragStart`, `main-thread:onPositionChange`, and `main-thread:onPresenceChange`), and add `Attached`, `Floating`, `FloatingFit`, `SurfaceRef`, and `Transition` examples.
+
+### Patch Changes
+
+- Updated dependencies [[`eabcea1`](https://github.com/lynx-family/lynx-ui/commit/eabcea171a9436a469a66338e3f2f09b4fdea429)]:
+  - @lynx-js/lynx-ui-common@3.144.0
+  - @lynx-js/lynx-ui-dialog@3.144.0
+  - @lynx-js/lynx-ui-overlay@3.144.0
+  - @lynx-js/lynx-ui-presence@3.144.0
+
 ## 3.143.0
 
 ### Patch Changes

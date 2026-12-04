@@ -1,5 +1,47 @@
 # @lynx-js/lynx-ui
 
+## 3.144.0
+
+### Minor Changes
+
+- Export `SheetBody` and `SheetBodyProps` from the aggregate entry. ([#400](https://github.com/lynx-family/lynx-ui/pull/400))
+
+- Export `SheetNestedScrollContent`, `SheetFooter`, `useSheetScrollGesture`, `SheetFitBounds`, `SheetFitSnapPoint`, and nested-scroll gesture types from the aggregate entry. ([#387](https://github.com/lynx-family/lynx-ui/pull/387))
+
+- Export SheetPositioner and its props from the aggregate entry. ([#397](https://github.com/lynx-family/lynx-ui/pull/397))
+
+- Export `useSheetSurface`, `SheetSurfaceOptions`, `SheetSurfaceHandle`, `SheetSurfaceFrame`, `SheetSurfaceSize`, `SheetSurfaceAlign`, `SheetSurfaceController`, `SheetCornerRadius`, `SheetViewportInsets`, `SheetViewportSize`, and `SheetPresenceState` from the aggregate entry. ([#388](https://github.com/lynx-family/lynx-ui/pull/388))
+
+### Patch Changes
+
+- Updated dependencies [[`eabcea1`](https://github.com/lynx-family/lynx-ui/commit/eabcea171a9436a469a66338e3f2f09b4fdea429), [`4f2406b`](https://github.com/lynx-family/lynx-ui/commit/4f2406b31cd37bef66638ef2cafa90a655785b51), [`f2d3078`](https://github.com/lynx-family/lynx-ui/commit/f2d30789adb9163f64f0cefdf9b15f4195289d01), [`e811ab8`](https://github.com/lynx-family/lynx-ui/commit/e811ab8ff1203ae3a77add335a3c080301aebc63), [`f10361c`](https://github.com/lynx-family/lynx-ui/commit/f10361c364c5954c59cfa565a15800f89577167c)]:
+  - @lynx-js/lynx-ui-common@3.144.0
+  - @lynx-js/lynx-ui-feed-list@3.144.0
+  - @lynx-js/lynx-ui-list@3.144.0
+  - @lynx-js/lynx-ui-scroll-coordinator@3.144.0
+  - @lynx-js/lynx-ui-scroll-view@3.144.0
+  - @lynx-js/lynx-ui-swipe-action@3.144.0
+  - @lynx-js/lynx-ui-sheet@3.144.0
+  - @lynx-js/lynx-ui-button@3.144.0
+  - @lynx-js/lynx-ui-checkbox@3.144.0
+  - @lynx-js/lynx-ui-deferred-component@3.144.0
+  - @lynx-js/lynx-ui-dialog@3.144.0
+  - @lynx-js/lynx-ui-draggable@3.144.0
+  - @lynx-js/lynx-ui-form@3.144.0
+  - @lynx-js/lynx-ui-input@3.144.0
+  - @lynx-js/lynx-ui-input-otp@3.144.0
+  - @lynx-js/lynx-ui-lazy-component@3.144.0
+  - @lynx-js/lynx-ui-popover@3.144.0
+  - @lynx-js/lynx-ui-presence@3.144.0
+  - @lynx-js/lynx-ui-radio-group@3.144.0
+  - @lynx-js/lynx-ui-slider@3.144.0
+  - @lynx-js/lynx-ui-sortable@3.144.0
+  - @lynx-js/lynx-ui-swiper@3.144.0
+  - @lynx-js/lynx-ui-switch@3.144.0
+  - @lynx-js/lynx-ui-tab-group@3.144.0
+  - @lynx-js/lynx-ui-toast@3.144.0
+  - @lynx-js/lynx-ui-view-pager@3.144.0
+
 ## 3.143.0
 
 ### Minor Changes
