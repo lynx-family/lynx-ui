@@ -1,5 +1,17 @@
 # @lynx-js/lynx-ui-form
 
+## 3.144.0
+
+### Patch Changes
+
+- Updated dependencies [[`eabcea1`](https://github.com/lynx-family/lynx-ui/commit/eabcea171a9436a469a66338e3f2f09b4fdea429)]:
+  - @lynx-js/lynx-ui-common@3.144.0
+  - @lynx-js/lynx-ui-button@3.144.0
+  - @lynx-js/lynx-ui-checkbox@3.144.0
+  - @lynx-js/lynx-ui-input@3.144.0
+  - @lynx-js/lynx-ui-radio-group@3.144.0
+  - @lynx-js/lynx-ui-switch@3.144.0
+
 ## 3.143.0
 
 ### Patch Changes
