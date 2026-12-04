@@ -38,6 +38,7 @@ _（如有需要，也可以通过 `pnpm add @lynx-js/lynx-ui-sheet` 单独安�
 
 - **`SheetRoot`**：根容器，负责管理显隐状态、弹出方向、逻辑 RTL 解析、吸附点与拖拽物理参数。
 - **`SheetView`**：承载遮罩与面板的视口容器。
+- **`SheetPositioner`**：可选的局部视口容器，可在 `SheetView` 内同时包裹背景遮罩和内容，也可与 `SheetBackdrop` 并列放置以约束面板视口。
 - **`SheetBackdrop`**：面板背后的半透明遮罩层，支持点击关闭面板。
 - **`SheetContent`**：承载业务内容的滑动面板主体。
 - **`SheetNestedScrollContent`**：`SheetContent` 的嵌套滚动替代组件，用于协调面板拖拽与原生滚动。

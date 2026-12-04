@@ -13,10 +13,14 @@ const defaultConfig = exampleConfig(
     SheetDirectional: './Directional/index.tsx',
     SheetImperative: './Imperative/index.tsx',
     SheetAttached: './Attached/index.tsx',
+    SheetFloating: './Floating/index.tsx',
     SheetGestureScrollView: './GestureScrollView/index.tsx',
+    SheetTransition: './Transition/index.tsx',
+    SheetSurfaceRef: './SurfaceRef/index.tsx',
     SheetGestureList: './GestureList/index.tsx',
     SheetGestureFixedFooter: './GestureFixedFooter/index.tsx',
     SheetGestureComposite: './GestureComposite/index.tsx',
+    SheetPositioner: './Positioner/index.tsx',
     // For Internal Tests
     // Uncomment entries below when running internal tests for Sheet.
     /*     SheetControlledOpen: './ControlledOpen/index.tsx',

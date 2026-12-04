@@ -9,6 +9,7 @@ export { SheetNestedScrollContent } from './SheetNestedScrollContent'
 export { SheetHandle } from './SheetHandle'
 export { SheetFooter } from './SheetFooter'
 export { SheetView } from './SheetView'
+export { SheetPositioner } from './SheetPositioner'
 export { useSheetScrollGesture, useSnap } from './hooks'
 export { useSheetSurface } from './hooks/useSheetSurface'
 
@@ -35,6 +36,7 @@ export type {
   SheetViewProps,
   SheetViewportInsets,
   SheetViewportSize,
+  SheetPositionerProps,
   SheetHandleProps,
   SheetFooterProps,
   SheetTransition,

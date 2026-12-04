@@ -10,6 +10,20 @@ Use it when a UI needs a dismissible panel that slides from an edge of the viewp
 
 - **`SheetRoot`**: Owns visibility state, side, snap points, drag behavior, and imperative methods.
 - **`SheetView`**: Renders the sheet subtree in the overlay layer and controls mount/unmount.
+- **`SheetPositioner`**: Optionally establishes a local viewport. Wrap
+  `SheetBackdrop` and content together for a localized scrim, or place
+  `SheetBackdrop` as a sibling inside `SheetView` for a full-screen scrim with a
+  constrained sheet viewport (such as asymmetric safe areas or navigation rails).
+  Pass `insets` (`top`, `right`, `bottom`, `left`, plus `SheetRoot.enableRTL`-aware
+  `start` and `end` in logical pixels) to inset edges from `SheetView` and
+  subtract them from fallback viewport bounds on Frame 0, or supply positive
+  `width` and `height` in logical pixels for fixed-size sub-panes. Omitted axes
+  auto-measure the positioner's own bounds on layout. Pass `onSizeChange` to
+  observe resolved local viewport bounds for custom snap formulas without
+  duplicating layout listeners. Use `insets`, `style`, or `className` to place
+  it inside `SheetView`; do not override explicit `width`, `height`, or `insets`
+  edges through CSS. Without it, the existing viewport path and opening flow
+  remain unchanged.
 - **`SheetBackdrop`**: Renders the scrim behind the sheet and optionally closes the sheet on tap.
 - **`SheetContent`**: Renders the moving sheet or drawer surface and receives consumer sizing/styling.
 - **`SheetNestedScrollContent`**: Content layer that coordinates sheet dragging and nested native scrolling. Keep `SheetContent` for the existing raw-touch behavior.
