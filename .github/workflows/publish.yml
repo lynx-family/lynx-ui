@@ -104,8 +104,6 @@ jobs:
     needs: select-mode
     runs-on: ubuntu-latest
     if: needs.select-mode.outputs.mode == 'version'
-    env:
-      RELEASE_APP_CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
     permissions:
       contents: write
       pull-requests: write
@@ -134,25 +132,16 @@ jobs:
           set -eu
           read -r latest_main_sha _ < <(git ls-remote --exit-code origin refs/heads/main)
           echo "sha=${latest_main_sha}" >> "${GITHUB_OUTPUT}"
-      - name: Create Release App Token
-        id: release-app-token
-        if: github.sha == steps.current-main.outputs.sha && env.RELEASE_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ env.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
       - name: Version Packages
         if: github.sha == steps.current-main.outputs.sha
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         env:
-          GITHUB_TOKEN: ${{ steps.release-app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SKILL_LYNX_UI_BASE_REF: ${{ github.event.before }}
         with:
           script: pnpm version:packages
           pr-title: "chore: Release ${{ steps.date.outputs.date }}"
-          github-token: ${{ steps.release-app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
   pack:
     name: Pack Packages
