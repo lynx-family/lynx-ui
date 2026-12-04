@@ -187,3 +187,226 @@ describe('sheet release velocity', () => {
     expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
   })
 })
+
+interface RawDragHarnessProps {
+  initial?: number
+  overrides?: Partial<SnapTouchOptions>
+  jumpOnDragStart?: number
+  onDragStart: () => void
+  onDragRebase: () => void
+  onDragEndSnap: (index: number) => void
+  onReady: (controls: {
+    init: () => void
+    getPosition: () => number
+    setPosition: (value: number) => void
+  }) => void
+}
+
+function RawDragHarness({
+  initial = 900,
+  overrides = {},
+  jumpOnDragStart,
+  onDragStart,
+  onDragRebase,
+  onDragEndSnap,
+  onReady,
+}: RawDragHarnessProps) {
+  const yRef = useMainThreadRef<MotionValue<number>>(
+    null as unknown as MotionValue<number>,
+  )
+  const sheetSizeMTRef = useMainThreadRef<number>(900)
+  const positionMTRef = useMainThreadRef<number>(initial)
+
+  const init = () => {
+    'main thread'
+    positionMTRef.current = initial
+    yRef.current = {
+      get: () => positionMTRef.current,
+      set: (value: number) => {
+        positionMTRef.current = value
+      },
+      getVelocity: () => 0,
+    } as unknown as MotionValue<number>
+  }
+
+  const getPosition = () => {
+    'main thread'
+    return positionMTRef.current
+  }
+
+  const setPosition = (value: number) => {
+    'main thread'
+    positionMTRef.current = value
+  }
+
+  onReady({ init, getPosition, setPosition })
+
+  const getResolvedSnapOffsets = () => {
+    'main thread'
+    return [450, 900]
+  }
+  const onDragStartMT = () => {
+    'main thread'
+    if (jumpOnDragStart !== undefined) {
+      positionMTRef.current = jumpOnDragStart
+    }
+    runOnBackground(onDragStart)()
+  }
+  const onDragRebaseMT = () => {
+    'main thread'
+    runOnBackground(onDragRebase)()
+  }
+  const onDragEndSnapMT = (index: number) => {
+    'main thread'
+    runOnBackground(onDragEndSnap)(index)
+  }
+  const onDragEndCloseMT = () => {
+    'main thread'
+  }
+
+  const handlers = useSnapTouches({
+    yRef,
+    viewportSize: 1000,
+    sheetSizeMTRef,
+    snapOffsets: [450, 900],
+    snapPointValues: [450, 900],
+    minOffset: 450,
+    maxOffset: 900,
+    getResolvedSnapOffsets,
+    getResolvedSnapPointValues: getResolvedSnapOffsets,
+    onDragStartMT,
+    onDragRebaseMT,
+    onDragEndSnapMT,
+    onDragEndCloseMT,
+    ...overrides,
+  })
+
+  return (
+    <view
+      id='raw-sheet'
+      main-thread:bindtouchstart={handlers.handleTouchStartMT}
+      main-thread:bindtouchmove={handlers.handleTouchMoveMT}
+      main-thread:bindtouchend={handlers.handleTouchEndMT}
+    />
+  )
+}
+
+async function setupRawDrag(
+  initial = 900,
+  overrides: Partial<SnapTouchOptions> = {},
+  jumpOnDragStart?: number,
+) {
+  const onDragStart = vi.fn()
+  const onDragRebase = vi.fn()
+  const onDragEndSnap = vi.fn()
+  let controls:
+    | {
+      init: () => void
+      getPosition: () => number
+      setPosition: (value: number) => void
+    }
+    | undefined
+
+  const { container } = render(
+    <RawDragHarness
+      initial={initial}
+      overrides={overrides}
+      jumpOnDragStart={jumpOnDragStart}
+      onDragStart={onDragStart}
+      onDragRebase={onDragRebase}
+      onDragEndSnap={onDragEndSnap}
+      onReady={c => {
+        controls = c
+      }}
+    />,
+  )
+  await runOnMainThread(controls!.init)()
+  const sheet = container.querySelector('#raw-sheet')!
+  return {
+    sheet,
+    onDragStart,
+    onDragRebase,
+    onDragEndSnap,
+    getPosition: () => runOnMainThread(controls!.getPosition)(),
+    setPosition: (value: number) =>
+      runOnMainThread(controls!.setPosition)(value),
+  }
+}
+
+describe('raw-touch Sheet resistance', () => {
+  it.each([1, 2, 20, 200])(
+    'preserves total displacement across %s updates',
+    async count => {
+      const { sheet, getPosition, onDragEndSnap } = await setupRawDrag()
+      fireEvent.touchstart(sheet, { detail: { x: 0, y: 500 } })
+      for (let i = 1; i <= count; i++) {
+        fireEvent.touchmove(sheet, {
+          detail: { x: 0, y: 500 - 200 * i / count },
+        })
+      }
+      await expect(getPosition()).resolves.toBeCloseTo(944.4444444444)
+      fireEvent.touchmove(sheet, { detail: { x: 0, y: 300 } })
+      await expect(getPosition()).resolves.toBeCloseTo(944.4444444444)
+      fireEvent.touchmove(sheet, { detail: { x: 0, y: 500 } })
+      await expect(getPosition()).resolves.toBeCloseTo(900)
+      expect(onDragEndSnap).not.toHaveBeenCalled()
+      fireEvent.touchend(sheet, { detail: { x: 0, y: 500 } })
+      expect(onDragEndSnap).toHaveBeenCalledWith(1)
+    },
+  )
+
+  it('anchors on the stopped animation when movement is first recognized', async () => {
+    const { sheet, getPosition } = await setupRawDrag(800, {}, 900)
+    fireEvent.touchstart(sheet, { detail: { x: 0, y: 500 } })
+    fireEvent.touchmove(sheet, { detail: { x: 0, y: 490 } })
+    const pos = await getPosition()
+    expect(pos).toBeGreaterThan(900)
+    expect(pos).toBeLessThan(910)
+  })
+
+  it('rebases after an imperative position change during the touch without re-firing onDragStartMT', async () => {
+    const { sheet, getPosition, setPosition, onDragStart, onDragRebase } =
+      await setupRawDrag(800)
+    fireEvent.touchstart(sheet, { detail: { x: 0, y: 500 } })
+    fireEvent.touchmove(sheet, { detail: { x: 0, y: 480 } })
+    await expect(getPosition()).resolves.toBe(820)
+    await setPosition(600)
+    fireEvent.touchmove(sheet, { detail: { x: 0, y: 470 } })
+    await expect(getPosition()).resolves.toBe(610)
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    expect(onDragRebase).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(
+    [
+      { side: 'bottom', enableRTL: false, horizontal: false, sign: -1 },
+      { side: 'top', enableRTL: false, horizontal: false, sign: 1 },
+      { side: 'left', enableRTL: false, horizontal: true, sign: 1 },
+      { side: 'right', enableRTL: false, horizontal: true, sign: -1 },
+      { side: 'start', enableRTL: false, horizontal: true, sign: 1 },
+      { side: 'start', enableRTL: true, horizontal: true, sign: -1 },
+      { side: 'end', enableRTL: false, horizontal: true, sign: -1 },
+      { side: 'end', enableRTL: true, horizontal: true, sign: 1 },
+    ] as const,
+  )(
+    'normalizes $side over-drag with RTL=$enableRTL',
+    async ({ side, enableRTL, horizontal, sign }) => {
+      const { sheet, getPosition } = await setupRawDrag(900, {
+        side,
+        enableRTL,
+        rubberBand: true,
+      })
+      const point = (distance: number) =>
+        horizontal
+          ? { x: distance * sign, y: 0 }
+          : { x: 0, y: distance * sign }
+      fireEvent.touchstart(sheet, { detail: point(0) })
+      for (let i = 1; i <= 200; i++) {
+        fireEvent.touchmove(sheet, { detail: point(i) })
+      }
+      await expect(getPosition()).resolves.toBeCloseTo(944.4444444444)
+      fireEvent.touchmove(sheet, { detail: point(0) })
+      await expect(getPosition()).resolves.toBeCloseTo(900)
+    },
+  )
+})

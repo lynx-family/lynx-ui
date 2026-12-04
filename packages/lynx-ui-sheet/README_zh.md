@@ -36,6 +36,14 @@ _（如有需要，也可以通过 `pnpm add @lynx-js/lynx-ui-sheet` 单独安�
 </SheetRoot>
 ```
 
+- **`SheetRoot`**：根容器，负责管理显隐状态、弹出方向、逻辑 RTL 解析、吸附点与拖拽物理参数。
+- **`SheetView`**：承载遮罩与面板的视口容器。
+- **`SheetBackdrop`**：面板背后的半透明遮罩层，支持点击关闭面板。
+- **`SheetContent`**：承载业务内容的滑动面板主体。
+- **`SheetNestedScrollContent`**：`SheetContent` 的嵌套滚动替代组件，用于协调面板拖拽与原生滚动。
+- **`SheetFooter`**：可选的底部常驻操作区，自动测量高度并跟随底部面板移动。
+- **`SheetHandle`**：可选的顶部拖拽手柄指示器。
+
 ## 关于 @lynx-js/lynx-ui
 
 该包是 `@lynx-js/lynx-ui` 的一部分。`@lynx-js/lynx-ui` 是 Lynx 团队维护的无样式 UI 组件库，用于构建灵活、通用且高性能的 ReactLynx 组件。

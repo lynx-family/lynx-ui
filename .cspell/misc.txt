@@ -63,6 +63,8 @@ qrcode
 Rects
 refreshheader
 refreshview
+retarget
+retargets
 rltl
 rsdoctor
 rslint
@@ -83,6 +85,8 @@ tsgo
 ufra
 uivariants
 Unexposure
+unstub
+viewports
 vitest
 webp
 worklet

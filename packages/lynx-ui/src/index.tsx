@@ -317,20 +317,32 @@ export type {
 export {
   SheetRoot,
   SheetContent,
+  SheetNestedScrollContent,
   SheetBackdrop,
   SheetHandle,
+  SheetFooter,
   SheetView,
   useSnap,
+  useSheetScrollGesture,
 } from '@lynx-js/lynx-ui-sheet'
 export type {
   SheetBackdropProps,
   SheetContentProps,
+  SheetFitBounds,
+  SheetFitSnapPoint,
+  SheetFooterProps,
+  SheetGestureConfig,
+  SheetGestureRelations,
+  SheetHandleProps,
+  SheetNestedScrollContentProps,
+  SheetNestedScrollRenderProps,
   SheetRootProps,
   SheetRootRef,
   SheetSide,
-  SheetViewProps,
-  SheetHandleProps,
+  SheetSnapPoint,
+  SheetSurfaceSize,
   SheetTransition,
+  SheetViewProps,
 } from '@lynx-js/lynx-ui-sheet'
 
 // slider

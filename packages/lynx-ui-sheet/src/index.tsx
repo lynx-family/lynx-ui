@@ -5,17 +5,28 @@
 export { SheetRoot } from './SheetRoot'
 export { SheetBackdrop } from './SheetBackdrop'
 export { SheetContent } from './SheetContent'
+export { SheetNestedScrollContent } from './SheetNestedScrollContent'
 export { SheetHandle } from './SheetHandle'
+export { SheetFooter } from './SheetFooter'
 export { SheetView } from './SheetView'
-export { useSnap } from './hooks'
+export { useSheetScrollGesture, useSnap } from './hooks'
 
 export type {
   SheetBackdropProps,
   SheetContentProps,
-  SheetRootProps,
-  SheetViewProps,
+  SheetFitBounds,
+  SheetFitSnapPoint,
+  SheetFooterProps,
+  SheetGestureConfig,
+  SheetGestureRelations,
   SheetHandleProps,
-  SheetTransition,
+  SheetNestedScrollContentProps,
+  SheetNestedScrollRenderProps,
+  SheetRootProps,
   SheetRootRef,
   SheetSide,
-} from './types'
+  SheetSnapPoint,
+  SheetSurfaceSize,
+  SheetTransition,
+  SheetViewProps,
+} from './types/index.docs'
