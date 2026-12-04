@@ -232,6 +232,70 @@ jobs:
         --no-cache
         --logHeapUsage
         --silent
+
+  release-native-e2e:
+    name: Release Native E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - name: Wait for the internal native suite
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'changeset-release/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          STATUS_ACTOR_ID: ${{ vars.RELEASE_E2E_STATUS_ACTOR_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { setTimeout as delay } from 'node:timers/promises';
+
+          const { GITHUB_REPOSITORY, GITHUB_TOKEN, HEAD_SHA, STATUS_ACTOR_ID } = process.env;
+          if (!/^[0-9a-f]{40}$/.test(HEAD_SHA ?? '') || !/^[1-9]\d*$/.test(STATUS_ACTOR_ID ?? '')) {
+            throw new Error('The release commit and RELEASE_E2E_STATUS_ACTOR_ID must be configured.');
+          }
+
+          const context = 'internal-native-e2e';
+          const deadline = Date.now() + 110 * 60_000;
+          const statusUrl = `/commits/${HEAD_SHA}/statuses?per_page=100`;
+          async function github(path) {
+            const response = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}${path}`, {
+              headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${GITHUB_TOKEN}` },
+              signal: AbortSignal.timeout(30_000),
+            });
+            if (!response.ok) throw new Error(`GitHub API failed with HTTP ${response.status}.`);
+            return response.json();
+          }
+
+          console.log(`Waiting for ${context} on ${HEAD_SHA}.`);
+          while (Date.now() < deadline) {
+            const statuses = await github(statusUrl);
+            const status = statuses.find(item =>
+              item.context === context && String(item.creator?.id) === STATUS_ACTOR_ID
+            );
+            if (status?.state === 'success') {
+              const [candidate, main] = await Promise.all([
+                github(`/commits/${HEAD_SHA}`),
+                github('/git/ref/heads/main'),
+              ]);
+              if (candidate.parents?.[0]?.sha !== main.object?.sha) {
+                throw new Error('main advanced. Wait for Changesets to refresh the release PR.');
+              }
+              console.log(`Internal native E2E passed on ${HEAD_SHA}.`);
+              process.exit(0);
+            }
+            if (status?.state === 'failure' || status?.state === 'error') {
+              throw new Error(`Internal native E2E reported ${status.state}. See the status on the release PR.`);
+            }
+            await delay(60_000);
+          }
+          throw new Error(`Timed out waiting for ${context}. Rerun this job after the internal result is available.`);
+          NODE
+
   done:
     needs:
       - check-skills
@@ -244,6 +308,7 @@ jobs:
       - test-publish
       - test-typos
       - test-vitest
+      - release-native-e2e
     if: always()
     runs-on: ubuntu-latest
     name: Done
