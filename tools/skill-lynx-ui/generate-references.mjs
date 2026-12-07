@@ -6,6 +6,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { createApiTypeRenderer } from './render-api-types.mjs'
+
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const workspaceRoot = path.resolve(__dirname, '..', '..')
@@ -205,6 +207,10 @@ export async function collectIncludedComponents() {
 
     discoveredComponents.push({
       apiSourcePath,
+      packageDir,
+      packageName:
+        JSON.parse(await readFileUtf8(path.join(packageDir, 'package.json')))
+          .name,
       exampleAppPaths: getExampleAppPaths(slug),
       packageDirName: entry.name,
       skillPath: await exists(skillPath) ? skillPath : undefined,
@@ -270,17 +276,31 @@ async function collectExampleCases(exampleAppPaths) {
   )
 }
 
-function buildApiMarkdown(sourceContent) {
-  const fence = getCodeFence(sourceContent)
-
-  return [
+function buildApiMarkdown(packageName, { content, supportingTypes }) {
+  const fence = getCodeFence(content)
+  const lines = [
     '## API Definition',
     '',
+    `Component package: \`${packageName}\`.`,
+    '',
     `${fence}typescript`,
-    sourceContent.trimEnd(),
+    content,
     fence,
     '',
-  ].join('\n')
+  ]
+  if (supportingTypes) {
+    lines.push(
+      '## Supporting Types',
+      '',
+      'These definitions describe types used by the API above.',
+      '',
+      `${getCodeFence(supportingTypes)}typescript`,
+      supportingTypes,
+      getCodeFence(supportingTypes),
+      '',
+    )
+  }
+  return lines.join('\n')
 }
 
 function buildExamplesMarkdown(examples) {
@@ -387,12 +407,12 @@ async function writeFile(filePath, content) {
 
 export async function generateReferences(outputRoot = defaultOutputRoot) {
   const components = await collectIncludedComponents()
+  const renderApiTypes = createApiTypeRenderer(components)
 
   await ensureCleanDir(path.join(outputRoot, 'references'))
   await copyBundledReferences(outputRoot)
 
   for (const component of components) {
-    const apiSource = await readFileUtf8(component.apiSourcePath)
     const examples = await collectExampleCases(component.exampleAppPaths)
     const componentOutputDir = getComponentOutputDir(outputRoot, component.slug)
 
@@ -405,7 +425,7 @@ export async function generateReferences(outputRoot = defaultOutputRoot) {
     }
     await writeFile(
       path.join(componentOutputDir, 'api.md'),
-      buildApiMarkdown(apiSource),
+      buildApiMarkdown(component.packageName, renderApiTypes(component)),
     )
     await writeFile(
       path.join(componentOutputDir, 'examples.md'),
