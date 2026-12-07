@@ -1,5 +1,14 @@
 # @lynx-js/lynx-ui-feed-list
 
+## 3.144.0
+
+### Patch Changes
+
+- Upgrade gesture-runtime to 2.1.3 so gesture consumers can share the same runtime version. Accept the runtime GestureKind interface for scrolling gesture props, including typed native gestures and gesture compositions. ([#405](https://github.com/lynx-family/lynx-ui/pull/405))
+- Updated dependencies [[`eabcea1`](https://github.com/lynx-family/lynx-ui/commit/eabcea171a9436a469a66338e3f2f09b4fdea429)]:
+  - @lynx-js/lynx-ui-common@3.144.0
+  - @lynx-js/lynx-ui-list@3.144.0
+
 ## 3.143.0
 
 ### Patch Changes
