@@ -7,6 +7,7 @@ export { SheetBackdrop } from './SheetBackdrop'
 export { SheetBody } from './SheetBody'
 export { SheetContent } from './SheetContent'
 export { SheetNestedScrollContent } from './SheetNestedScrollContent'
+export { SheetScrollViewContent } from './SheetScrollViewContent'
 export { SheetHandle } from './SheetHandle'
 export { SheetFooter } from './SheetFooter'
 export { SheetView } from './SheetView'
@@ -26,6 +27,7 @@ export type {
   SheetNestedScrollRenderProps,
   SheetGestureRelations,
   SheetScrollHandoff,
+  SheetScrollViewContentProps,
   SheetPresenceState,
   SheetRootProps,
   SheetSide,

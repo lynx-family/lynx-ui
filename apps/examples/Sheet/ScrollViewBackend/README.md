@@ -1,4 +1,4 @@
-# Sheet scroll backend investigation
+# Scroll-view Sheet backend
 
 A single native `scroll-view` can drive a bottom panel with fixed stops and one
 linear body. On December 8, 2026, it updated the panel roughly twice as often
@@ -11,8 +11,8 @@ to the row offset. Both differences are visible in ordinary interactions.
 The physical-device comparison used the current Sheet from
 [`8878267d`][baseline], fixed 25% and 75% open stops, and the same host with
 `CADisableMinimumFrameDurationOnPhone=false`. These results are from the original
-device trial. The example in this directory reproduces the layout and
-interactions for inspection without the host's recording code.
+device trial. The example in this directory exercises the public backend in the same
+layout without the host's recording code.
 
 | Gesture or measurement | Current nested Sheet | Stock `scroll-view` | Native scroll release-policy trial |
 | --- | --- | --- | --- |
@@ -47,8 +47,7 @@ closed, 25%, and 75% of the measured viewport. Below the expanded stop, the
 offset represents the visible panel height. Above it, the excess represents how
 far the rows have scrolled. The main-thread scroll handler keeps the handle
 pinned and disables item snapping in the row range so the list can decelerate
-freely. The native view owns per-frame movement. Only the proposed snap and the
-end-of-scroll readout cross to React state.
+freely. The native view owns per-frame movement. Snap requests and arrival are reported through Sheet callbacks.
 
 The [iOS scroll view][ios] calculates the target inside
 `scrollViewWillEndDragging` from UIKit's proposed offset, velocity, and child
@@ -87,9 +86,8 @@ behavior.
   backdrop, surface, body, and footer. It distinguishes snap start from a
   changed snap after arrival, and open or close completion from a request to
   change visibility. A stock snap event can propose a stop without arriving
-  there, and a scroll end can correspond to list movement alone. Reaching offset
-  zero in the example is a geometric close. The public Sheet also clears its
-  presence and completes the close lifecycle.
+  there, and a scroll end can correspond to list movement alone. The backend connects the closed offset to the Sheet presence lifecycle and
+  reports snap changes after native arrival.
 
 ## A path to parity
 
@@ -112,22 +110,18 @@ Include Android and SDK compatibility checks before broadening availability.
 ## Reproduce the interactions
 
 Run `pnpm --filter @lynx-example/lynx-ui-sheet dev` and open
-`SheetScrollBackendComparison.lynx.bundle` in an iOS Lynx host with
-`scroll-view` item snapping and new gestures enabled. Use the backend button
-to reset to 25% and switch backends.
+`SheetScrollViewBackend.lynx.bundle` in an iOS Lynx host with
+`scroll-view` item snapping. Use Closed, 25%, and 75% to drive the
+same `SheetRoot` imperative API as the other backends.
 
-1. Drag up from a row at 25%. Keep moving until the panel reaches 75% and the
-   rows scroll. Reverse the finger without lifting and release near the
-   midpoint between stops.
-2. Expand to 75% and scroll several rows. Pull the handle down. Compare the
-   settled stop and the row offset before and after. Re-expand by the handle
-   to see which rows reappear.
-3. Start from 25% and compare short, slow upward pulls with short, fast flicks.
-   Compare the last target with the settled readout. In the stock example,
-   the target is a native offset in logical pixels. In the current Sheet,
-   it is the requested open snap.
-4. Use Closed, 25%, and 75% to exercise programmatic transitions. Try taking over
-   an opening transition before it reaches its destination.
+1. Open at 25% and drag up from a row. Keep moving until the panel reaches 75%
+   and the rows scroll. Reverse without lifting and release near the midpoint.
+2. Expand to 75% and scroll several rows. Pull down by the handle. Observe the
+   rows scroll toward their start before the panel collapses.
+3. From 25%, try short, slow upward pulls and quick flicks. Native scrolling
+   chooses which stop the panel reaches.
+4. For the nested Sheet behavior, repeat the handoff with the
+   [GestureScrollView example](../GestureScrollView/index.tsx).
 
 [baseline]: https://github.com/lynx-family/lynx-ui/commit/8878267de01481bac7dc08b193d83cf450e913a4
 [ios]: https://github.com/lynx-family/lynx/blob/514d200c2a411dcf208db5c213eb91a0a1ddefc1/platform/darwin/ios/lynx/ui/scroll_view/LynxUIScroller.m#L995-L1069
