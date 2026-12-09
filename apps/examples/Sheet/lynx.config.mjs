@@ -16,6 +16,7 @@ const defaultConfig = exampleConfig(
     SheetFloating: './Floating/index.tsx',
     SheetFloatingFit: './FloatingFit/index.tsx',
     SheetGestureScrollView: './GestureScrollView/index.tsx',
+    SheetScrollBackendComparison: './ScrollBackendComparison/index.tsx',
     SheetTransition: './Transition/index.tsx',
     SheetSurfaceRef: './SurfaceRef/index.tsx',
     SheetGestureList: './GestureList/index.tsx',

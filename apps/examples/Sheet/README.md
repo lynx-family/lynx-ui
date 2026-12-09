@@ -19,6 +19,7 @@ This directory contains examples for the Sheet component.
 - **SafeArea**: A moving handle beside a protected `SheetBody`, with simulated top/right viewport insets, a floating bottom gap, coordinated scrolling, and a main-thread fullscreen width/corner spring.
 - **Tablet**: Tablet-friendly Sheet layout.
 - **GestureScrollView**: Default same-finger handoff between Sheet and ScrollView.
+- **ScrollBackendComparison**: Compare the existing nested Sheet with a single native scroll view in the same layout. See the [scroll backend investigation](ScrollBackendComparison/README.md) for the device results and reproduction steps.
 - **GestureList**: Coordinated handoff between the Sheet and native list scrolling.
 - **GestureFixedFooter**: Scrollable content with a fixed action area and tablet width.
 - **GestureComposite**: A drag handle, vertical owner, and horizontal child composed together.
