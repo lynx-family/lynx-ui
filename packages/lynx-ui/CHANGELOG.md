@@ -1,5 +1,12 @@
 # @lynx-js/lynx-ui
 
+## 3.144.1
+
+### Patch Changes
+
+- Updated dependencies [[`94bea30`](https://github.com/lynx-family/lynx-ui/commit/94bea306a67f3ede77d6706b75dcb0b83c93a538)]:
+  - @lynx-js/lynx-ui-swiper@3.144.1
+
 ## 3.144.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @lynx-example/lynx-ui-input-otp
 
+## 0.0.27
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @lynx-js/lynx-ui@3.144.1
+
 ## 0.0.26
 
 ### Patch Changes
