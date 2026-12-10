@@ -9,11 +9,10 @@ import {
   useMainThreadRef,
   useMemo,
 } from '@lynx-js/react'
-import type { ForwardedRef, ReactElement } from '@lynx-js/react'
+import type { ForwardedRef, ReactElement, RefAttributes } from '@lynx-js/react'
 
 import { useTouchEmulation } from '@lynx-js/react-use'
 import type { CSSProperties, MainThread } from '@lynx-js/types'
-import type { RefAttributes } from 'react'
 
 import { LOOP_COUNT } from '../const'
 import { useBounceConfig } from '../hooks/useBounceConfig'
