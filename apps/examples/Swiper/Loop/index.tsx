@@ -8,6 +8,7 @@ import { Swiper, SwiperItem } from '@lynx-js/lynx-ui'
 
 import { Card } from '../Common/Card'
 import { Indicator } from '../Common/Indicator'
+import { getScreenWidth } from '../shared/screenWidth'
 
 import '../Common/Demo/styles.css'
 
@@ -16,10 +17,10 @@ const itemArr: number[] = [1, 2, 3, 4]
 function SwiperEntry() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const SwiperItemGap = 8
-  const screenWidth = lynx.__globalProps.screenWidth
-    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
-  const containWidth = (screenWidth || 375) - SwiperItemGap * 2
-  const itemWidth = ((screenWidth || 375) / 375) * 315
+  const screenWidth = getScreenWidth()
+  const layoutWidth = screenWidth || 375
+  const containWidth = layoutWidth - SwiperItemGap * 2
+  const itemWidth = (layoutWidth / 375) * 315
 
   console.log(
     'screenWidth, itemWidth, containWidth',

@@ -21,6 +21,7 @@ import type { SwiperRef } from '@lynx-js/lynx-ui'
 
 import { Button } from '../Common/Button'
 import { Card } from '../Common/Card'
+import { getScreenWidth } from '../shared/screenWidth'
 
 import '../Common/Demo/styles.css'
 import './styles.css'
@@ -30,8 +31,7 @@ const DEFAULT_DATA: number[] = [1, 2, 3, 4, 5]
 // Container padding (16px) + Section padding (16px) = 32px on each side = 64px total
 const CONTAINER_PADDING = 64
 const getContainerWidth = () => {
-  const screenWidth = lynx.__globalProps.screenWidth
-    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
+  const screenWidth = getScreenWidth()
   return screenWidth - CONTAINER_PADDING
 }
 

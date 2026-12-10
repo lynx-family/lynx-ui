@@ -10,6 +10,7 @@ import type { SwiperRef } from '@lynx-js/lynx-ui'
 import { Button } from '../Common/Button'
 import { Card } from '../Common/Card'
 import { Indicator } from '../Common/Indicator'
+import { getContainerWidth } from '../shared/screenWidth'
 
 import './styles.css'
 
@@ -34,8 +35,7 @@ function SwiperEntry() {
           ref={swiperRef}
           data={itemArr}
           itemWidth={itemWidths[itemWidthsIndex] ?? 0}
-          containerWidth={lynx.__globalProps.screenWidth - 32
-            || SystemInfo.pixelWidth / SystemInfo.pixelRatio - 32}
+          containerWidth={getContainerWidth(32)}
           duration={500}
           initialIndex={INITIAL_INDEX}
           onChange={setCurrentIndex}

@@ -22,10 +22,11 @@ const DEMO_CONTAINER_HORIZONTAL_PADDING = 72
 function App() {
   const [widthIndex, setWidthIndex] = useState(2)
   const [value, setValue] = useState(0.5)
-  const screenWidth = lynx.__globalProps.screenWidth
+  const { screenWidth } = lynx.__globalProps as { screenWidth?: number }
+  const viewportWidth = screenWidth
     ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
   const availableCanvasWidth = Math.max(
-    screenWidth - DEMO_CONTAINER_HORIZONTAL_PADDING,
+    viewportWidth - DEMO_CONTAINER_HORIZONTAL_PADDING,
     0,
   )
   const maxCanvasWidth = Math.min(

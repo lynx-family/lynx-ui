@@ -7,6 +7,7 @@ import { root } from '@lynx-js/react'
 import { Swiper, SwiperItem } from '@lynx-js/lynx-ui'
 
 import { Card } from '../Common/Card'
+import { getContainerWidth } from '../shared/screenWidth'
 
 import '../Common/Demo/styles.css'
 
@@ -47,8 +48,7 @@ function SwiperEntry() {
           data={itemArr}
           itemWidth={250}
           itemHeight={200}
-          containerWidth={lynx.__globalProps.screenWidth - 32
-            || SystemInfo.pixelWidth / SystemInfo.pixelRatio - 32}
+          containerWidth={getContainerWidth(32)}
           loop={false}
           duration={500}
           initialIndex={0}
@@ -80,8 +80,7 @@ function SwiperEntry() {
           data={itemArr}
           itemWidth={250}
           itemHeight={200}
-          containerWidth={lynx.__globalProps.screenWidth - 32
-            || SystemInfo.pixelWidth / SystemInfo.pixelRatio - 32}
+          containerWidth={getContainerWidth(32)}
           loop={false}
           duration={500}
           initialIndex={0}

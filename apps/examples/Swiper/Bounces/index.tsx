@@ -18,9 +18,11 @@ const BOUNCE_WIDTH = 96
 const ITEM_GAP = 16
 const ITEM_HEIGHT = 220
 
-const getScreenWidth = () =>
-  lynx.__globalProps.screenWidth
-  || SystemInfo.pixelWidth / SystemInfo.pixelRatio
+const getScreenWidth = () => {
+  const { screenWidth } = lynx.__globalProps as { screenWidth?: number }
+  if (screenWidth) return screenWidth
+  return SystemInfo.pixelWidth / SystemInfo.pixelRatio
+}
 
 function SwiperEntry() {
   const [currentIndex, setCurrentIndex] = useState(0)

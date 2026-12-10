@@ -8,6 +8,7 @@ import { LazyComponent, Swiper, SwiperItem } from '@lynx-js/lynx-ui'
 
 import { Card } from '../Common/Card'
 import { Indicator } from '../Common/Indicator'
+import { getContainerWidth } from '../shared/screenWidth'
 
 import '../Common/Demo/styles.css'
 
@@ -24,8 +25,7 @@ function SwiperEntry() {
           data={itemArr}
           itemWidth={250}
           itemHeight={250}
-          containerWidth={lynx.__globalProps.screenWidth - 32
-            || SystemInfo.pixelWidth / SystemInfo.pixelRatio - 32}
+          containerWidth={getContainerWidth(32)}
           loop={false}
           duration={500}
           initialIndex={0}
