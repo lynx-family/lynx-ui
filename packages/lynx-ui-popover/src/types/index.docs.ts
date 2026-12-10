@@ -413,8 +413,8 @@ export interface PopoverPositionerProps extends ComponentBasicProps {
    */
   placementOffset?: number
   /**
-   * The auto-adjustment strategy for the popover. Defaults to 'size', which automatically adjusts maxHeight/maxWidth based on the popover size; 'shift' automatically adjusts the position based on the popover width/height.
-   * @zh Popover 的自动调整策略。默认为 'size'，会根据 Popover 大小自动调整 maxHeight/maxWidth；'shift' 会根据 Popover 的宽度/高度自动调整位置。
+   * Use `size` to constrain the maximum width and height based on the available space, or `shift` to move the popover within the viewport. Omit this prop to leave both adjustments disabled.
+   * @zh 使用 `size` 根据可用空间限制浮层的最大宽度和高度，或使用 `shift` 将浮层移到视口内。省略此属性时，不进行这两种调整。
    * @Android
    * @iOS
    * @Harmony

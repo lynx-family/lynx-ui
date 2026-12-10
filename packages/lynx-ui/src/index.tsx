@@ -381,6 +381,30 @@ export type {
   SliderValueChangeSource,
 } from '@lynx-js/lynx-ui-slider'
 
+// tooltip
+export {
+  TooltipArrow,
+  TooltipContent,
+  TooltipMotionContent,
+  TooltipPositioner,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@lynx-js/lynx-ui-tooltip'
+export type {
+  TooltipArrowProps,
+  TooltipContentProps,
+  TooltipMotionContentProps,
+  TooltipOverlayProps,
+  TooltipPositionerProps,
+  TooltipRootProps,
+  TooltipTriggerProps,
+  TooltipArrowUIVariants,
+  TooltipContentUIVariants,
+  TooltipMotionContentUIVariants,
+  TooltipPositionerUIVariants,
+  TooltipTriggerUIVariants,
+} from '@lynx-js/lynx-ui-tooltip'
+
 // toast
 export {
   ToastContext,

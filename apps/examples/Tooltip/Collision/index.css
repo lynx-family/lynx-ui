@@ -1,0 +1,12 @@
+.edge-canvas {
+  align-self: flex-end;
+  align-items: flex-end;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 4px;
+  gap: 64px;
+}
+
+.edge-tooltip {
+  width: 200px;
+}
