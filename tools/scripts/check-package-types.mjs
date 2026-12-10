@@ -229,6 +229,64 @@ export const invalidObject: FeedListProps['main-thread:gesture'] = {}
   }
 }
 
+function checkSwiperConsumerTypes() {
+  const consumerPath = path.join(
+    packagesRoot,
+    'lynx-ui',
+    '__swiper-consumer__.tsx',
+  )
+  const source = `
+import { forwardRef, useRef } from '@lynx-js/react'
+import { Swiper, SwiperItem } from './dist/index.js'
+import type { SwiperRef } from './dist/index.js'
+
+interface Slide {
+  title: string
+}
+
+export function Carousel() {
+  const ref = useRef<SwiperRef>(null)
+  const slides: Slide[] = [{ title: 'First slide' }]
+  return <Swiper data={slides} itemWidth={240} ref={ref}>
+    {({ item }) => <SwiperItem><text>{item.title.toUpperCase()}</text></SwiperItem>}
+  </Swiper>
+}
+
+export const OtherComponent = forwardRef<string, { value: string }>(
+  ({ value }, ref) => {
+    if (ref && typeof ref !== 'function') ref.current = value
+    return null
+  },
+)
+
+// @ts-expect-error Importing Swiper must not supply application host fields.
+export const hostWidth = lynx.__globalProps.screenWidth
+`
+  const options = {
+    jsx: ts.JsxEmit.ReactJSX,
+    jsxImportSource: '@lynx-js/react',
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    noEmit: true,
+    skipLibCheck: true,
+    strict: true,
+    target: ts.ScriptTarget.ESNext,
+    types: [],
+  }
+  const host = ts.createCompilerHost(options)
+  const readFile = host.readFile.bind(host)
+  host.readFile = (file) => file === consumerPath ? source : readFile(file)
+  const program = ts.createProgram([consumerPath], options, host)
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+  if (diagnostics.length > 0) {
+    throw new Error(
+      `Swiper consumer type check failed:\n${
+        diagnostics.map((diagnostic) => formatDiagnostic(diagnostic)).join('\n')
+      }`,
+    )
+  }
+}
+
 function checkResolution(packages, label, moduleResolution, module) {
   const program = ts.createProgram(
     packages.map(({ typesEntry }) => typesEntry),
@@ -285,8 +343,9 @@ try {
     ts.ModuleResolutionKind.NodeNext,
     ts.ModuleKind.NodeNext,
   )
+  checkSwiperConsumerTypes()
   console.log(
-    `Package type resolution and gesture runtime consumer checks passed for ${packages.length} packages (Bundler and NodeNext) and verified dist targets for ${checkedPackages.length} publishable packages.`,
+    `Package type resolution and consumer checks passed for ${packages.length} packages (Bundler and NodeNext) and verified dist targets for ${checkedPackages.length} publishable packages.`,
   )
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)

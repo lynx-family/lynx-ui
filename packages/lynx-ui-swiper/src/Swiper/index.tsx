@@ -9,10 +9,11 @@ import {
   useMainThreadRef,
   useMemo,
 } from '@lynx-js/react'
-import type { ForwardedRef } from '@lynx-js/react'
+import type { ForwardedRef, ReactElement } from '@lynx-js/react'
 
 import { useTouchEmulation } from '@lynx-js/react-use'
 import type { CSSProperties, MainThread } from '@lynx-js/types'
+import type { RefAttributes } from 'react'
 
 import { LOOP_COUNT } from '../const'
 import { useBounceConfig } from '../hooks/useBounceConfig'
@@ -37,6 +38,15 @@ import { comparePropsWithObject } from '../utils/compareProps'
 
 import './styles.css'
 
+function getDefaultContainerWidth() {
+  const { screenWidth } = lynx.__globalProps as { screenWidth?: number }
+  return screenWidth ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
+}
+
+type SwiperComponentProps<T> = SwiperProps<T> & {
+  experimentalHorizontalSwipeOnly?: boolean
+}
+
 /**
  * Swiper Component
  */
@@ -45,8 +55,7 @@ const Swiper = forwardRef(
     {
       data = [],
       itemWidth,
-      containerWidth = lynx.__globalProps.screenWidth
-        ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio,
+      containerWidth = getDefaultContainerWidth(),
       loop = false,
       mode,
       autoPlay = false,
@@ -78,7 +87,7 @@ const Swiper = forwardRef(
       ],
       blockNativeEvent = false,
       RTL = false,
-    }: SwiperProps<T> & { experimentalHorizontalSwipeOnly?: boolean },
+    }: SwiperComponentProps<T>,
     ref: ForwardedRef<SwiperRef>,
   ) => {
     const dataCount = data.length
@@ -430,6 +439,8 @@ const MemoizedSwiper = memo(
   Swiper,
   (prevProps, nextProps) =>
     comparePropsWithObject(prevProps, nextProps, ['modeConfig', 'bounces']),
-) as typeof Swiper
+) as <T>(
+  props: SwiperComponentProps<T> & RefAttributes<SwiperRef>,
+) => ReactElement | null
 
 export { MemoizedSwiper as Swiper }
