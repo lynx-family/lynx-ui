@@ -1,0 +1,53 @@
+{
+  "name": "@lynx-js/lynx-ui-tooltip",
+  "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lynx-family/lynx-ui.git",
+    "directory": "packages/lynx-ui-tooltip"
+  },
+  "license": "Apache-2.0",
+  "author": {
+    "name": "The Lynx Authors"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.jsx",
+  "module": "./dist/index.jsx",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "src",
+    "!src/**/__tests__/**",
+    "!src/**/*.test.*",
+    "README.md",
+    "SKILL.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "dist/**"
+  ],
+  "scripts": {
+    "build": "rslib build",
+    "build:watch": "rslib build --watch"
+  },
+  "dependencies": {
+    "@lynx-js/lynx-ui-common": "workspace:*",
+    "@lynx-js/lynx-ui-popover": "workspace:*",
+    "@lynx-js/lynx-ui-presence": "workspace:*"
+  },
+  "devDependencies": {
+    "@lynx-js/react": "catalog:",
+    "@lynx-js/types": "catalog:",
+    "@rslib/core": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@lynx-js/react": ">=0.100.0",
+    "@lynx-js/types": "*",
+    "@types/react": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "jsnext:source": "./src/index.tsx"
+}

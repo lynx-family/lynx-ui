@@ -55,6 +55,7 @@
     "@lynx-js/lynx-ui-switch": "workspace:*",
     "@lynx-js/lynx-ui-tab-group": "workspace:*",
     "@lynx-js/lynx-ui-toast": "workspace:*",
+    "@lynx-js/lynx-ui-tooltip": "workspace:*",
     "@lynx-js/lynx-ui-view-pager": "workspace:*"
   },
   "devDependencies": {
