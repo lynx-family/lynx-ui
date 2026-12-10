@@ -29,8 +29,10 @@ function customAnimation(value: number, _index: number) {
 
   const scale = interpolate(value, [-1, 0, 1], [0.8, 1, 0.8])
 
-  const centerOffset = ((lynx.__globalProps.screenWidth
-    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio) - ITEM_WIDTH) / 2
+  const { screenWidth } = lynx.__globalProps as { screenWidth?: number }
+  const viewportWidth = screenWidth
+    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
+  const centerOffset = (viewportWidth - ITEM_WIDTH) / 2
   const translateX = interpolate(value, [-1, 0, 1], [
     -ITEM_WIDTH + centerOffset,
     centerOffset,
@@ -49,8 +51,10 @@ function customAnimationFirstScreen(value: number, _index: number) {
 
   const scale = interpolateJS(value, [-1, 0, 1], [0.8, 1, 0.8])
 
-  const centerOffset = ((lynx.__globalProps.screenWidth
-    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio) - ITEM_WIDTH) / 2
+  const { screenWidth } = lynx.__globalProps as { screenWidth?: number }
+  const viewportWidth = screenWidth
+    ?? SystemInfo.pixelWidth / SystemInfo.pixelRatio
+  const centerOffset = (viewportWidth - ITEM_WIDTH) / 2
   const translateX = interpolateJS(value, [-1, 0, 1], [
     -ITEM_WIDTH + centerOffset,
     centerOffset,
