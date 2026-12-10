@@ -146,6 +146,21 @@ describe('skill-lynx-ui generated output', () => {
       )
       expect(lazyComponentExamples).not.toContain('Origin:')
       expect(lazyComponentExamples).not.toContain('Source:')
+      const swiperApi = await fs.readFile(
+        path.join(getComponentOutputDir(tempRoot, 'swiper'), 'api.md'),
+        'utf8',
+      )
+      expect(swiperApi).toContain(
+        'export type { SwiperItemProps } from \'@lynx-js/lynx-ui-swiper\'',
+      )
+      const popoverApi = await fs.readFile(
+        path.join(getComponentOutputDir(tempRoot, 'popover'), 'api.md'),
+        'utf8',
+      )
+      expect(popoverApi).toContain('## Supporting Types')
+      expect(popoverApi).toContain('type Placement =')
+      expect(popoverApi).toContain('type Alignment = \'start\' | \'end\'')
+      expect(popoverApi).not.toContain('from \'../floating\'')
       await expect(
         fs.stat(
           path.join(
