@@ -61,18 +61,28 @@ async function advance(count = 1) {
 }
 // Supply dimensions normally delivered by native layoutchange, without adding
 // a native measurement engine to Popover or mocking Presence's lifecycle.
-function Layout() {
+function Layout(
+  { anchorHeight = 40, contentWidth = 120 }: {
+    anchorHeight?: number
+    contentWidth?: number
+  },
+) {
   const { updateRects } = useContext(PopoverContext)
   useEffect(() => {
     updateRects({
       type: 'updateReference',
-      rect: { x: 100, y: 300, width: 40, height: 40 },
+      rect: {
+        x: 100,
+        y: 300,
+        width: anchorHeight === 0 ? 0 : 40,
+        height: anchorHeight,
+      },
     })
     updateRects({
       type: 'updateFloating',
-      rect: { x: 0, y: 0, width: 120, height: 48 },
+      rect: { x: 0, y: 0, width: contentWidth, height: 48 },
     })
-  }, [])
+  }, [anchorHeight, contentWidth])
   return null
 }
 function Fixture(
@@ -85,9 +95,13 @@ function Fixture(
     contentKey,
     placement = 'top',
     arrow = true,
+    anchorHeight,
+    contentWidth,
   }: {
     show?: boolean
     arrow?: boolean
+    anchorHeight?: number
+    contentWidth?: number
     onAnimate?: PresenceAnimationDriver
     onOpen?: () => void
     onClose?: () => void
@@ -106,7 +120,13 @@ function Fixture(
       <PopoverTrigger className='trigger'>
         <text>Trigger</text>
         <PopoverPositioner placement={placement}>
-          <TestContent key={contentKey} onAnimate={onAnimate} arrow={arrow} />
+          <TestContent
+            key={contentKey}
+            onAnimate={onAnimate}
+            arrow={arrow}
+            anchorHeight={anchorHeight}
+            contentWidth={contentWidth}
+          />
         </PopoverPositioner>
       </PopoverTrigger>
     </PopoverRoot>
@@ -114,7 +134,12 @@ function Fixture(
 }
 
 function TestContent(
-  { onAnimate, arrow }: { onAnimate?: PresenceAnimationDriver, arrow: boolean },
+  { onAnimate, arrow, anchorHeight, contentWidth }: {
+    onAnimate?: PresenceAnimationDriver
+    arrow: boolean
+    anchorHeight?: number
+    contentWidth?: number
+  },
 ) {
   const { register } = useContext(PopoverMotionContext)
   const { transformOrigin } = useContext(PopoverPositionerContext)
@@ -132,7 +157,7 @@ function TestContent(
       style={{ transformOrigin }}
       popoverContentProps={{ id: 'bubble' }}
     >
-      <Layout />
+      <Layout anchorHeight={anchorHeight} contentWidth={contentWidth} />
       <text>Bubble</text>
       {arrow
         ? (
@@ -146,6 +171,42 @@ function TestContent(
 }
 
 describe('Popover custom animation with existing Popover and Presence', () => {
+  it('positions an initially open popover when its anchor is measured late', async () => {
+    const onOpen = vi.fn()
+    const example = (anchorHeight: number, contentWidth: number) => (
+      <Fixture
+        placement='bottom'
+        onOpen={onOpen}
+        arrow={false}
+        anchorHeight={anchorHeight}
+        contentWidth={contentWidth}
+      />
+    )
+    const { container, rerender } = render(example(0, 120))
+    await advance(60)
+    const positioner = container.querySelector<HTMLElement>('#bubble')!
+      .parentElement!
+    expect(positioner.style.visibility).toBe('hidden')
+    expect(onOpen).not.toHaveBeenCalled()
+
+    rerender(example(44, 120))
+    await advance(20)
+    expect(positioner.parentElement?.style.left).toBe('-40px')
+    expect(positioner.parentElement?.style.top).toBe('44px')
+    expect(positioner.style.visibility).toBe('visible')
+
+    rerender(example(44, 160))
+    await advance(20)
+    expect(positioner.parentElement?.style.left).toBe('-60px')
+    expect(positioner.parentElement?.style.top).toBe('44px')
+    expect(positioner.style.visibility).toBe('visible')
+
+    rerender(example(44, 160 + 1 / SystemInfo.pixelRatio))
+    await advance(20)
+    expect(positioner.parentElement?.style.left).toBe('-60px')
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
   it('preserves queued functional updates on the public context', () => {
     function ContextConsumer() {
       const { state, setPresenceState } = useContext(PopoverContext)
