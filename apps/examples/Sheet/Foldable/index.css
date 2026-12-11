@@ -1,0 +1,64 @@
+@import "@lynx-js/luna-styles/index.css";
+@import "../shared/surfaces.css";
+
+.article-stage {
+  padding: 24px;
+}
+
+.article-launcher {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 360px;
+  align-items: flex-start;
+  padding: 24px;
+  border-radius: 24px;
+  background-color: var(--canvas);
+  gap: 12px;
+}
+
+.article-sheet {
+  background-color: var(--canvas);
+}
+
+.article-safe-area {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background-color: var(--content);
+  opacity: 0.16;
+}
+
+.article-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.article-toolbar {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  gap: 8px;
+}
+
+.article-heading {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.article-title {
+  color: var(--content);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.article-toolbar .surface-action {
+  padding: 8px 10px;
+}

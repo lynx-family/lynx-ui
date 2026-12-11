@@ -13,6 +13,10 @@ import type { ComponentBasicProps } from '@lynx-js/lynx-ui-common'
 import type { OverlayViewProps } from '@lynx-js/lynx-ui-overlay'
 import type { ViewProps } from '@lynx-js/types'
 
+/**
+ * The edge the Sheet opens from. `start` and `end` follow `enableRTL`.
+ * @zh Sheet 滑入的边。`start` 和 `end` 根据 `enableRTL` 解析。
+ */
 export type SheetSide = 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end'
 
 /**
@@ -44,11 +48,13 @@ export interface SheetPositionerProps extends ComponentBasicProps {
   /** Local viewport height in positive logical pixels (for fixed-size sub-panes). Overrides screenHeight and `insets` height subtraction; auto-measured when omitted. @zh 局部视口高度，正逻辑像素（适用于固定尺寸子区域）；优先于 screenHeight 与 `insets` 垂直扣减，省略时自动测量。 */
   height?: number
   /**
-   * Called whenever resolved local viewport dimensions become available or change.
+   * Called with `{ width, height }` in logical pixels when the local viewport
+   * dimensions become available or change.
    * Fires for both explicit `width`/`height` props and auto-measured bounds.
-   * @zh 当局部视口尺寸首次可用或发生变化时触发，同时覆盖显式传入宽高和自动测量场景。
+   * @zh 当局部视口尺寸首次可用或发生变化时，传入逻辑像素尺寸 `{ width, height }`。显式传入和自动测量的宽高均会触发此回调。
    */
   onSizeChange?: (size: SheetViewportSize) => void
+  /** The Sheet content and any backdrop scoped to this viewport. @zh 此视口中的 Sheet 内容及局部遮罩。 */
   children?: ReactNode
   /**
    * Native properties for the positioner view. Dimensions, clipping, and
@@ -58,8 +64,15 @@ export interface SheetPositionerProps extends ComponentBasicProps {
   positionerProps?: ViewProps
 }
 
+/**
+ * Imperative visibility and snap controls exposed by `SheetRoot`.
+ * Pass `animate: false` to move immediately or `snapAnimation` to override the transition for a call.
+ * @zh `SheetRoot` 提供的显隐和吸附控制方法。传入 `animate: false` 可立即移动，传入 `snapAnimation` 可指定本次过渡动画。
+ */
 export interface SheetRootRef {
   /**
+   * Open or move the Sheet to the given zero-based index in `snapPoints`.
+   * @zh 打开 Sheet 或移动至 `snapPoints` 中的指定索引（从 0 开始）。
    * @docTypeFallback (index: number, opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void
    */
   snapTo: (
@@ -67,24 +80,32 @@ export interface SheetRootRef {
     opts?: { animate?: boolean, snapAnimation?: SheetTransition },
   ) => void
   /**
+   * Open or move the Sheet to its largest resolved snap point.
+   * @zh 打开 Sheet 或展开至解析后的最大吸附点。
    * @docTypeFallback (opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void
    */
   expand: (
     opts?: { animate?: boolean, snapAnimation?: SheetTransition },
   ) => void
   /**
+   * Open or move the Sheet to its smallest resolved snap point.
+   * @zh 打开 Sheet 或收起至解析后的最小吸附点。
    * @docTypeFallback (opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void
    */
   collapse: (
     opts?: { animate?: boolean, snapAnimation?: SheetTransition },
   ) => void
   /**
+   * Close the Sheet.
+   * @zh 关闭 Sheet。
    * @docTypeFallback (opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void
    */
   close: (
     opts?: { animate?: boolean, snapAnimation?: SheetTransition },
   ) => void
   /**
+   * Open the Sheet at its initial snap point.
+   * @zh 在初始吸附点打开 Sheet。
    * @docTypeFallback (opts?: {animate?: boolean, snapAnimation?: SheetTransition}) => void
    */
   open: (
@@ -124,19 +145,42 @@ export interface SheetBackdropProps extends ComponentBasicProps {
   clickToClose?: boolean
 }
 
+/**
+ * Spring-based transition for moving the Sheet.
+ * @zh 驱动 Sheet 移动的弹簧动画配置。
+ */
 export interface SheetTransitionSpring {
+  /** Selects a spring transition. @zh 使用弹簧动画。 */
   type: 'spring'
+  /** Spring stiffness. Higher values pull more strongly toward the target. @zh 弹簧刚度，值越大，拉向目标位置的力越强。 */
   stiffness?: number
+  /** Spring damping. Higher values reduce oscillation. @zh 弹簧阻尼，值越大，振荡越弱。 */
   damping?: number
+  /** Spring mass. Higher values give the animation more inertia. @zh 弹簧质量，值越大，动画的惯性越大。 */
   mass?: number
 }
 
+/**
+ * Duration-based transition for moving the Sheet.
+ * @zh 按指定时长驱动 Sheet 移动的补间动画配置。
+ */
 export interface SheetTransitionTween {
+  /** Selects a tween transition. @zh 使用补间动画。 */
   type: 'tween'
+  /** Duration in milliseconds. @defaultValue 400 @zh 动画时长，单位为毫秒。 */
   duration?: number
+  /** Maps normalized time to eased progress. Defaults to linear easing. @zh 将归一化时间映射为缓动进度，默认为线性。 */
   ease?: (t: number) => number
 }
 
+/**
+ * Transition configuration for entering, snapping, or exiting.
+ * With `type: 'spring'`, set `stiffness`, `damping`, or `mass` to tune the spring.
+ * With `type: 'tween'`, set `duration` in milliseconds (400 by default) or
+ * `ease` to map normalized time to progress (linear by default).
+ * @docTypeFallback { type: 'spring', stiffness?: number, damping?: number, mass?: number } | { type: 'tween', duration?: number, ease?: (t: number) => number }
+ * @zh Sheet 入场、吸附或退场时使用的过渡动画配置。`type: 'spring'` 可通过 `stiffness`（刚度）、`damping`（阻尼）和 `mass`（质量）调节弹簧。`type: 'tween'` 可设置 `duration`（毫秒，默认 400）或通过 `ease` 将归一化时间映射为动画进度（默认为线性）。
+ */
 export type SheetTransition = SheetTransitionSpring | SheetTransitionTween
 
 /**
@@ -146,11 +190,17 @@ export type SheetTransition = SheetTransitionSpring | SheetTransitionTween
  * @zh `SheetPositioner` 与 `SheetBody` 的视口安全区边距，支持物理四边（`top`、`right`、`bottom`、`left`）以及跟随 `enableRTL` 解析的逻辑水平边（`start`、`end`）。
  */
 export interface SheetViewportInsets {
+  /** Inset from the top edge in logical pixels. @zh 距顶部边缘的内缩距离，单位为逻辑像素。 */
   top?: number
+  /** Inset from the physical right edge in logical pixels. @zh 距物理右侧边缘的内缩距离，单位为逻辑像素。 */
   right?: number
+  /** Inset from the bottom edge in logical pixels. @zh 距底部边缘的内缩距离，单位为逻辑像素。 */
   bottom?: number
+  /** Inset from the physical left edge in logical pixels. @zh 距物理左侧边缘的内缩距离，单位为逻辑像素。 */
   left?: number
+  /** Inset in logical pixels from the left edge in LTR or right edge in RTL. @zh 距 LTR 左边缘或 RTL 右边缘的内缩距离，单位为逻辑像素。 */
   start?: number
+  /** Inset in logical pixels from the right edge in LTR or left edge in RTL. @zh 距 LTR 右边缘或 RTL 左边缘的内缩距离，单位为逻辑像素。 */
   end?: number
 }
 
@@ -179,13 +229,28 @@ export type SheetSurfaceAlign = 'start' | 'center' | 'end'
  * （`screenWidth - left - right`）内，`align` 决定剩余水平空间的分配。调用 `setFrame` 时为全量替换，省略或 `undefined` 的字段恢复默认值。
  */
 export interface SheetSurfaceFrame {
+  /** Minimum side margins and the external gap below a bottom Sheet, in logical pixels. @zh 左右最小边距和底部 Sheet 下方的外部间距，单位为逻辑像素。 */
   insets?: {
+    /** Minimum physical right margin. @zh 物理右侧的最小边距。 */
     right?: number
+    /** Gap below the bottom Sheet, outside the snap size. @zh 底部 Sheet 下方的间距，独立于吸附尺寸。 */
     bottom?: number
+    /** Minimum physical left margin. @zh 物理左侧的最小边距。 */
     left?: number
   }
+  /**
+   * Desired surface width, clamped to the available width and `maxWidth`.
+   * Accepts logical pixels, a `'px'` string, or a percentage of the local viewport width.
+   * @zh 期望的面板宽度，受可用宽度和 `maxWidth` 限制。支持逻辑像素数值、`'px'` 字符串或局部视口宽度的百分比。
+   */
   width?: SheetSurfaceSize
+  /** Upper limit for the surface width, using the same units as `width`. @zh 面板宽度上限，单位与 `width` 相同。 */
   maxWidth?: SheetSurfaceSize
+  /**
+   * Horizontal alignment within the available space. `'start'` and `'end'` respect `enableRTL`.
+   * @defaultValue 'center'
+   * @zh 面板在可用空间内的水平对齐方式。`'start'` 与 `'end'` 会跟随 `enableRTL`。
+   */
   align?: SheetSurfaceAlign
 }
 
@@ -195,7 +260,9 @@ export interface SheetSurfaceFrame {
  * @zh 当前局部视口尺寸（挂载了 `SheetPositioner` 时为其尺寸，否则为 `screenWidth`/`screenHeight`），单位为逻辑像素。
  */
 export interface SheetViewportSize {
+  /** Local viewport width in logical pixels. @zh 局部视口宽度，单位为逻辑像素。 */
   width: number
+  /** Local viewport height in logical pixels. @zh 局部视口高度，单位为逻辑像素。 */
   height: number
 }
 
@@ -241,8 +308,11 @@ export interface SheetFitSnapPoint {
 /**
  * A snap point entry accepted by `SheetRoot.snapPoints`.
  * Accepts logical pixel numbers, `'%'` / `'px'` strings, `'fit'`, or `{ fit: { min?, max? } }`.
- * @docTypeFallback number | 'fit' | `${number}%` | `${number}px` | (string & {}) | SheetFitSnapPoint
- * @zh `SheetRoot.snapPoints` 支持的吸附点项：像素数值、百分比/`px` 字符串、`'fit'` 或 `{ fit: { min?, max? } }`。
+ * The optional `min` and `max` bound the total fitted panel size, including
+ * bottom safe-area space and the footer. Both accept pixels or main-axis
+ * viewport percentages. `{ fit: {} }` behaves like `'fit'`.
+ * @docTypeFallback number | 'fit' | `${number}%` | `${number}px` | (string & {}) | { fit: { min?: SheetSurfaceSize, max?: SheetSurfaceSize } }
+ * @zh `SheetRoot.snapPoints` 支持的吸附点项：逻辑像素数值、百分比或 `px` 字符串、`'fit'` 或 `{ fit: { min?, max? } }`。可选的 `min` 和 `max` 限制包含底部安全区与页脚的面板总尺寸，支持像素或局部视口主轴尺寸的百分比。`{ fit: {} }` 等同于 `'fit'`。
  */
 export type SheetSnapPoint =
   | number
@@ -290,10 +360,11 @@ export interface SheetSurfaceController {
   ) => void
   /**
    * Replace exposed corner radii in logical pixels. Passing a number sets all four corners;
-   * passing an object sets the specified corners and restores CSS / `style` radii on any
+   * passing an object sets `topLeft`, `topRight`, `bottomRight`, and `bottomLeft`
+   * individually and restores CSS / `style` radii on any
    * omitted (`undefined` or `null`) corner. Passing `undefined` restores CSS / `style` radii
    * on all four corners.
-   * @zh 全量替换可见圆角半径（逻辑像素）。传入数字会设置四个角；传入对象会设置指定的角并将省略（`undefined` 或 `null`）的角恢复为 CSS / `style` 圆角；传入 `undefined` 将恢复四角的 CSS / `style` 圆角。
+   * @zh 全量替换可见圆角半径（逻辑像素）。传入数字可设置四个角，也可通过对象分别设置 `topLeft`、`topRight`、`bottomRight` 和 `bottomLeft`。省略（`undefined` 或 `null`）的角恢复为 CSS / `style` 圆角。传入 `undefined` 可恢复四角的 CSS / `style` 圆角。
    */
   setCornerRadius: (radius: SheetCornerRadius | undefined) => void
   /**
@@ -311,18 +382,16 @@ export interface SheetSurfaceOptions {
   /**
    * Base panel constraint frame inside the local viewport (for example,
    * `{ insets: { left: 16, right: 16, bottom: 8 }, maxWidth: 664 }`).
-   * Seeded on Frame 0, reset on each open, and updated reactively whenever its
-   * resolved values change while open. Imperative `controllerRef.current?.setFrame(...)`
-   * calls override it on the main thread until the next open or base value change.
-   * @zh 局部视口内的基础面板约束框（例如 `{ insets: { left: 16, right: 16, bottom: 8 }, maxWidth: 664 }`）。在首帧渲染、每次打开以及基础配置值变化时应用；主线程 `controllerRef.current?.setFrame(...)` 可实时覆盖，直至下次打开或基础配置变更。
+   * Applied on the first frame and reset on every open. During an open session,
+   * prop changes update the live frame until `setFrame` takes control.
+   * @zh 局部视口内的基础面板约束框（例如 `{ insets: { left: 16, right: 16, bottom: 8 }, maxWidth: 664 }`）。首帧和每次打开时应用。打开期间，属性变化会更新当前约束框，直至调用 `setFrame` 接管。
    */
   frame?: SheetSurfaceFrame
   /**
    * Base exposed corner radii in logical pixels.
-   * Seeded on Frame 0, reset on each open, and updated reactively whenever its
-   * resolved values change while open. Imperative `controllerRef.current?.setCornerRadius(...)`
-   * calls override it on the main thread until the next open or base value change.
-   * @zh 面板可见圆角的基础半径（逻辑像素）。在首帧渲染、每次打开以及基础配置值变化时应用；主线程 `controllerRef.current?.setCornerRadius(...)` 可实时覆盖，直至下次打开或基础配置变更。
+   * Applied on the first frame and reset on every open. During an open session,
+   * prop changes update the live radii until `setCornerRadius` takes control.
+   * @zh 面板可见圆角的基础半径（逻辑像素）。首帧和每次打开时应用。打开期间，属性变化会更新当前圆角，直至调用 `setCornerRadius` 接管。
    */
   cornerRadius?: SheetCornerRadius
 }
@@ -349,13 +418,14 @@ export interface SheetSurfaceHandle {
 export interface SheetContentProps extends ComponentBasicProps {
   /**
    * Optional surface handle created by `useSheetSurface({ frame, cornerRadius })`
-   * for floating constraints, dynamic corner radii, and main-thread
-   * `SheetSurfaceController` updates. Omit `surface` for a standard attached panel
-   * with zero surface-frame bundle overhead.
+   * for a floating panel. Each open resets the frame and corner radii to these
+   * base values. The handle exposes `controllerRef.current` as a
+   * `SheetSurfaceController` while mounted for main-thread updates.
+   * Omitting `surface` uses the standard attached panel.
    * @Android
    * @iOS
    * @Harmony
-   * @zh 由 `useSheetSurface({ frame, cornerRadius })` 创建的可选表面句柄，用于悬浮边距约束、动态圆角及主线程 `SheetSurfaceController` 控制。省略时使用默认贴边面板并完全按需裁剪相关包体积。
+   * @zh 由 `useSheetSurface({ frame, cornerRadius })` 创建的可选浮动面板句柄。每次打开时，面板约束和圆角恢复到这组基础值。挂载期间可从 `controllerRef.current` 获取 `SheetSurfaceController` 进行主线程更新。省略 `surface` 时使用默认贴边面板。
    */
   surface?: SheetSurfaceHandle
   /**
@@ -438,6 +508,11 @@ export interface SheetContentProps extends ComponentBasicProps {
   children?: ReactNode
 }
 
+/**
+ * Native Sheet pan configuration. `enabled` defaults to `true`. `minDistance`
+ * defaults to 3 logical pixels and also gates axis recognition for the coordinated scroll gesture.
+ * @zh Sheet 的原生拖拽手势配置。`enabled` 默认为 `true`。`minDistance` 默认为 3 逻辑像素，也用于协调滚动手势识别滑动方向。
+ */
 export type SheetGestureConfig = Pick<
   PanGestureConfig,
   'enabled' | 'minDistance'
@@ -450,26 +525,35 @@ export type SheetGestureConfig = Pick<
  * contributes to 'fit' snap points; numeric and percentage snaps stay unchanged.
  * Do not include the footer height again in the body's intrinsic 'fit' height.
  * Position, transform, and transition are managed by the Sheet.
+ * @zh 固定在底部 Sheet 可见边缘的操作区。将一个 `SheetFooter` 直接放在 `SheetContent` 或 `SheetNestedScrollContent` 中、滚动节点之外。仅支持 `side="bottom"`。页脚的实测高度会计入 `'fit'` 吸附点，像素和百分比吸附点保持原尺寸。位置、位移和过渡由 Sheet 管理。
  */
 export interface SheetFooterProps extends ComponentBasicProps {
-  /** Footer content. */
+  /** Footer content. @zh 底部操作区内容。 */
   children?: ReactNode
   /**
    * Reports the measured height on layout changes and zero on unmount, not animation frames.
    * Use it to reserve bottom padding in a custom scroll container. SheetFooter
    * does not modify scroll padding or automatically handle keyboard/safe-area insets.
+   * @zh 布局测量高度变化时回调，卸载时报告 0。可用此高度为自定义滚动容器预留底部空间。请通过宿主布局或样式处理键盘和安全区边距。
    */
   onHeightChange?: (height: number) => void
 }
 
+/**
+ * Relationships between the Sheet pan and external native gestures.
+ * @zh Sheet 拖拽手势与外部原生手势的关系。
+ */
 export interface SheetGestureRelations {
+  /** Gestures that can recognize alongside the Sheet pan. @zh 可与 Sheet 拖拽同时识别的手势。 */
   simultaneousWith?: GestureKind[]
   /**
    * Gestures that take priority over the Sheet pan. To isolate a same-axis
    * native scroll region, bind its own NativeGesture and enable native
-   * consumption with manager.consumeGesture(true) in its onBegin callback.
+   * consumption by calling `manager.consumeGesture(true)` in its `onBegin` callback.
+   * @zh 优先于 Sheet 拖拽的手势。如需隔离同轴滚动区域，请绑定独立的 `NativeGesture`，在其 `onBegin` 中调用 `manager.consumeGesture(true)`。
    */
   waitFor?: GestureKind[]
+  /** Gestures that can continue recognition after the Sheet pan ends. @zh Sheet 拖拽结束后可继续识别的手势。 */
   continueWith?: GestureKind[]
 }
 
@@ -498,10 +582,15 @@ export interface SheetGestureRelations {
  */
 export type SheetScrollHandoff = boolean | 'expand-only' | 'edge-collapse'
 
+/**
+ * Values provided to the `SheetNestedScrollContent` render function.
+ * @zh `SheetNestedScrollContent` 渲染函数接收的参数。
+ */
 export interface SheetNestedScrollRenderProps {
   /**
    * The coordinated native gesture to bind to the outermost main-axis scrolling
-   * node. This is the same object returned by useSheetScrollGesture().
+   * node. This is the same object returned by `useSheetScrollGesture()`.
+   * @zh 为最外层主轴滚动节点绑定的原生手势，与 `useSheetScrollGesture()` 返回的是同一个对象。
    */
   scrollGesture: NativeGesture
 }
@@ -509,23 +598,32 @@ export interface SheetNestedScrollRenderProps {
 /**
  * A SheetContent replacement that coordinates sheet dragging and native scrolling;
  * all other parts are reused.
- * Requires enableNewGesture: true and LynxSDK 3.2 or newer.
+ * Requires `enableNewGesture: true` and Lynx SDK 3.2 or newer.
+ * @zh 用于替换 `SheetContent`，协调面板拖拽和原生滚动，可复用其他 Sheet 部件。需要 Lynx SDK 3.2 及以上版本，并启用 `enableNewGesture: true`。
  */
 export interface SheetNestedScrollContentProps
   extends Omit<SheetContentProps, 'children'>
 {
   /**
    * Regular content or a render function receiving the coordinated scroll
-   * gesture. Deep descendants can access the same gesture with
-   * useSheetScrollGesture().
+   * gesture. Bind `scrollGesture` to `main-thread:gesture` on the outermost
+   * native scroll node along the Sheet's axis. Descendants can access the same
+   * gesture with `useSheetScrollGesture()`.
+   * @zh 可传普通内容或渲染函数。将渲染函数收到的 `scrollGesture` 通过 `main-thread:gesture` 绑定到沿 Sheet 主轴滚动的最外层原生节点。子组件也可用 `useSheetScrollGesture()` 获取同一个手势。
    */
   children?: ReactNode | ((props: SheetNestedScrollRenderProps) => ReactNode)
-  /** Native pan recognition thresholds. */
+  /**
+   * Configure pan recognition with `enabled` (defaults to `true`) and
+   * `minDistance` (defaults to 3 logical pixels). The coordinated scroll
+   * gesture also uses `minDistance` to identify the drag axis.
+   * @zh 通过 `enabled` 控制是否启用拖拽（默认 `true`），通过 `minDistance` 设置识别距离（默认 3 逻辑像素）。协调滚动手势也使用 `minDistance` 识别拖拽方向。
+   */
   gestureConfig?: SheetGestureConfig
-  /** Relationships between the Sheet pan and external gestures. */
+  /** Relationships between the Sheet pan and external gestures. @zh Sheet 拖拽手势与外部手势的协调关系。 */
   gestureRelations?: SheetGestureRelations
   /**
    * Controls how nested scrolling hands off gesture ownership to the Sheet.
+   * @zh 控制嵌套滚动与 Sheet 拖拽之间的手势交接策略。
    * @defaultValue true
    */
   scrollHandoff?: SheetScrollHandoff
@@ -592,8 +690,8 @@ export interface SheetRootProps extends ComponentBasicProps {
    * The snap points of the Sheet. Can be pixel numbers, percentages, `'fit'`,
    * or a bounded fit entry `{ fit: { min?, max? } }`.
    * - Numbers are treated as pixel values
-   * - Percentages (e.g., '50%') are relative to screen height for `top` / `bottom`,
-   *   and relative to screen width for `left` / `right` / `start` / `end`
+   * - Percentages (e.g., '50%') are relative to the local viewport height for `top` / `bottom`,
+   *   and relative to the local viewport width for `left` / `right` / `start` / `end`
    * - `'fit'` dynamically resolves to the measured content height for `top` / `bottom`,
    *   and the measured content width for `left` / `right` / `start` / `end`
    * - `{ fit: { min?, max? } }` resolves `'fit'` with main-axis bounds on the total
@@ -605,15 +703,17 @@ export interface SheetRootProps extends ComponentBasicProps {
    * @example snapPoints={['fit', '80%']} // First snap fits content, second is 80% of screen
    * @zh Sheet 的吸附点。可以是像素数值、百分比、`'fit'` 或 `{ fit: { min?, max? } }`。
    * - 数字被视为像素值
-   * - 百分比（例如 '50%'）在 `top` / `bottom` 模式下相对于屏幕高度，在 `left` / `right` / `start` / `end` 模式下相对于屏幕宽度
+   * - 百分比（例如 '50%'）在 `top` / `bottom` 模式下相对于局部视口高度，在 `left` / `right` / `start` / `end` 模式下相对于局部视口宽度
    * - `'fit'` 在 `top` / `bottom` 模式下动态解析为测量的内容高度，在 `left` / `right` / `start` / `end` 模式下动态解析为测量的内容宽度
    * - `{ fit: { min?, max? } }` 为 `'fit'` 指定包含安全区预留与 `SheetFooter` 的整体面板主轴上下限
+   * - 底部 Sheet 的 `'fit'` 最大为扣除底部外部间距后的局部视口高度。内容超出时请使用滚动容器。
    * 索引顺序与该数组顺序一致。
    */
   snapPoints?: SheetSnapPoint[]
   /**
-   * The initial snap point index.
-   * @zh 初始吸附点索引。
+   * The initial zero-based index in `snapPoints`.
+   * @defaultValue 0
+   * @zh `snapPoints` 中的初始索引，从 0 开始。
    */
   initialSnap?: number
   /**
@@ -631,10 +731,12 @@ export interface SheetRootProps extends ComponentBasicProps {
    *
    * This fires for drag releases and programmatic snaps, including snaps back
    * to the same point and release after handing off to a nested scroll at the
-   * maximum point. It does not fire for opening or closing the Sheet.
+   * maximum point. A normal open or close does not emit this callback. An
+   * imperative `snapTo` from closed to a non-initial index does emit it.
    * Resizing an idle 'fit' panel to changed intrinsic content also requests an
    * immediate snap, with `animated` set to false.
    * Use the `main thread` directive in the callback.
+   * @zh 选定吸附目标后、Sheet 移动前在主线程触发。`value` 为解析后的逻辑像素尺寸，立即吸附时 `animated` 为 `false`。松手和命令式吸附均可触发，包括返回同一档位以及在最大吸附点交接滚动后松手。常规打开或关闭时不触发。从关闭状态调用 `snapTo` 直接打开至非初始档位时会触发。静止的 `'fit'` 面板随内容变化而调整尺寸时也会立即吸附。请在回调中使用 `main thread` 指令。
    */
   'main-thread:onSnapStart'?: (
     index: number,
@@ -666,18 +768,13 @@ export interface SheetRootProps extends ComponentBasicProps {
    */
   'main-thread:onPresenceChange'?: (state: SheetPresenceState) => void
   /**
-   * The height of the Sheet container (screen height).
-   * Used in vertical sheet mode (`top` / `bottom`) for percentage snap points
-   * and dismissal calculations.
-   * @zh Sheet 容器的高度（屏幕高度）。
-   * 在垂直模式（`top` / `bottom`）下，用于计算百分比吸附点和关闭阈值。
+   * Fallback viewport height in logical pixels. Vertical sheets use it for percentage snaps and dismissal calculations until a local viewport is available.
+   * @zh 回退视口高度，单位为逻辑像素。局部视口尺寸可用前，垂直 Sheet 用它计算百分比吸附点和关闭阈值。
    */
   screenHeight?: number
   /**
-   * The width of the Sheet container (screen width).
-   * Used in horizontal drawer mode (`left` / `right` / `start` / `end`) for percentage snap points
-   * and dismissal calculations.
-   * @zh Sheet 容器的宽度（屏幕宽度）。在水平抽屉模式（`left` / `right` / `start` / `end`）中用于百分比吸附点和关闭计算。
+   * Fallback viewport width in logical pixels. Horizontal drawers use it for percentage snaps and dismissal calculations until a local viewport is available.
+   * @zh 回退视口宽度，单位为逻辑像素。局部视口尺寸可用前，水平抽屉用它计算百分比吸附点和关闭阈值。
    */
   screenWidth?: number
   /**
@@ -710,13 +807,14 @@ export interface SheetRootProps extends ComponentBasicProps {
    */
   dragDisabled?: boolean
   /**
-   * The threshold to dismiss the Sheet.
-   * @zh Sheet 关闭的阈值。
+   * Distance from the smallest snap toward the closed edge required to dismiss on release, as a fraction of the viewport's main-axis length.
+   * @defaultValue 0.15
+   * @zh 沿关闭方向从最小吸附点越过此距离后，松手可关闭 Sheet。距离以视口主轴长度的比例表示。
    */
   dismissThreshold?: number
   /**
-   * Whether to restrict dragging to the handle only.
-   * @zh 是否仅允许通过手柄拖拽。
+   * Restricts Sheet dragging to `SheetHandle`, leaving native scrolling available in the content.
+   * @zh 仅允许通过 `SheetHandle` 拖拽 Sheet，内容区仍可原生滚动。
    */
   handleOnly?: boolean
   /**

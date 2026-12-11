@@ -48,11 +48,9 @@ function App() {
   const sheetRef = useRef<SheetRootRef>(null)
   const surface = useSheetSurface({ frame: FLOATING_FRAME, cornerRadius: 24 })
   const surfaceControllerRef = surface.controllerRef
-  const [show, setShow] = useState(true)
+  const [show, setShow] = useState(false)
   const progress = useMotionValueRef(0)
   const fullscreenTarget = useMainThreadRef(false)
-  const presenceState = useMainThreadRef<SheetPresenceState>('entered')
-  const resurrectCandidate = useMainThreadRef(false)
 
   function applyAppearance(value: number, animating = false) {
     'main thread'
@@ -86,45 +84,23 @@ function App() {
 
   function onPresenceChange(state: SheetPresenceState) {
     'main thread'
-    const previous = presenceState.current
-    presenceState.current = state
     if (state === 'entering') {
       progress.current.stop()
-      if (previous === 'exiting') {
-        resurrectCandidate.current = true
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(() => {
-            'main thread'
-            if (!resurrectCandidate.current) return
-            resurrectCandidate.current = false
-            fullscreenTarget.current = false
-            progress.current.jump(0)
-            applyAppearance(0)
-          })
-          return
-        }
-      }
-      resurrectCandidate.current = false
       fullscreenTarget.current = false
       progress.current.jump(0)
       applyAppearance(0)
-    } else {
-      resurrectCandidate.current = false
-      if (state === 'exiting') {
-        progress.current.stop()
-      }
+    } else if (state === 'exiting') {
+      progress.current.stop()
     }
   }
 
-  function onDragStart() {
+  function stopAppearance() {
     'main thread'
-    resurrectCandidate.current = false
     progress.current.stop()
   }
 
   function onSnapStart(_index: number, value: number, animated: boolean) {
     'main thread'
-    resurrectCandidate.current = false
     const fullscreenHeight =
       surfaceControllerRef.current?.getViewportSize().height ?? 0
     const nextFullscreen = fullscreenHeight > 0 && value >= fullscreenHeight
@@ -152,10 +128,7 @@ function App() {
   }
 
   useEffect(() => () => {
-    runOnMainThread(() => {
-      'main thread'
-      progress.current?.stop()
-    })()
+    runOnMainThread(stopAppearance)()
   }, [])
 
   return (
@@ -181,7 +154,7 @@ function App() {
         onShowChange={setShow}
         snapPoints={['45%', '100%']}
         main-thread:onPresenceChange={onPresenceChange}
-        main-thread:onDragStart={onDragStart}
+        main-thread:onDragStart={stopAppearance}
         main-thread:onSnapStart={onSnapStart}
       >
         <SheetView className='sheet-viewport'>

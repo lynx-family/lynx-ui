@@ -27,16 +27,44 @@ function App() {
   const [nested, setNested] = useState(false)
   const [show, setShow] = useState(false)
   const [snapIndex, setSnapIndex] = useState(0)
-  const width = compact ? 220 : 300
-  const height = compact ? 320 : 480
+  const [host, setHost] = useState({ width: 0, height: 0 })
+  const left = 24
+  const [controlsHeight, setControlsHeight] = useState(0)
+  const top = controlsHeight + 8
+  const availableWidth = Math.max(0, host.width - 2 * left)
+  const width = Math.round(
+    Math.min(compact ? 220 : 300, availableWidth * (compact ? 0.72 : 1)),
+  )
+  const height = Math.max(
+    0,
+    Math.min(
+      compact ? 320 : 480,
+      (host.height - top - 8) * (compact ? 0.73 : 1),
+    ),
+  )
   const snapValue = (side === 'top' || side === 'bottom' ? height : width)
     * (snapIndex === 0 ? 0.5 : 0.85)
   const sides: SheetSide[] = ['bottom', 'top', 'left', 'right', 'start', 'end']
   const surface = useSheetSurface({ frame: { insets: { bottom: 8 } } })
 
   return (
-    <view className='demo-container lunaris-dark'>
-      <view className='controls'>
+    <view
+      className='demo-container lunaris-dark'
+      bindlayoutchange={({ detail }) => {
+        const width = Math.round(detail.width)
+        const height = Math.round(detail.height)
+        setHost(previous =>
+          previous.width === width && previous.height === height
+            ? previous
+            : { width, height }
+        )
+      }}
+    >
+      <view
+        className='controls'
+        bindlayoutchange={({ detail }) =>
+          setControlsHeight(Math.ceil(detail.height))}
+      >
         <text className='size'>{`${width} × ${height}`}</text>
         <text className='caption'>
           {show ? `Snap: ${Math.round(snapValue)} px` : 'Local pane'}
@@ -78,7 +106,13 @@ function App() {
       </view>
       <view
         className='pane'
-        style={{ width: `${width}px`, height: `${height}px` }}
+        user-interaction-enabled={false}
+        style={{
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${width}px`,
+          height: `${height}px`,
+        }}
       >
         <text className='pane-label'>Host pane</text>
       </view>
@@ -92,11 +126,13 @@ function App() {
         snapPoints={['50%', '85%']}
         onSnapChange={setSnapIndex}
       >
-        <SheetView style={{ width: '100%', height: '100%' }}>
+        <SheetView
+          style={{ top: '0px', left: '0px', width: '100%', height: '100%' }}
+        >
           <SheetPositioner
             width={width}
             height={height}
-            insets={{ left: 24, top: 200 }}
+            insets={{ left, top }}
           >
             <SheetBackdrop className='backdrop' />
             {nested
