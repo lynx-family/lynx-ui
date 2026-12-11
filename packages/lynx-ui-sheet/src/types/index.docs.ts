@@ -175,11 +175,12 @@ export interface SheetTransitionTween {
 
 /**
  * Transition configuration for entering, snapping, or exiting.
- * With `type: 'spring'`, set `stiffness`, `damping`, or `mass` to tune the spring.
+ * With `type: 'spring'`, higher `stiffness` pulls harder toward the target,
+ * higher `damping` reduces oscillation, and higher `mass` adds inertia.
  * With `type: 'tween'`, set `duration` in milliseconds (400 by default) or
  * `ease` to map normalized time to progress (linear by default).
- * @docTypeFallback { type: 'spring', stiffness?: number, damping?: number, mass?: number } | { type: 'tween', duration?: number, ease?: (t: number) => number }
- * @zh Sheet 入场、吸附或退场时使用的过渡动画配置。`type: 'spring'` 可通过 `stiffness`（刚度）、`damping`（阻尼）和 `mass`（质量）调节弹簧。`type: 'tween'` 可设置 `duration`（毫秒，默认 400）或通过 `ease` 将归一化时间映射为动画进度（默认为线性）。
+ * @docTypeFallback ({ type: 'spring', stiffness?: number, damping?: number, mass?: number } | { type: 'tween', duration?: number, ease?: (t: number) => number })
+ * @zh Sheet 入场、吸附或退场时使用的过渡动画配置。`type: 'spring'` 中，`stiffness` 越大，拉向目标位置的力越强；`damping` 越大，振荡越弱；`mass` 越大，惯性越大。`type: 'tween'` 可设置 `duration`（毫秒，默认 400）或通过 `ease` 将归一化时间映射为动画进度（默认为线性）。
  */
 export type SheetTransition = SheetTransitionSpring | SheetTransitionTween
 
@@ -417,15 +418,19 @@ export interface SheetSurfaceHandle {
  */
 export interface SheetContentProps extends ComponentBasicProps {
   /**
-   * Optional surface handle created by `useSheetSurface({ frame, cornerRadius })`
-   * for a floating panel. Each open resets the frame and corner radii to these
-   * base values. The handle exposes `controllerRef.current` as a
-   * `SheetSurfaceController` while mounted for main-thread updates.
-   * Omitting `surface` uses the standard attached panel.
+   * Optional handle returned by `useSheetSurface({ frame, cornerRadius })`.
+   * Both options are optional. `frame` is a `SheetSurfaceFrame`.
+   * `cornerRadius` accepts a radius in logical pixels or an object with
+   * `topLeft`, `topRight`, `bottomRight`, and `bottomLeft` radii. The options
+   * set the initial geometry on each open. While open, updates apply until
+   * `setFrame` or `setCornerRadius` takes control of the respective setting.
+   * Read the controller through `controllerRef.current` on the main thread
+   * while the surface is mounted.
+   * @docTypeFallback ({ controllerRef: MainThreadRef<SheetSurfaceController | null> })
    * @Android
    * @iOS
    * @Harmony
-   * @zh 由 `useSheetSurface({ frame, cornerRadius })` 创建的可选浮动面板句柄。每次打开时，面板约束和圆角恢复到这组基础值。挂载期间可从 `controllerRef.current` 获取 `SheetSurfaceController` 进行主线程更新。省略 `surface` 时使用默认贴边面板。
+   * @zh `useSheetSurface({ frame, cornerRadius })` 返回的可选面板句柄。两项配置均可省略。`frame` 为 `SheetSurfaceFrame`。`cornerRadius` 接收逻辑像素数值，或包含 `topLeft`、`topRight`、`bottomRight` 与 `bottomLeft` 的圆角配置。每次打开时应用这组基础值。打开期间会跟随选项变化，直至 `setFrame` 或 `setCornerRadius` 接管对应设置。面板挂载期间，可在主线程通过 `controllerRef.current` 获取控制器。
    */
   surface?: SheetSurfaceHandle
   /**
@@ -609,6 +614,7 @@ export interface SheetNestedScrollContentProps
    * gesture. Bind `scrollGesture` to `main-thread:gesture` on the outermost
    * native scroll node along the Sheet's axis. Descendants can access the same
    * gesture with `useSheetScrollGesture()`.
+   * @docTypeFallback ReactNode | ((props: { scrollGesture: NativeGesture }) => ReactNode)
    * @zh 可传普通内容或渲染函数。将渲染函数收到的 `scrollGesture` 通过 `main-thread:gesture` 绑定到沿 Sheet 主轴滚动的最外层原生节点。子组件也可用 `useSheetScrollGesture()` 获取同一个手势。
    */
   children?: ReactNode | ((props: SheetNestedScrollRenderProps) => ReactNode)

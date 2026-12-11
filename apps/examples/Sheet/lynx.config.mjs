@@ -24,9 +24,9 @@ const defaultConfig = exampleConfig(
     SheetPositioner: './Positioner/index.tsx',
     SheetSafeArea: './SafeArea/index.tsx',
     SheetFoldable: './Foldable/index.tsx',
-    SheetFoldableInsetSheet: './Foldable/InsetSheet.tsx',
-    SheetFoldableInsetContent: './Foldable/InsetContent.tsx',
-    SheetFoldableInsetCloseButton: './Foldable/InsetCloseButton.tsx',
+    SheetFoldableInsetSheet: './FoldableInsetSheet/index.tsx',
+    SheetFoldableInsetContent: './FoldableInsetContent/index.tsx',
+    SheetFoldableInsetCloseButton: './FoldableInsetCloseButton/index.tsx',
     // For Internal Tests
     // Uncomment entries below when running internal tests for Sheet.
     /*     SheetControlledOpen: './ControlledOpen/index.tsx',

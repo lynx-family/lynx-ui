@@ -1,5 +1,5 @@
 @import "@lynx-js/luna-styles/index.css";
-@import "../shared/surfaces.css";
+@import "./surfaces.css";
 
 .article-stage {
   padding: 24px;

@@ -51,6 +51,8 @@ function App() {
   const [show, setShow] = useState(false)
   const progress = useMotionValueRef(0)
   const fullscreenTarget = useMainThreadRef(false)
+  const presence = useMainThreadRef<SheetPresenceState>('exited')
+  const pendingReopenReset = useMainThreadRef(false)
 
   function applyAppearance(value: number, animating = false) {
     'main thread'
@@ -82,25 +84,46 @@ function App() {
     applyAppearance(value, progress.current.isAnimating())
   })
 
-  function onPresenceChange(state: SheetPresenceState) {
+  function resetAppearance() {
     'main thread'
-    if (state === 'entering') {
-      progress.current.stop()
-      fullscreenTarget.current = false
-      progress.current.jump(0)
-      applyAppearance(0)
-    } else if (state === 'exiting') {
-      progress.current.stop()
-    }
+    pendingReopenReset.current = false
+    fullscreenTarget.current = false
+    progress.current.jump(0)
+    applyAppearance(0)
   }
 
   function stopAppearance() {
     'main thread'
+    pendingReopenReset.current = false
     progress.current.stop()
+  }
+
+  function onPresenceChange(state: SheetPresenceState) {
+    'main thread'
+    const previous = presence.current
+    presence.current = state
+    if (state === 'exiting' || state === 'exited') {
+      stopAppearance()
+      return
+    }
+    if (state !== 'entering') return
+    progress.current.stop()
+
+    if (previous === 'exiting' && typeof requestAnimationFrame === 'function') {
+      // A drag that interrupts closing emits entering immediately before onDragStart.
+      pendingReopenReset.current = true
+      requestAnimationFrame(() => {
+        'main thread'
+        if (pendingReopenReset.current) resetAppearance()
+      })
+    } else {
+      resetAppearance()
+    }
   }
 
   function onSnapStart(_index: number, value: number, animated: boolean) {
     'main thread'
+    pendingReopenReset.current = false
     const fullscreenHeight =
       surfaceControllerRef.current?.getViewportSize().height ?? 0
     const nextFullscreen = fullscreenHeight > 0 && value >= fullscreenHeight
