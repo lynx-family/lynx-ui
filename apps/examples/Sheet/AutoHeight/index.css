@@ -1,1 +1,20 @@
 @import "../shared/base.css";
+
+.fit-inner-content {
+  padding-left: 24px;
+  padding-right: 24px;
+  padding-bottom: 32px;
+  gap: 16px;
+}
+
+.fit-inner-content .control-panel {
+  row-gap: 12px;
+}
+
+.fit-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
