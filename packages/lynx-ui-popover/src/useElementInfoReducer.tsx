@@ -12,6 +12,16 @@ import type { PopoverContextType, UpdateRectsAction } from './types'
 
 const initialPosition = -0
 
+// Moving a fractional-pixel overlay can change its measured size by one
+// physical pixel. Keep the last size in that case to avoid a placement loop.
+function stabilizeDimension(previous: number, next: number): number {
+  const pixelRatio = SystemInfo.pixelRatio || 1
+  return previous !== 0 && next !== 0
+      && Math.round(Math.abs(next - previous) * pixelRatio) <= 1
+    ? previous
+    : next
+}
+
 // Reducer function to handle update actions
 const ElementInfoReducer = (
   state: ElementInfo,
@@ -22,8 +32,17 @@ const ElementInfoReducer = (
       return { ...state, reference: action.rect }
     case 'updateAlternativeReference':
       return { ...state, alternativeReference: action.rect }
-    case 'updateFloating':
-      return { ...state, floating: action.rect }
+    case 'updateFloating': {
+      const { floating } = state
+      const { x, y } = action.rect
+      const width = stabilizeDimension(floating.width, action.rect.width)
+      const height = stabilizeDimension(floating.height, action.rect.height)
+      if (
+        x === floating.x && y === floating.y
+        && width === floating.width && height === floating.height
+      ) return state
+      return { ...state, floating: { x, y, width, height } }
+    }
     case 'updateArrowCoords':
       return { ...state, arrow: { ...state.arrow, coords: action.coords } }
     case 'updateArrowInfo':

@@ -39,7 +39,7 @@ import {
   offset,
   popoverPlatform,
 } from './floating'
-import type { ComputePositionReturn, Middleware } from './floating'
+import type { Middleware } from './floating'
 import { limitShift, shift } from './floating/shift'
 import { size } from './floating/size'
 import { PopoverMotionContext, PopoverPositionerContext } from './motionContext'
@@ -180,101 +180,140 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
     coords: sharedInfo.arrow.coords,
     dimensions: arrowDimensions,
   })
-  const arrowMainAxisSize = arrowDimensions.height
-  const platform = popoverPlatform(floating, reference, {
-    x: 0,
-    y: 0,
-    ...getArrowDimensions(arrowDimensions, placement),
-  }, alternativeReference)
+  const {
+    x: anchorX,
+    y: anchorY,
+    width: anchorWidth,
+    height: anchorHeight,
+  } = (hasAnchor ? alternativeReference : undefined) ?? reference
+  const { width: floatingWidth, height: floatingHeight } = floating
+  const { width: arrowWidth, height: arrowHeight } = arrowDimensions
+  const [positioned, setPositioned] = useState(false)
+  const pendingOpen = useRef(false)
+  const shouldPosition = show && (
+    state === PresenceState.DelayedEntering || state === PresenceState.Entered
+  )
 
-  const middleware: Middleware[] = autoAdjust === 'shift'
-    ? [
-      offset({
-        mainAxis: arrowMainAxisSize + placementOffset,
-        crossAxis: crossAxisOffset,
-      }),
-      shift({ crossAxis: true }),
-      arrow({ padding: arrowOffset }),
+  useEffect(() => {
+    if (state === PresenceState.Left) setPositioned(false)
+  }, [state])
+
+  // CSS presence can finish before the anchor has been measured. Notify
+  // callers when the content can actually be shown.
+  useEffect(() => {
+    if (!show) {
+      pendingOpen.current = false
+    } else if (positioned && pendingOpen.current) {
+      pendingOpen.current = false
+      onOpen?.()
+    }
+  }, [show, positioned, onOpen])
+
+  useEffect(() => {
+    if (
+      !shouldPosition || (anchorWidth === 0 && anchorHeight === 0)
+      || (floatingWidth === 0 && floatingHeight === 0)
+    ) return
+
+    // Updating the overlay's position may emit another layout event. Only
+    // its size affects placement, so ignore its reported x and y here.
+    const floatingRect = {
+      x: 0,
+      y: 0,
+      width: floatingWidth,
+      height: floatingHeight,
+    }
+    const anchor = {
+      x: anchorX,
+      y: anchorY,
+      width: anchorWidth,
+      height: anchorHeight,
+    }
+    const platform = popoverPlatform(floatingRect, anchor, {
+      x: 0,
+      y: 0,
+      ...getArrowDimensions(
+        { width: arrowWidth, height: arrowHeight },
+        placement,
+      ),
+    })
+    const offsetFromAnchor = arrowHeight + placementOffset
+    const middleware: Middleware[] = [
+      offset({ mainAxis: offsetFromAnchor, crossAxis: crossAxisOffset }),
     ]
-    : (autoAdjust === 'size'
-      ? [
-        offset({
-          mainAxis: arrowMainAxisSize + placementOffset,
-          crossAxis: crossAxisOffset,
-        }),
-        size({
-          apply(
-            { availableHeight, availableWidth }: {
-              availableHeight: number
-              availableWidth: number
-            },
-          ) {
-            updateRects({
-              type: 'updateMaxContentSize',
-              dimension: { width: availableWidth, height: availableHeight },
-            })
-          },
-        }),
+    if (autoAdjust === 'shift') {
+      middleware.push(shift({ crossAxis: true }))
+    } else if (autoAdjust === 'size') {
+      middleware.push(
+        size(),
         shift({
           crossAxis: true,
           limiter: limitShift({
             crossAxis: true,
             mainAxis: true,
-            offset: arrowMainAxisSize + placementOffset,
+            offset: offsetFromAnchor,
           }),
         }),
-        arrow({ padding: arrowOffset }),
-      ]
-      : [
-        offset({
-          mainAxis: arrowMainAxisSize + placementOffset,
-          crossAxis: crossAxisOffset,
-        }),
-        arrow({ padding: arrowOffset }),
-      ])
+      )
+    }
+    middleware.push(arrow({ padding: arrowOffset }))
 
-  const handleDelayedEntering = () => {
-    const computeFloatingParams = {
+    const params = {
       placement,
       platform,
-      elements: hasAnchor
-        ? { floating, reference, alternativeReference }
-        : { floating, reference },
+      elements: { floating: floatingRect, reference: anchor },
       middleware,
       debugLog,
     }
+    let cancelled = false
 
-    log(
-      !!debugLog,
-      '[lynx-ui-popover] Compute Floating Params:',
-      computeFloatingParams,
-    )
-
-    computeFloating(computeFloatingParams)
-      .then((floatingResult: ComputePositionReturn) => {
-        log(
-          !!debugLog,
-          '[lynx-ui-popover] Compute Floating Result:',
-          floatingResult,
-        )
-        const { x, y, middlewareData } = floatingResult
-        const arrowData = middlewareData.arrow as
-          | { x: number, y: number }
-          | undefined
-        const { x: arrowX = null, y: arrowY = null } = arrowData ?? {}
-        updateRects({ type: 'updateFloatingCoords', coords: { x, y } })
+    log(!!debugLog, '[lynx-ui-popover] Compute Floating Params:', params)
+    void computeFloating(params).then(result => {
+      if (cancelled) return
+      log(!!debugLog, '[lynx-ui-popover] Compute Floating Result:', result)
+      const { x, y, middlewareData } = result
+      const sizeLimits = middlewareData.size
+      if (sizeLimits) {
         updateRects({
-          type: 'updateArrowCoords',
-          coords: { x: arrowX, y: arrowY },
+          type: 'updateMaxContentSize',
+          dimension: {
+            width: sizeLimits.availableWidth,
+            height: sizeLimits.availableHeight,
+          },
         })
+      }
+      updateRects({ type: 'updateFloatingCoords', coords: { x, y } })
+      updateRects({
+        type: 'updateArrowCoords',
+        coords: {
+          x: middlewareData.arrow?.x ?? null,
+          y: middlewareData.arrow?.y ?? null,
+        },
       })
-  }
+      setPositioned(true)
+    })
 
-  useEffect(() => {
-    if (state === PresenceState.DelayedEntering) {
-      handleDelayedEntering()
+    return () => {
+      cancelled = true
     }
-  }, [state])
+  }, [
+    shouldPosition,
+    anchorX,
+    anchorY,
+    anchorWidth,
+    anchorHeight,
+    floatingWidth,
+    floatingHeight,
+    arrowWidth,
+    arrowHeight,
+    arrowOffset,
+    placement,
+    placementOffset,
+    autoAdjust,
+    crossAxisOffset,
+    debugLog,
+    updateRects,
+  ])
 
   return (
     <Presence
@@ -283,13 +322,17 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
       setPresenceState={setPresenceState}
       enableDelay={true}
       onClose={onClose}
-      onOpen={onOpen}
+      onOpen={() => {
+        if (positioned) onOpen?.()
+        else pendingOpen.current = true
+      }}
       debugLog={debugLog}
     >
       <PopoverPositionerContext.Provider
         value={{ placement, transformOrigin }}
       >
         <PopoverOverlay
+          positioned={positioned}
           placement={placement}
           style={{
             ...style,
@@ -458,8 +501,11 @@ export const PopoverAnchor = (props: PopoverAnchorProps) => {
   )
 }
 
-const PopoverOverlay = (props: PopoverOverlayProps) => {
+const PopoverOverlay = (
+  props: PopoverOverlayProps & { positioned: boolean },
+) => {
   const {
+    positioned,
     className,
     style,
     children,
@@ -519,7 +565,9 @@ const PopoverOverlay = (props: PopoverOverlayProps) => {
         className={presenceClassName}
         style={{
           ...style,
-          visibility: reopening ? 'visible' : visibility,
+          visibility: positioned && (reopening || visibility === 'visible')
+            ? 'visible'
+            : 'hidden',
         }}
       >
         {renderPresenceChildren({ children, status })}
