@@ -34,6 +34,9 @@ Use it when a UI needs a dismissible panel that slides from an edge of the viewp
 
 - Enable `enableNewGesture: true` and use LynxSDK 3.2 or newer.
 - Use `SheetNestedScrollContent` for nested native scrolling with `scroll-view` or `list`.
+- Use `SheetScrollViewContent` when a bottom panel and its regular-view rows can
+  share one native scroll-view. Set explicit ascending pixel or percentage
+  stops on `SheetRoot` and put the optional pinned handle in the `header` slot.
 - Prefer its render prop for a nearby scroll node: bind `scrollGesture` to the outermost main-axis scrolling node with `main-thread:gesture`.
 - In deeply nested content, call the argument-free `useSheetScrollGesture()` Hook. It returns the same gesture object created by the nearest `SheetNestedScrollContent`; it does not create or configure another gesture.
 - By default (`scrollHandoff={true}`), ownership is directionally natural across all sides: expanding drags expand the Sheet to its maximum snap before content scrolls; collapsing drags scroll content to its collapse boundary (`start` for `bottom` / `right`, `end` for `top` / `left`) before the Sheet collapses in the same swipe. Pass `scrollHandoff="expand-only"` to expand on scroll while keeping collapsing drags inside scroll content (`SheetHandle` and non-scroll headers still close), `scrollHandoff="edge-collapse"` to stop collapsing at the collapse boundary when a touch scrolled away from it first, or `scrollHandoff={false}` to disable scroll-container handoff in both directions.
