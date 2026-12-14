@@ -110,7 +110,16 @@ export interface TooltipContentProps extends PopoverContentProps {}
  * Positions Tooltip content relative to its trigger.
  * @zh 相对于触发元素定位工具提示内容。
  */
-export interface TooltipPositionerProps extends PopoverPositionerProps {}
+export interface TooltipPositionerProps extends PopoverPositionerProps {
+  /**
+   * Use `size` to limit the hint's width and height to the available space, or `shift` to move the hint within the viewport. Both adjustments are opt-in.
+   * @zh 使用 `size` 根据可用空间限制提示的宽度和高度，或使用 `shift` 将提示移到视口内。两种调整均需显式启用。
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  autoAdjust?: PopoverPositionerProps['autoAdjust']
+}
 
 /**
  * Tooltip content with Motion-driven entry and exit transitions.
