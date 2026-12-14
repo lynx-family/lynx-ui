@@ -20,8 +20,7 @@
     "**/*.tsx",
     "**/*.ts",
     "**/*.css",
-    "lynx.config.mjs",
-    "preview-image.webp"
+    "lynx.config.mjs"
   ],
   "scripts": {
     "build": "rspeedy build",
