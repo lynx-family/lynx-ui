@@ -15,7 +15,7 @@ import {
 import { presenceClassVariants } from '@lynx-js/lynx-ui-presence'
 import type { LayoutChangeEvent } from '@lynx-js/types'
 
-import type { TooltipRootProps, TooltipTriggerProps } from './types/index.js'
+import type { TooltipRootProps, TooltipTriggerProps } from './types'
 
 export const TooltipRoot = (props: TooltipRootProps) => {
   const { show = false, children, onClose, onOpen, debugLog } = props

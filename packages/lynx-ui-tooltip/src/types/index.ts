@@ -15,4 +15,4 @@ export type {
   TooltipMotionContentUIVariants,
   TooltipPositionerUIVariants,
   TooltipTriggerUIVariants,
-} from './index.docs.js'
+} from './index.docs'
