@@ -403,6 +403,13 @@ factory and include those files in their lint project. Run
 
 Documentation should be treated as code. While AI can draft updates, humans must verify them to ensure strategic alignment.
 
+When creating or updating component docs with runnable examples, record the
+affected demos in LynxExplorer on a physical device. Use `agent-lynx sandbox`
+to lease a device if needed. Follow the
+[cover README's device recommendations](tools/example-covers/README.md#recommended-usage)
+and process the recordings with `tools/example-covers/process_covers.sh`
+using the matching `--device` preset.
+
 1. **Event-Driven Updates**: Update `AGENTS.md` immediately when:
    - A new architectural pattern is adopted.
    - A build tool or workflow changes.
