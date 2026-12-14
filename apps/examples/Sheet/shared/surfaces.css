@@ -13,7 +13,7 @@
   max-width: 360px;
   padding: 24px;
   border-radius: 24px;
-  background-color: var(--canvas);
+  background-color: var(--paper);
   gap: 16px;
 }
 
@@ -37,6 +37,10 @@
   gap: 16px;
 }
 
+.surface-stage .sheet-content {
+  background-color: var(--paper-clear);
+}
+
 .surface-controls {
   display: flex;
   flex-direction: row;
@@ -47,11 +51,11 @@
 .surface-action {
   padding: 12px 16px;
   border-radius: 999px;
-  background-color: var(--paper);
+  background-color: var(--neutral-ambient);
 }
 
 .surface-action.ui-active {
-  background-color: var(--neutral-ambient);
+  background-color: var(--neutral-faint);
 }
 
 .surface-action-text {

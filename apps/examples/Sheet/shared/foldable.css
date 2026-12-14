@@ -2,7 +2,17 @@
 @import "./surfaces.css";
 
 .article-stage {
-  padding: 24px;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.article-launcher-area {
+  display: flex;
+  width: 100%;
+  height: 40%;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 24px;
 }
 
 .article-launcher {
@@ -11,14 +21,15 @@
   width: 100%;
   max-width: 360px;
   align-items: flex-start;
-  padding: 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
   border-radius: 24px;
-  background-color: var(--canvas);
+  background-color: var(--paper);
   gap: 12px;
 }
 
 .article-sheet {
-  background-color: var(--canvas);
+  background-color: var(--paper-clear);
 }
 
 .article-safe-area {
@@ -59,6 +70,7 @@
   font-weight: 600;
 }
 
+.article-launcher .surface-action,
 .article-toolbar .surface-action {
   padding: 8px 10px;
 }

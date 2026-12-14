@@ -91,23 +91,22 @@ function ArticleSheet({ layout, onToggleLayout }: {
 
   return (
     <>
-      <view className='article-launcher'>
-        <text className='surface-title'>Sample article</text>
-        <text className='surface-copy'>
-          Choose what should avoid the right safe area when unfolded.
-        </text>
-        <view className='surface-controls'>
-          {allStrategies.map(target => (
-            <Button
-              key={target}
-              className='surface-action'
-              onClick={() => openArticle(target)}
-            >
-              <text className='surface-action-text'>
-                {strategyLabels[target]}
-              </text>
-            </Button>
-          ))}
+      <view className='article-launcher-area'>
+        <view className='article-launcher'>
+          <text className='surface-title'>Sample article</text>
+          <view className='surface-controls'>
+            {allStrategies.map(target => (
+              <Button
+                key={target}
+                className='surface-action'
+                onClick={() => openArticle(target)}
+              >
+                <text className='surface-action-text'>
+                  {strategyLabels[target]}
+                </text>
+              </Button>
+            ))}
+          </view>
         </view>
       </view>
       <SheetRoot

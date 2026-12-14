@@ -23,6 +23,7 @@ import {
   useFoldablePreviewLayout,
 } from '../shared/foldable.js'
 import { SurfaceRows } from '../shared/SurfaceRows.js'
+import { TriggerButton } from '../shared/TriggerButton/index.js'
 import '../shared/foldable.css'
 
 function App() {
@@ -70,13 +71,8 @@ function ArticleSheet({ layout, onToggleLayout }: {
 
   return (
     <>
-      <view className='article-launcher'>
-        <text className='surface-title'>Sample article</text>
-        <view className='surface-controls'>
-          <Button className='surface-action' onClick={() => setShow(true)}>
-            <text className='surface-action-text'>Inset the close button</text>
-          </Button>
-        </view>
+      <view className='article-launcher-area'>
+        <TriggerButton text='Open sheet' onClick={() => setShow(true)} />
       </view>
       <SheetRoot
         ref={sheetRef}
