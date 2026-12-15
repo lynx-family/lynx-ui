@@ -1,5 +1,17 @@
 # @lynx-example/lynx-ui-sheet
 
+## 0.0.27
+
+### Patch Changes
+
+- Add a foldable article Sheet example with pane sizing, safe content, and a fullscreen transition. ([#419](https://github.com/lynx-family/lynx-ui/pull/419))
+  
+  Improve the Sheet examples in Web previews by keeping controls reachable, fitting the host pane to the preview, and opening the safe-area reader on demand.
+  
+  Keep the foldable launch buttons above the first snap point and use a raised L.U.N.A surface for the panel so it reads clearly against the background.
+- Updated dependencies [[`0a08b70`](https://github.com/lynx-family/lynx-ui/commit/0a08b70d66614d14fc4b992388ea2a7d33f125bf)]:
+  - @lynx-js/lynx-ui@3.145.0
+
 ## 0.0.26
 
 ### Patch Changes

@@ -1,0 +1,9 @@
+# @lynx-example/lynx-ui-tooltip
+
+## 0.0.27
+
+### Patch Changes
+
+- Add a composable Tooltip with anchored placement, arrow support, and optional entry and exit motion. ([#418](https://github.com/lynx-family/lynx-ui/pull/418))
+- Updated dependencies [[`0a08b70`](https://github.com/lynx-family/lynx-ui/commit/0a08b70d66614d14fc4b992388ea2a7d33f125bf)]:
+  - @lynx-js/lynx-ui@3.145.0

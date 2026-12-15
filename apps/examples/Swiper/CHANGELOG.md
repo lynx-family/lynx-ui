@@ -1,5 +1,13 @@
 # @lynx-example/lynx-ui-swiper
 
+## 0.0.27
+
+### Patch Changes
+
+- Read optional host screen width locally in the Slider and Swiper examples. ([#416](https://github.com/lynx-family/lynx-ui/pull/416))
+- Updated dependencies [[`0a08b70`](https://github.com/lynx-family/lynx-ui/commit/0a08b70d66614d14fc4b992388ea2a7d33f125bf)]:
+  - @lynx-js/lynx-ui@3.145.0
+
 ## 0.0.26
 
 ### Patch Changes
