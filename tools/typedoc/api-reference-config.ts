@@ -119,6 +119,24 @@ export const apiReferenceConfig: Readonly<
     ],
     embeddedTypes: ['PresenceAnimationStatus'],
   },
+  'lynx-ui-tooltip': {
+    parts: [
+      'TooltipRoot',
+      'TooltipTrigger',
+      'TooltipPositioner',
+      'TooltipContent',
+      'TooltipMotionContent',
+      'TooltipArrow',
+    ],
+    supportingTypes: ['TooltipOverlayProps'],
+    embeddedTypes: [
+      'TooltipTriggerUIVariants',
+      'TooltipPositionerUIVariants',
+      'TooltipContentUIVariants',
+      'TooltipMotionContentUIVariants',
+      'TooltipArrowUIVariants',
+    ],
+  },
   'lynx-ui-radio-group': {
     parts: ['RadioGroupRoot', 'Radio', 'RadioIndicator'],
   },

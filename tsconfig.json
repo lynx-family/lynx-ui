@@ -84,6 +84,9 @@
       "path": "./packages/lynx-ui-toast"
     },
     {
+      "path": "./packages/lynx-ui-tooltip"
+    },
+    {
       "path": "./tsconfig.node.json"
     }
   ]
