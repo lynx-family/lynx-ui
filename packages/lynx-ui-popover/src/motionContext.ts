@@ -7,6 +7,7 @@ import { createContext } from '@lynx-js/react'
 import type { PresenceAnimationDriver } from '@lynx-js/lynx-ui-presence'
 
 import type { Placement } from './floating'
+import type { MaxSizes } from './floating/floatingTypes'
 
 export const PopoverMotionContext = createContext<{
   register: ((driver: PresenceAnimationDriver) => () => void) | null
@@ -16,4 +17,5 @@ export const PopoverMotionContext = createContext<{
 export const PopoverPositionerContext = createContext<{
   placement: Placement
   transformOrigin: string
+  maxContentSize?: MaxSizes
 }>({ placement: 'top', transformOrigin: '50% 50%' })
