@@ -1,5 +1,17 @@
 # @lynx-js/lynx-ui
 
+## 3.145.0
+
+### Minor Changes
+
+- Export the named Tooltip parts and types from the main lynx-ui package. ([#418](https://github.com/lynx-family/lynx-ui/pull/418))
+
+### Patch Changes
+
+- Updated dependencies [[`0a08b70`](https://github.com/lynx-family/lynx-ui/commit/0a08b70d66614d14fc4b992388ea2a7d33f125bf), [`94bea30`](https://github.com/lynx-family/lynx-ui/commit/94bea306a67f3ede77d6706b75dcb0b83c93a538)]:
+  - @lynx-js/lynx-ui-tooltip@3.145.0
+  - @lynx-js/lynx-ui-swiper@3.145.0
+
 ## 3.144.0
 
 ### Minor Changes

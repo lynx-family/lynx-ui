@@ -1,5 +1,13 @@
 # @lynx-js/skill-lynx-ui
 
+## 3.133.14
+
+### Patch Changes
+
+- Add a composable Tooltip with anchored placement, arrow support, and optional entry and exit motion. ([#418](https://github.com/lynx-family/lynx-ui/pull/418))
+
+- Resolve source-relative references in generated component API guides and identify the component package for imports. ([#414](https://github.com/lynx-family/lynx-ui/pull/414))
+
 ## 3.133.13
 
 ### Patch Changes
