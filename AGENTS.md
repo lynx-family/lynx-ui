@@ -408,7 +408,8 @@ affected demos in LynxExplorer on a physical device. Use `agent-lynx sandbox`
 to lease a device if needed. Follow the
 [cover README's device recommendations](tools/example-covers/README.md#recommended-usage)
 and process the recordings with `tools/example-covers/process_covers.sh`
-using the matching `--device` preset.
+using the matching `--device` preset. Upload the processed recordings to the
+documentation CDN and embed them in the docs using their immutable HTTPS URLs.
 
 1. **Event-Driven Updates**: Update `AGENTS.md` immediately when:
    - A new architectural pattern is adopted.
