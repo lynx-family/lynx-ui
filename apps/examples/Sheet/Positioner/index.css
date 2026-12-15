@@ -41,8 +41,7 @@
 
 .pane {
   position: absolute;
-  left: 24px;
-  top: 200px;
+  pointer-events: none;
   padding: 16px;
   background: linear-gradient(150deg, var(--gradient-a), var(--gradient-b));
 }

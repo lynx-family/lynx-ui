@@ -23,6 +23,10 @@ const defaultConfig = exampleConfig(
     SheetGestureComposite: './GestureComposite/index.tsx',
     SheetPositioner: './Positioner/index.tsx',
     SheetSafeArea: './SafeArea/index.tsx',
+    SheetFoldable: './Foldable/index.tsx',
+    SheetFoldableInsetSheet: './FoldableInsetSheet/index.tsx',
+    SheetFoldableInsetContent: './FoldableInsetContent/index.tsx',
+    SheetFoldableInsetCloseButton: './FoldableInsetCloseButton/index.tsx',
     // For Internal Tests
     // Uncomment entries below when running internal tests for Sheet.
     /*     SheetControlledOpen: './ControlledOpen/index.tsx',

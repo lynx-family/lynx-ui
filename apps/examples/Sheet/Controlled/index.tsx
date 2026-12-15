@@ -27,7 +27,7 @@ function App() {
     <view className='demo-container lunaris-dark'>
       <text className='title-text'>Controlled Sheet</text>
       <text className='subtitle-text'>
-        show: {show ? 'true' : 'false'}
+        {`show: ${String(show)}`}
       </text>
       <TriggerButton
         onClick={() => setShow(s => !s)}
