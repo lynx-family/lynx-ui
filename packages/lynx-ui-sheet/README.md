@@ -47,6 +47,8 @@ The `Sheet` component is composed of several specialized sub-components to give 
 - **`SheetContent`**: The actual sliding panel that contains your content.
 - **`SheetNestedScrollContent`**: A replacement for `SheetContent` that coordinates
   sheet dragging with nested native scrolling.
+- **`SheetScrollViewContent`**: A native scroll-view backend for a bottom Sheet
+  with fixed stops, a single scrolling body, and an optional pinned header.
 - **`SheetBody`**: An optional safe-area body region inside the panel that stays within local viewport insets while preserving a constant child hierarchy.
 - **`SheetFooter`**: An optional measured action region pinned to the visible bottom sheet.
 - **`SheetHandle`**: (Optional) A draggable visual indicator (usually a small bar) at the top of the sheet content.

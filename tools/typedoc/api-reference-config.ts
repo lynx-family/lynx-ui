@@ -60,6 +60,7 @@ export const apiReferenceConfig: Readonly<
       'SheetContent',
       'SheetBody',
       'SheetNestedScrollContent',
+      'SheetScrollViewContent',
       'SheetFooter',
       'SheetHandle',
     ],

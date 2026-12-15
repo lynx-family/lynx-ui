@@ -42,6 +42,7 @@ _（如有需要，也可以通过 `pnpm add @lynx-js/lynx-ui-sheet` 单独安�
 - **`SheetBackdrop`**：面板背后的半透明遮罩层，支持点击关闭面板。
 - **`SheetContent`**：承载业务内容的滑动面板主体。
 - **`SheetNestedScrollContent`**：`SheetContent` 的嵌套滚动替代组件，用于协调面板拖拽与原生滚动。
+- **`SheetScrollViewContent`**：使用原生滚动容器的底部面板，支持固定吸附点、单滚动正文和可选的固定顶部区域。
 - **`SheetBody`**：可选的面板内安全区主体区域，在移动过程中保持在局部视口边距内并维持固定子节点层级。
 - **`SheetFooter`**：可选的底部常驻操作区，自动测量高度并跟随底部面板移动。
 - **`SheetHandle`**：可选的顶部拖拽手柄指示器。

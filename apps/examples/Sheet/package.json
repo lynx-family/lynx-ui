@@ -15,6 +15,7 @@
   "type": "module",
   "files": [
     "README.md",
+    "ScrollViewBackend/README.md",
     "LICENSE",
     "CHANGELOG.md",
     "dist/",

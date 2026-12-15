@@ -438,6 +438,42 @@ export interface SheetContentProps extends ComponentBasicProps {
   children?: ReactNode
 }
 
+/**
+ * A bottom Sheet content part driven by a single native scroll-view.
+ * Select this backend by rendering it in place of SheetContent inside SheetView.
+ * Keep the same content part for the lifetime of a SheetRoot.
+ * Visibility, ref commands, and lifecycle callbacks live on SheetRoot.
+ * Use a native Lynx runtime with scroll-view item snapping. This backend has been
+ * verified on iOS.
+ *
+ * Set explicit, increasing pixel or percentage snapPoints on SheetRoot. Stops
+ * must be more than two logical pixels apart and fit inside the viewport.
+ * The backend uses native release and dismissal physics. Custom gesture
+ * settings, content-fit stops, custom transitions and SheetBody or SheetFooter
+ * composition require another content part. The animate flag on SheetRoot ref
+ * commands is supported. Custom snapAnimation values are ignored.
+ *
+ * The panel and its children share one native scroll offset. A drag on the
+ * header can scroll the body toward its start before collapsing the panel.
+ * @zh 由单个原生 scroll-view 驱动的底部面板内容组件。用于支持 scroll-view 吸附的 Lynx 运行时，目前已在 iOS 验证。
+ */
+export interface SheetScrollViewContentProps extends ComponentBasicProps {
+  /**
+   * Optional region pinned at the top when the fully expanded panel scrolls.
+   * Use a full-width background on the header to cover the scrolling body.
+   * A SheetHandle in this slot has the same native drag behavior as the body.
+   * @zh 可选的顶部固定区域。面板完全展开后，滚动正文时该区域保持在顶部。
+   */
+  header?: ReactNode
+  /**
+   * Content laid out directly in the native scroller. Render rows or other
+   * regular views here. To coordinate an independent list or scroll-view, use
+   * SheetNestedScrollContent.
+   * @zh 原生滚动容器内的正文内容。需要协调独立列表或滚动容器时，请使用 SheetNestedScrollContent。
+   */
+  children?: ReactNode
+}
+
 export type SheetGestureConfig = Pick<
   PanGestureConfig,
   'enabled' | 'minDistance'
