@@ -90,7 +90,6 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
   } = props
 
   const spacingOnLeft = RTL === true
-  const previousSpacingOnLeft = useMainThreadRef(spacingOnLeft)
 
   const containerStyle = useMemo(() => {
     if (modeConfig.mode === 'normal') {
@@ -132,38 +131,22 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     }
   }, [])
 
-  function updateMainThreadR(propsFromJS: {
-    itemWidth: number
-    itemHeight: SwiperContextProps['itemHeight']
-    spaceBetween: number
-    spacingOnLeft: boolean
-  }) {
+  function updateItemStyle(style: Record<string, string>) {
     'main thread'
-    if (itemRef.current) {
-      const onLeft = propsFromJS.spacingOnLeft
-      if (previousSpacingOnLeft.current !== onLeft) {
-        itemRef.current.setStyleProperty(
-          onLeft ? 'margin-right' : 'margin-left',
-          '0px',
-        )
-        previousSpacingOnLeft.current = onLeft
-      }
-      itemRef.current.setStyleProperties({
-        width: `${propsFromJS.itemWidth}px`,
-        height: `${propsFromJS.itemHeight}px`,
-        [onLeft ? 'margin-left' : 'margin-right']:
-          `${propsFromJS.spaceBetween}px`,
-      })
-    }
+    itemRef.current?.setStyleProperties(style)
   }
 
   useEffect(() => {
-    runOnMainThread(updateMainThreadR)({
-      itemWidth,
-      itemHeight,
-      spaceBetween,
-      spacingOnLeft,
+    const margin = spacingOnLeft ? 'margin-left' : 'margin-right'
+    const update = runOnMainThread(updateItemStyle)
+    update({
+      width: `${itemWidth}px`,
+      height: `${itemHeight}px`,
+      [margin]: `${spaceBetween}px`,
     })
+    return () => {
+      void update({ [margin]: '0px' })
+    }
   }, [itemWidth, itemHeight, spaceBetween, spacingOnLeft])
 
   return {
