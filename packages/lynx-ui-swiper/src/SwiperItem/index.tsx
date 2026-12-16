@@ -9,6 +9,7 @@ import {
   useEffect,
   useMainThreadRef,
   useMemo,
+  useRef,
 } from '@lynx-js/react'
 import type { ReactElement, RefObject } from '@lynx-js/react'
 
@@ -136,18 +137,24 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     itemRef.current?.setStyleProperties(style)
   }
 
+  const margin = spacingOnLeft ? 'margin-left' : 'margin-right'
+  const previousMargin = useRef(margin)
+
   useEffect(() => {
-    const margin = spacingOnLeft ? 'margin-left' : 'margin-right'
-    const update = runOnMainThread(updateItemStyle)
-    update({
+    void runOnMainThread(updateItemStyle)({
       width: `${itemWidth}px`,
       height: `${itemHeight}px`,
-      [margin]: `${spaceBetween}px`,
     })
-    return () => {
-      void update({ [margin]: '0px' })
+  }, [itemWidth, itemHeight])
+
+  useEffect(() => {
+    const style = { [margin]: `${spaceBetween}px` }
+    if (previousMargin.current !== margin) {
+      style[previousMargin.current] = '0px'
     }
-  }, [itemWidth, itemHeight, spaceBetween, spacingOnLeft])
+    previousMargin.current = margin
+    void runOnMainThread(updateItemStyle)(style)
+  }, [margin, spaceBetween])
 
   return {
     containerStyle,

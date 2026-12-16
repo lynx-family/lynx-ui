@@ -20,10 +20,12 @@ const { lynxTestingEnv } = globalThis as unknown as {
 }
 
 function swiperElement({
+  itemWidth = 100,
   spaceBetween = 0,
   RTL = false,
   onChange = vi.fn(),
 }: {
+  itemWidth?: number
   spaceBetween?: number
   RTL?: boolean | 'lynx-rtl'
   onChange?: (index: number) => void
@@ -31,7 +33,7 @@ function swiperElement({
   return (
     <Swiper
       data={[0, 1, 2]}
-      itemWidth={100}
+      itemWidth={itemWidth}
       itemHeight={60}
       containerWidth={100}
       RTL={RTL}
@@ -48,20 +50,40 @@ function swiperElement({
   )
 }
 
-it.each(
-  [
-    [true, 'margin-left'],
-    [false, 'margin-right'],
-  ] as const,
-)('writes the native spacing property for RTL=%s', async (RTL, property) => {
+it('only updates the affected item styles when size or spacing changes', async () => {
   const addStyle = vi.spyOn(
     lynxTestingEnv.mainThread.globalThis,
     '__AddInlineStyle',
   )
   try {
-    render(swiperElement({ RTL, spaceBetween: 12 }))
+    const { rerender } = render(swiperElement({ spaceBetween: 12 }))
     await act(() => Promise.resolve())
-    expect(addStyle).toHaveBeenCalledWith(expect.anything(), property, '12px')
+    const item = addStyle.mock.calls.find(([, key]) =>
+      key === 'margin-right'
+    )![0]
+    const itemWrites = () =>
+      addStyle.mock.calls
+        .filter(([element]) => element === item)
+        .map(([, key, value]) => [key, value])
+
+    addStyle.mockClear()
+    rerender(swiperElement({ itemWidth: 110, spaceBetween: 12 }))
+    await act(() => Promise.resolve())
+    expect(itemWrites()).toContainEqual(['width', '110px'])
+    expect(itemWrites().some(([key]) => key.startsWith('margin'))).toBe(false)
+
+    addStyle.mockClear()
+    rerender(swiperElement({ itemWidth: 110, spaceBetween: 18 }))
+    await act(() => Promise.resolve())
+    expect(itemWrites()).toEqual([['margin-right', '18px']])
+
+    addStyle.mockClear()
+    rerender(swiperElement({ itemWidth: 110, spaceBetween: 18, RTL: true }))
+    await act(() => Promise.resolve())
+    expect(itemWrites().sort()).toEqual([['margin-left', '18px'], [
+      'margin-right',
+      '0px',
+    ]])
   } finally {
     addStyle.mockRestore()
   }
