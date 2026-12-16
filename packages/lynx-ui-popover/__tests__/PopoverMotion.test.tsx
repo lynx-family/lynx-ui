@@ -4,6 +4,7 @@
 
 import { useContext, useEffect, useRef } from '@lynx-js/react'
 
+import * as common from '@lynx-js/lynx-ui-common'
 import { PresenceState } from '@lynx-js/lynx-ui-presence'
 import type { PresenceAnimationDriver } from '@lynx-js/lynx-ui-presence'
 import {
@@ -22,6 +23,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from '../src'
+import * as floating from '../src/floating'
 import {
   PopoverMotionContext,
   PopoverPositionerContext,
@@ -48,6 +50,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   act(() => cleanup())
+  vi.restoreAllMocks()
   lynxTestingEnv.reset()
 })
 async function advance(count = 1) {
@@ -144,6 +147,116 @@ function TestContent(
     </PopoverContent>
   )
 }
+
+it('realigns an open popover without overriding CSS direction or reopening it', async () => {
+  const onOpen = vi.fn()
+  const popover = (enableRTL?: boolean) => (
+    <PopoverRoot show enableRTL={enableRTL} onOpen={onOpen}>
+      <PopoverTrigger>
+        <PopoverPositioner
+          placement='top-start'
+          popoverPositionerProps={{ id: 'overlay' }}
+          className='positioner'
+        >
+          <Layout />
+        </PopoverPositioner>
+      </PopoverTrigger>
+    </PopoverRoot>
+  )
+  const { container, rerender } = render(popover())
+  await advance(60)
+  const overlay = container.querySelector<HTMLElement>('#overlay')!
+  expect(overlay.style.left).toBe('0px')
+  rerender(popover(true))
+  await advance(20)
+  expect(overlay.style.left).toBe('-80px')
+  expect(container.querySelector<HTMLElement>('.positioner')!.style.direction)
+    .toBe('')
+  rerender(popover(false))
+  await advance(20)
+  expect(overlay.style.left).toBe('0px')
+  expect(onOpen).toHaveBeenCalledOnce()
+})
+
+it('realigns auto-sized content after an RTL switch relaxes its width limit', async () => {
+  vi.spyOn(common, 'screenWidth', 'get').mockReturnValue(320)
+  vi.spyOn(common, 'screenHeight', 'get').mockReturnValue(640)
+  const compute = vi.spyOn(floating, 'computeFloating')
+  const popover = (enableRTL: boolean) => (
+    <PopoverRoot show enableRTL={enableRTL}>
+      <PopoverTrigger className='trigger'>
+        <PopoverPositioner
+          placement='bottom-start'
+          autoAdjust='size'
+          className='positioner'
+          popoverPositionerProps={{ id: 'overlay' }}
+        >
+          <PopoverContent />
+        </PopoverPositioner>
+      </PopoverTrigger>
+    </PopoverRoot>
+  )
+  const { container, rerender } = render(popover(false))
+  await advance(2)
+  const trigger = container.querySelector('.trigger')!
+  const positioner = container.querySelector<HTMLElement>('.positioner')!
+  const overlay = container.querySelector<HTMLElement>('#overlay')!
+  const measure = (width: number, left = 0) => {
+    act(() =>
+      fireEvent.layoutchange(positioner, {
+        detail: { width, height: 48, left },
+      })
+    )
+  }
+  act(() =>
+    fireEvent.layoutchange(trigger, {
+      detail: { left: 260, top: 100, width: 40, height: 40 },
+    })
+  )
+  measure(200)
+  await advance(60)
+  expect(positioner.style.maxWidth).toBe('60px')
+  measure(60)
+  await advance(20)
+
+  rerender(popover(true))
+  await advance(20)
+  expect(positioner.style.maxWidth).toBe('300px')
+  expect(overlay.style.left).toBe('-20px')
+  compute.mockClear()
+  measure(200)
+  await advance(20)
+  expect(overlay.style.left).toBe('-160px')
+  measure(200, -160)
+  await advance(20)
+  expect(compute).toHaveBeenCalledOnce()
+})
+
+it('repositions an open top popover when only its height changes', async () => {
+  const { container } = render(
+    <PopoverRoot show>
+      <PopoverTrigger>
+        <PopoverPositioner
+          placement='top'
+          className='positioner'
+          popoverPositionerProps={{ id: 'overlay' }}
+        >
+          <Layout />
+        </PopoverPositioner>
+      </PopoverTrigger>
+    </PopoverRoot>,
+  )
+  await advance(60)
+  const overlay = container.querySelector<HTMLElement>('#overlay')!
+  expect(overlay.style.top).toBe('-48px')
+  act(() =>
+    fireEvent.layoutchange(container.querySelector('.positioner')!, {
+      detail: { width: 120, height: 80 },
+    })
+  )
+  await advance(20)
+  expect(overlay.style.top).toBe('-80px')
+})
 
 describe('Popover custom animation with existing Popover and Presence', () => {
   it('preserves queued functional updates on the public context', () => {

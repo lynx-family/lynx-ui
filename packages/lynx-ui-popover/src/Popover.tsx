@@ -67,6 +67,7 @@ export const PopoverRoot = (
     onVisibleChange,
     defaultShow = false,
     forceMount = false,
+    enableRTL = false,
     debugLog,
   } = props
 
@@ -106,6 +107,7 @@ export const PopoverRoot = (
       sharedInfo,
       updateRects,
       forceMount,
+      enableRTL,
       show: actualShow,
       setUncontrolledShow,
       hasAnchor,
@@ -123,6 +125,7 @@ export const PopoverRoot = (
       updateRects,
       actualShow,
       forceMount,
+      enableRTL,
       hasAnchor,
       setHasAnchor,
       setUncontrolledShow,
@@ -164,6 +167,7 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
     sharedInfo,
     updateRects,
     hasAnchor,
+    enableRTL,
     state,
     setPresenceState,
     onClose,
@@ -181,11 +185,17 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
     dimensions: arrowDimensions,
   })
   const arrowMainAxisSize = arrowDimensions.height
-  const platform = popoverPlatform(floating, reference, {
-    x: 0,
-    y: 0,
-    ...getArrowDimensions(arrowDimensions, placement),
-  }, alternativeReference)
+  const platform = popoverPlatform(
+    floating,
+    reference,
+    {
+      x: 0,
+      y: 0,
+      ...getArrowDimensions(arrowDimensions, placement),
+    },
+    alternativeReference,
+    enableRTL,
+  )
 
   const middleware: Middleware[] = autoAdjust === 'shift'
     ? [
@@ -233,7 +243,7 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
         arrow({ padding: arrowOffset }),
       ])
 
-  const handleDelayedEntering = () => {
+  const updatePosition = () => {
     const computeFloatingParams = {
       placement,
       platform,
@@ -270,11 +280,11 @@ export const PopoverPositioner = (props: PopoverPositionerProps) => {
       })
   }
 
+  const shouldPosition = state === PresenceState.DelayedEntering
+    || state === PresenceState.Entered
   useEffect(() => {
-    if (state === PresenceState.DelayedEntering) {
-      handleDelayedEntering()
-    }
-  }, [state])
+    if (shouldPosition) updatePosition()
+  }, [shouldPosition, enableRTL, floating.width, floating.height])
 
   return (
     <Presence

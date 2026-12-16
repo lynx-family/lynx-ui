@@ -40,6 +40,8 @@ function PrivacyHint() {
   surface. The arrow points back to the trigger as the tooltip shifts.
 - Use `autoAdjust='shift'` to bring the hint into view near an edge. Use
   `autoAdjust='size'` when a longer hint needs to wrap.
+- Set `enableRTL` on `TooltipRoot` to mirror horizontal alignment and offsets.
+  Set the content direction with CSS on the outer container.
 - For motion, render `TooltipMotionContent` in place of `TooltipContent`.
   Keep the root and positioner mounted while setting `show` to `false` so
   the exit animation can finish.

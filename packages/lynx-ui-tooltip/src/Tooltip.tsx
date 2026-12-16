@@ -18,13 +18,14 @@ import type { LayoutChangeEvent } from '@lynx-js/types'
 import type { TooltipRootProps, TooltipTriggerProps } from './types'
 
 export const TooltipRoot = (props: TooltipRootProps) => {
-  const { show = false, children, onClose, onOpen, debugLog } = props
+  const { show = false, children, onClose, onOpen, enableRTL, debugLog } = props
 
   return (
     <PopoverRoot
       show={show}
       onClose={onClose}
       onOpen={onOpen}
+      enableRTL={enableRTL}
       debugLog={debugLog}
     >
       {children}

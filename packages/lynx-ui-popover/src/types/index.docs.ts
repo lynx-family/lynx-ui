@@ -452,6 +452,18 @@ export interface PopoverPositionerProps extends ComponentBasicProps {
  */
 export interface PopoverRootProps extends ComponentBasicProps {
   /**
+   * Enable RTL positioning. CSS controls the content direction.
+   * For top and bottom placements, `start` aligns
+   * the right edges, `end` aligns the left edges, and positive cross-axis offsets move left.
+   * Left and right placements keep their vertical alignment.
+   * @zh 开启 RTL 定位。内容方向由 CSS 控制。弹层在上方或下方时，`start` 对齐右边缘，`end` 对齐左边缘，正的横向偏移量使弹层向左移动。左右两侧弹层的垂直对齐保持不变。
+   * @defaultValue false
+   * @Android
+   * @iOS
+   * @Harmony
+   */
+  enableRTL?: boolean
+  /**
    * Determines whether the dialog should be shown. Use this property means the Dialog is controlled. Do not use this props with 'defaultShow'.
    * @zh 确定是否应显示对话框。使用此属性意味着对话框是受控的。请勿与 'defaultShow' 属性一起使用。
    * @Android
@@ -523,6 +535,7 @@ export interface PopoverContextType {
   sharedInfo: ElementInfo
   updateRects: Dispatch<UpdateRectsAction>
   forceMount?: boolean
+  enableRTL?: boolean
   show: boolean
   setUncontrolledShow?: (show: SetStateAction<boolean>) => void
   hasAnchor?: boolean
