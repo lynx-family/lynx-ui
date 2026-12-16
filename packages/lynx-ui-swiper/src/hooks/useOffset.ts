@@ -547,10 +547,20 @@ function useOffset(
     }
 
     tapLockTouchEnd(event)
-    easingTo(offset, finalOffset, () => {
+    function finishSwipe() {
       setSwipeEndMT()
       startAutoPlayMT()
-    })
+    }
+
+    // A drag that lands exactly on a new page still needs its final index update.
+    if (
+      lastScrollOffsetRef.current === offsetRef.current
+      && offsetRef.current === finalOffset
+    ) {
+      finishSwipe()
+      return
+    }
+    easingTo(offset, finalOffset, finishSwipe)
   }
 
   function resetOffsetMT(resetOptions: ResetOptions) {

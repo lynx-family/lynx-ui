@@ -139,7 +139,7 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
       itemRef.current.setStyleProperties({
         width: `${propsFromJS.itemWidth}px`,
         height: `${propsFromJS.itemHeight}px`,
-        marginInlineEnd: `${propsFromJS.spaceBetween}px`,
+        'margin-inline-end': `${propsFromJS.spaceBetween}px`,
       })
     }
   }
