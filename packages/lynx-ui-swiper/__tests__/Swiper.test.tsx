@@ -19,13 +19,22 @@ const { lynxTestingEnv } = globalThis as unknown as {
   }
 }
 
-function renderSwiper(spaceBetween = 0, onChange = vi.fn()) {
-  return render(
+function swiperElement({
+  spaceBetween = 0,
+  RTL = false,
+  onChange = vi.fn(),
+}: {
+  spaceBetween?: number
+  RTL?: boolean | 'lynx-rtl'
+  onChange?: (index: number) => void
+}) {
+  return (
     <Swiper
       data={[0, 1, 2]}
       itemWidth={100}
       itemHeight={60}
       containerWidth={100}
+      RTL={RTL}
       experimentalHorizontalSwipeOnly
       modeConfig={{ align: 'start', spaceBetween }}
       onChange={onChange}
@@ -35,31 +44,57 @@ function renderSwiper(spaceBetween = 0, onChange = vi.fn()) {
           <view />
         </SwiperItem>
       )}
-    </Swiper>,
+    </Swiper>
   )
 }
 
-it('applies item spacing with the native logical margin property', async () => {
+it.each(
+  [
+    [true, 'margin-left'],
+    [false, 'margin-right'],
+  ] as const,
+)('writes the native spacing property for RTL=%s', async (RTL, property) => {
   const addStyle = vi.spyOn(
     lynxTestingEnv.mainThread.globalThis,
     '__AddInlineStyle',
   )
   try {
-    renderSwiper(12)
+    render(swiperElement({ RTL, spaceBetween: 12 }))
     await act(() => Promise.resolve())
-    expect(addStyle).toHaveBeenCalledWith(
-      expect.anything(),
-      'margin-inline-end',
-      '12px',
-    )
+    expect(addStyle).toHaveBeenCalledWith(expect.anything(), property, '12px')
   } finally {
     addStyle.mockRestore()
   }
 })
 
+it('keeps spacing on one side when a mounted swiper changes direction', async () => {
+  const { container, rerender } = render(
+    swiperElement({ RTL: true, spaceBetween: 12 }),
+  )
+  const item = container.querySelector<HTMLElement>('.lynx-ui-swiper__item')!
+  await act(() => Promise.resolve())
+  expect(item.style.marginLeft).toBe('12px')
+  expect(item.style.marginInlineEnd).toBe('')
+
+  rerender(swiperElement({ RTL: 'lynx-rtl', spaceBetween: 12 }))
+  await act(() => Promise.resolve())
+  expect(container.querySelector('.lynx-ui-swiper__item')).toBe(item)
+  expect(item.style.marginLeft).toBe('0px')
+  expect(item.style.marginRight).toBe('12px')
+
+  rerender(swiperElement({ RTL: false, spaceBetween: 18 }))
+  await act(() => Promise.resolve())
+  expect(item.style.marginRight).toBe('18px')
+
+  rerender(swiperElement({ RTL: true, spaceBetween: 18 }))
+  await act(() => Promise.resolve())
+  expect(item.style.marginRight).toBe('0px')
+  expect(item.style.marginLeft).toBe('18px')
+})
+
 it('skips animation after a vertical drag but finishes a single-move page change', async () => {
   const onChange = vi.fn()
-  const { container } = renderSwiper(0, onChange)
+  const { container } = render(swiperElement({ onChange }))
   const root = container.querySelector('.lynx-ui-swiper__root')!
   const mainGlobal = lynxTestingEnv.mainThread.globalThis
   const frame = vi.fn<(callback: FrameRequestCallback) => number>(() => 1)

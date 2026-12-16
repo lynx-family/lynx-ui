@@ -89,12 +89,15 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     RTL,
   } = props
 
+  const spacingOnLeft = RTL === true
+  const previousSpacingOnLeft = useMainThreadRef(spacingOnLeft)
+
   const containerStyle = useMemo(() => {
     if (modeConfig.mode === 'normal') {
       let style: CSSProperties = {
         width: `${itemWidth}px`,
         height: `${itemHeight}px`,
-        [RTL === true ? 'marginLeft' : 'marginRight']: `${spaceBetween}px`,
+        [spacingOnLeft ? 'marginLeft' : 'marginRight']: `${spaceBetween}px`,
       }
       if (customAnimationFirstScreen) {
         const customStyle = customAnimationFirstScreen(
@@ -133,13 +136,23 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     itemWidth: number
     itemHeight: SwiperContextProps['itemHeight']
     spaceBetween: number
+    spacingOnLeft: boolean
   }) {
     'main thread'
     if (itemRef.current) {
+      const onLeft = propsFromJS.spacingOnLeft
+      if (previousSpacingOnLeft.current !== onLeft) {
+        itemRef.current.setStyleProperty(
+          onLeft ? 'margin-right' : 'margin-left',
+          '0px',
+        )
+        previousSpacingOnLeft.current = onLeft
+      }
       itemRef.current.setStyleProperties({
         width: `${propsFromJS.itemWidth}px`,
         height: `${propsFromJS.itemHeight}px`,
-        'margin-inline-end': `${propsFromJS.spaceBetween}px`,
+        [onLeft ? 'margin-left' : 'margin-right']:
+          `${propsFromJS.spaceBetween}px`,
       })
     }
   }
@@ -149,8 +162,9 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
       itemWidth,
       itemHeight,
       spaceBetween,
+      spacingOnLeft,
     })
-  }, [itemWidth, itemHeight, spaceBetween])
+  }, [itemWidth, itemHeight, spaceBetween, spacingOnLeft])
 
   return {
     containerStyle,
