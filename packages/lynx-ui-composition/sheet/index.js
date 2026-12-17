@@ -11,7 +11,7 @@ import {
   styled,
   view,
 } from '../shared/elements.js'
-import { motion, spring } from '../shared/motion.js'
+import { afterPaint, motion, spring } from '../shared/motion.js'
 import { clamp, pan } from '../shared/pan.js'
 
 export function createSheet(parent, options) {
@@ -36,8 +36,12 @@ export function createSheet(parent, options) {
   const panel = attributes(view('', surface), { flatten: false })
   let origin = 0
   let dragging = false
+  let cancelEntry
+  let setBackdropOpacity
   const slide = motion([1], ([offset]) => paint(offset))
   function paint(offset) {
+    // Both layers follow the same progress on entry, exit and drag.
+    setBackdropOpacity?.(clamp(1 - offset, 0, 1))
     const point = snapPoints[index]
     const size =
       screenHeight && typeof point === 'string' && point.endsWith('%')
@@ -60,7 +64,20 @@ export function createSheet(parent, options) {
     ...options,
     duration,
     content: panel,
-    render(phase, open) {
+    // Commit the starting position and transparent backdrop together before
+    // starting the spring. A quick dismissal cancels the pending frame.
+    prepare: options.prepare ?? (duration > 0
+      ? transition => {
+        cancelEntry = afterPaint(() => {
+          cancelEntry = undefined
+          transition()
+        })
+      }
+      : undefined),
+    render(phase, open, setOpacity) {
+      cancelEntry?.()
+      cancelEntry = undefined
+      setBackdropOpacity = setOpacity
       if (phase === 'entered' && dragging) return
       if (phase === 'entering' || phase === 'leaving') settle(open ? 0 : 1)
       else if (phase !== 'measuring' || slide.read()[0] === 1) {
@@ -109,6 +126,7 @@ export function createSheet(parent, options) {
     open: sheet.show,
     close: sheet.hide,
     destroy() {
+      cancelEntry?.()
       slide.stop()
       off()
       stop()

@@ -42,3 +42,12 @@ export function motion(initial, paint) {
   }
   return { set, stop, read: () => current }
 }
+
+// The first callback can run in the layout commit that requested it. Waiting
+// for the next one gives the native layer a paint at its starting position.
+export function afterPaint(commit) {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(commit)
+  })
+  return () => cancelAnimationFrame(frame)
+}
