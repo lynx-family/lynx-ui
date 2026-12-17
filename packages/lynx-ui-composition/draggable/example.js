@@ -3,7 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../apps/examples/Draggable/Basic/index.css'
-import { append } from '../shared/elements.js'
+import { append, attributes, view } from '../shared/elements.js'
 import { example } from '../shared/example.js'
 
 import { createDraggable } from './index.js'
@@ -11,6 +11,9 @@ import { createDraggable } from './index.js'
 example(root => {
   append(
     root,
-    createDraggable({ className: 'draggable', resetOnEnd: true }).element,
+    createDraggable({
+      content: attributes(view('draggable'), { flatten: false }),
+      resetOnEnd: true,
+    }).element,
   )
 })

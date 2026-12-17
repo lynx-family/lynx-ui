@@ -2,7 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { attributes, flush, styled, view } from '../shared/elements.js'
+import { attributes, styled, view } from '../shared/elements.js'
 import { clamp, pan } from '../shared/pan.js'
 
 export function createDraggable(
@@ -21,14 +21,10 @@ export function createDraggable(
   const element = attributes(view(className, content), { flatten: false })
   let origin = { x: 0, y: 0 }
   let current = origin
-  function paint(point, animate) {
+  function paint(point) {
     current = point
-    styled(
-      element,
-      'transform:translate(' + point.x + 'px,' + point.y
-        + 'px);transition:transform ' + (animate ? 180 : 0) + 'ms ease-out',
-    )
-    flush()
+    styled(element, 'transform:translate(' + point.x + 'px,' + point.y + 'px)')
+    __FlushElementTree(element)
   }
   const destroy = disabled ? () => {} : pan(handle ?? element, {
     start() {
@@ -46,15 +42,15 @@ export function createDraggable(
         bounds.top ?? -Infinity,
         bounds.bottom ?? Infinity,
       )
-      paint({ x, y }, false)
+      paint({ x, y })
       onDrag?.(current)
     },
     cancel() {
-      paint(origin, true)
+      paint(origin)
     },
     end() {
       const result = current
-      if (resetOnEnd) paint({ x: 0, y: 0 }, true)
+      if (resetOnEnd) paint({ x: 0, y: 0 })
       onDragEnd?.(result)
     },
   })
@@ -62,6 +58,6 @@ export function createDraggable(
     element,
     destroy,
     getPosition: () => ({ ...current }),
-    reset: () => paint({ x: 0, y: 0 }, true),
+    reset: () => paint({ x: 0, y: 0 }),
   }
 }

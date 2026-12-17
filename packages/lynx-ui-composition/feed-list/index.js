@@ -24,7 +24,7 @@ export function createFeedList(options) {
   })
   const header = styled(
     __CreateElement('x-refresh-header', pageId()),
-    'position:absolute;width:100%;overflow:visible',
+    'position:absolute;width:100%;height:max-content;overflow:visible',
   )
   append(element, append(header, refreshHeader))
   let items = options.data
@@ -58,6 +58,8 @@ export function createFeedList(options) {
   }
   const list = createList({
     ...options,
+    // On iOS the native refresh header is driven by the list's top overscroll.
+    bounces: options.bounces ?? !!onRefresh,
     data: rows(),
     onScrollToLower: () => load(false),
     getKey: (item, i) =>

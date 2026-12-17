@@ -32,4 +32,6 @@ The build bundles each page into a single inline `<script thread="main">` so it 
 
 Call the factories inside `renderPage`. For example, the [Tooltip page](tooltip/example.js) passes the node returned by [createButton](button/index.js) as its trigger. The page supplies the content, styles and callbacks. The tooltip mounts itself on its parent and returns controls such as `show()`, `hide()` and `toggle()`. Call `destroy()` when removing an instance that owns timers or page listeners.
 
-The tests execute the generated pages against a simulated main-thread API. Check native rendering and gestures on a device as well.
+LazyComponent and DeferredComponent also include an inline `<script thread="background">`. When assembling a page manually, include `dist/mount.background.js` once in the background script. LazyComponent sends measured rectangles to the background runtime for visibility checks. DeferredComponent waits for layout, then requests additional frame boundaries through the background runtime. A zero-frame delay mounts immediately. Node creation, input and painting stay on the main thread. These two pages require the host's `getJSContext` and `getCoreContext` event bridge.
+
+The tests execute the generated pages in separate simulated main and background contexts. Check native rendering and gestures on a device as well.

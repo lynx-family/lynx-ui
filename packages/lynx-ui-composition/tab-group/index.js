@@ -6,12 +6,14 @@ import { createScrollView } from '../scroll-view/index.js'
 import {
   append,
   attributes,
+  detail,
   flush,
   listen,
   styled,
   variants,
   view,
 } from '../shared/elements.js'
+import { motion, spring } from '../shared/motion.js'
 
 export function createTabGroup(
   {
@@ -36,6 +38,28 @@ export function createTabGroup(
     content: bar,
   })
   const off = []
+  const widths = []
+  let slide
+  function position(animate) {
+    if (!indicator) return
+    let x = 0
+    for (let i = 0; i <= selected; i++) {
+      if (!widths[i]) return
+      if (i < selected) x += widths[i]
+    }
+    const target = [x, widths[selected]]
+    if (!slide) {
+      slide = motion(target, ([left, width]) => {
+        styled(
+          indicator,
+          'position:absolute;bottom:0;left:0;width:' + width
+            + 'px;transform:translateX(' + left + 'px)',
+        )
+      })
+      animate = false
+    }
+    slide.set(target, animate ? 420 : 0, t => spring(t * 0.42))
+  }
   const items = data.map((value, i) => {
     const item = attributes(view(itemClass, renderItem(value, i)), {
       flatten: false,
@@ -47,17 +71,27 @@ export function createTabGroup(
         select(i)
       }),
     )
-    styled(item, 'position:relative')
+    if (indicator) {
+      off.push(listen(item, 'layoutchange', event => {
+        const width = detail(event).width
+        if (widths[i] === width) return
+        widths[i] = width
+        if (i <= selected) {
+          position(false)
+          flush()
+        }
+      }))
+    }
     variants(item, itemClass, { selected: i === selected })
     append(bar, item)
     return item
   })
-  // Keep the indicator in the selected tab's coordinate space while the bar scrolls.
+  // One indicator in content coordinates moves with the scrolling strip.
   if (indicator && items[selected]) {
     attributes(indicator, { flatten: false, 'user-interaction-enabled': false })
     append(
-      items[selected],
-      styled(indicator, 'position:absolute;bottom:0;left:0;width:100%'),
+      bar,
+      styled(indicator, 'position:absolute;bottom:0;left:0;width:0px'),
     )
   }
   function select(i) {
@@ -71,11 +105,8 @@ export function createTabGroup(
     }, () => {})
     if (selected === i) return
     variants(items[selected], itemClass, { selected: false })
-    if (indicator) {
-      __RemoveElement(items[selected], indicator)
-      append(items[i], indicator)
-    }
     selected = i
+    position(true)
     variants(items[i], itemClass, { selected: true })
     onTabChanged?.(i)
     flush()
@@ -85,6 +116,7 @@ export function createTabGroup(
     select,
     getIndex: () => selected,
     destroy() {
+      slide?.stop()
       scroll.destroy()
       off.forEach(stop => stop())
     },

@@ -11,6 +11,11 @@ import {
   styled,
   view,
 } from '../shared/elements.js'
+import { mountClient } from '../shared/mount.js'
+
+function rect({ left, top, width, height }) {
+  return { left, top, width, height }
+}
 
 // Recheck on scroll as well as layout: the viewport can move without resizing the placeholder.
 export function createLazyComponent(
@@ -29,6 +34,17 @@ export function createLazyComponent(
   let revision = 0
   let frame
   let destroyed = false
+  const client = mountClient('lazy', visible => {
+    if (visible && !content) {
+      content = render()
+      append(element, content)
+      flush()
+    } else if (!visible && content && unmountOnExit) {
+      __RemoveElement(element, content)
+      content = null
+      flush()
+    }
+  })
   function check() {
     if (destroyed || frame !== undefined || (content && !unmountOnExit)) return
     frame = requestAnimationFrame(() => {
@@ -37,20 +53,12 @@ export function createLazyComponent(
       measure(viewport, outer =>
         measure(element, inner => {
           if (token !== revision || destroyed) return
-          const visible = inner.width > 0 && inner.height > 0
-            && inner.top < outer.top + outer.height + margin
-            && inner.top + inner.height > outer.top - margin
-            && inner.left < outer.left + outer.width + margin
-            && inner.left + inner.width > outer.left - margin
-          if (visible && !content) {
-            content = render()
-            append(element, content)
-            flush()
-          } else if (!visible && content && unmountOnExit) {
-            __RemoveElement(element, content)
-            content = null
-            flush()
-          }
+          client.request({
+            kind: 'visibility',
+            inner: rect(inner),
+            outer: rect(outer),
+            margin,
+          })
         }))
     })
   }
@@ -65,6 +73,7 @@ export function createLazyComponent(
     isMounted: () => !!content,
     destroy() {
       destroyed = true
+      client.destroy()
       revision++
       if (frame !== undefined) cancelAnimationFrame(frame)
       off.forEach(stop => stop())

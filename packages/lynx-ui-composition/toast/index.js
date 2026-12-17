@@ -3,7 +3,8 @@
 // LICENSE file in the root directory of this source tree.
 
 import { createPresence } from '../presence/index.js'
-import { flush, styled, view } from '../shared/elements.js'
+import { attributes, flush, listen, styled, view } from '../shared/elements.js'
+import { motion } from '../shared/motion.js'
 import { pan } from '../shared/pan.js'
 
 export function createToast(parent, options) {
@@ -15,42 +16,78 @@ export function createToast(parent, options) {
     draggable = false,
     swipeDirection = 'top',
   } = options
+  // Transform the wrapper so the card's background and text move together.
+  const layer = attributes(view('', content), { flatten: false })
   const element = styled(
-    view(className, content),
+    view(className, layer),
     'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none',
   )
   let inset = 0
   const sign = swipeDirection === 'top' ? -1 : 1
   let timer
   let destroyed = false
-  function paint(offset, animate = true) {
+  attributes(content, { flatten: false })
+  let distance = 0
+  let contentTop
+  let elementHeight = 0
+  let generation = 0
+  let ready
+  const slide = motion([0], ([offset]) => {
     styled(
-      content,
-      'pointer-events:auto;transition:transform ' + (animate ? duration : 0)
-        + 'ms ease-out;transform:translateY(' + (offset - inset) + 'px)',
+      layer,
+      'width:100%;pointer-events:auto;transform:translateY('
+        + (offset - Math.min(inset, contentTop ?? inset)) + 'px)',
     )
+  })
+  function start() {
+    if (!ready || !distance || contentTop === undefined) return
+    const done = ready
+    ready = undefined
+    slide.set([distance * sign])
+    flush()
+    done()
   }
+  const off = listen(layer, 'layoutchange', event => {
+    const { height, top = 0 } = event.detail ?? event.params
+    contentTop = top
+    distance = sign < 0 ? top + height : elementHeight - top
+    start()
+  })
   const presence = createPresence(parent, {
     ...options,
     element,
     duration,
-    prepare(ready) {
+    prepare(transition) {
+      const token = ++generation
       // Screen-relative overlays include the part of the screen above the host.
       __InvokeUIMethod(__GetPageElement(), 'boundingClientRect', {
         relativeTo: 'screen',
         androidEnableTransformProps: true,
       }, result => {
-        if (destroyed) return
+        if (destroyed || generation !== token) return
         inset = result.data?.top ?? 0
-        ready()
+        elementHeight = result.data?.height ?? 0
+        if (sign > 0 && contentTop !== undefined) {
+          distance = elementHeight - contentTop
+        }
+        ready = transition
+        start()
       })
     },
     render(phase) {
-      paint(phase === 'entering' || phase === 'entered' ? 0 : sign * 240)
+      if (phase === 'measuring') {
+        styled(layer, 'width:100%;pointer-events:auto;opacity:0')
+      } else {
+        const open = phase === 'entering' || phase === 'entered'
+        const animate = phase === 'entering' || phase === 'leaving'
+        slide.set([open ? 0 : distance * sign], animate ? duration : 0)
+      }
     },
   })
   function hide() {
     if (timer !== undefined) clearTimeout(timer)
+    generation++
+    ready = undefined
     presence.hide()
   }
   function show() {
@@ -62,18 +99,18 @@ export function createToast(parent, options) {
   const stop = draggable
     ? pan(content, {
       move({ dy }) {
-        paint(sign * Math.max(0, dy * sign), false)
+        slide.set([sign * Math.max(0, dy * sign)])
         flush()
       },
       end({ dy }) {
         if (dy * sign > 28) hide()
         else {
-          paint(0)
+          slide.set([0], duration)
           flush()
         }
       },
       cancel() {
-        paint(0)
+        slide.set([0], duration)
         flush()
       },
     })
@@ -87,6 +124,8 @@ export function createToast(parent, options) {
     destroy() {
       destroyed = true
       if (timer !== undefined) clearTimeout(timer)
+      slide.stop()
+      off()
       stop()
       presence.destroy()
     },

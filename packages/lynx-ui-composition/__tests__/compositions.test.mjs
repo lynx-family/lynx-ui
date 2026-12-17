@@ -213,16 +213,17 @@ test('external tooltip anchors remain owned by the page', () => {
 })
 
 test('destroying a toast clears both presence and auto-close timers', () => {
-  const { api, node, jobs, calls } = runtime('toast')
+  const { api, node, jobs, calls, fire } = runtime('toast')
   const page = api.__CreatePage()
   const toast = api.createToast(page, {
     content: node('message'),
     autoCloseDelay: 2000,
   })
   toast.show()
+  fire(toast.element.children[0], 'layoutchange', { top: 96, height: 64 })
   calls[0].reply({ code: 0, data: { top: 64 } })
   toast.show()
-  assert.equal(jobs.size, 2)
+  assert.equal(jobs.size, 3)
   toast.destroy()
   toast.show()
   assert.equal(jobs.size, 0)
@@ -380,13 +381,14 @@ test('the basic popover stays open on outside taps unless a handler closes it', 
 })
 
 test('toast duration ends the slide without dismissing a controlled toast', () => {
-  const { api, node, tick, jobs, calls } = runtime('toast')
+  const { api, node, tick, jobs, calls, fire } = runtime('toast')
   const page = api.__CreatePage()
   const toast = api.createToast(page, {
     content: node('message'),
     duration: 200,
   })
   toast.show()
+  fire(toast.element.children[0], 'layoutchange', { top: 96, height: 64 })
   calls[0].reply({ code: 0, data: { top: 64 } })
   tick()
   assert.equal(toast.isOpen(), true)
@@ -394,4 +396,163 @@ test('toast duration ends the slide without dismissing a controlled toast', () =
   toast.hide()
   tick()
   assert.equal(page.children.length, 0)
+})
+
+test('lazy visibility decisions cross threads and a late response cannot remount a destroyed view', () => {
+  const { api, calls, messages, tick, node, fire } = runtime('lazy-component')
+  const page = api.__CreatePage()
+  const lazy = api.createLazyComponent({
+    render: () => node('cells'),
+    unmountOnExit: true,
+  })
+  function measure(top) {
+    tick()
+    const box = { top: 0, left: 0, width: 120, height: 80 }
+    calls.shift().reply({ code: 0, data: box })
+    calls.shift().reply({ code: 0, data: { ...box, top } })
+    tick()
+  }
+  measure(10)
+  assert.deepEqual(messages.map(x => x.type), [
+    'lynx-ui.mount',
+    'lynx-ui.commit',
+  ])
+  assert.equal(lazy.isMounted(), false)
+  tick()
+  assert.equal(lazy.isMounted(), true)
+  fire(page, 'scroll')
+  measure(120)
+  tick()
+  assert.equal(lazy.isMounted(), false)
+  fire(page, 'scroll')
+  measure(0)
+  lazy.destroy()
+  tick()
+  assert.equal(lazy.isMounted(), false)
+})
+
+test('deferred mounts wait for layout and a background response, immediate content skips both', () => {
+  const { api, tick, node, calls, messages } = runtime('deferred-component')
+  const page = api.__CreatePage()
+  const show = delayFrames =>
+    api.createDeferredComponent(page, {
+      delayFrames,
+      render: () => node('content'),
+    })
+  const now = show(0)
+  assert.equal(now.isPending(), false)
+  assert.equal(messages.length, 0)
+  now.destroy()
+  const later = show(2)
+  tick()
+  calls[0].reply({ code: 0, data: { width: 240, height: 100 } })
+  tick()
+  tick()
+  assert.equal(later.isPending(), true)
+  assert.equal(messages[1].data.nextFrame, true)
+  tick()
+  tick()
+  tick()
+  assert.equal(page.children.length, 1)
+  assert.equal(later.isPending(), false)
+  later.destroy()
+  assert.equal(page.children.length, 0)
+})
+
+test('a drag follows page coordinates independently of its moving local origin', () => {
+  const { api, fire } = runtime('draggable')
+  api.__CreatePage()
+  const drag = api.createDraggable({ resetOnEnd: true })
+  const move = (type, x, y) =>
+    fire(drag.element, type, { x: 12, y: 26, pageX: x, pageY: y })
+  move('touchstart', 41, 66)
+  move('touchmove', 101, 27)
+  assert.equal(drag.element.style, 'transform:translate(60px,-39px)')
+  move('touchmove', 33, 90)
+  assert.equal(drag.element.style, 'transform:translate(-8px,24px)')
+  move('touchend', 33, 90)
+  assert.equal(drag.element.style, 'transform:translate(0px,0px)')
+})
+
+test('native list bounces allow pull to refresh and the header always finishes', () => {
+  const { api, fire, node, calls } = runtime('feed-list')
+  api.__CreatePage()
+  const feed = api.createFeedList({
+    data: ['a'],
+    renderItem: node,
+    refreshHeader: node('spinner'),
+    onRefresh: done => done(['b']),
+  })
+  assert.equal(feed.element.children[1].attrs.bounces, true)
+  fire(feed.element, 'startrefresh')
+  assert.equal(calls.at(-1).name, 'finishRefresh')
+})
+
+test('swiper passes the native flag through but ignores a vertical drag', () => {
+  const { api, node, fire } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: [1, 2],
+    itemWidth: 100,
+    renderItem: node,
+    blockNativeEvent: true,
+  })
+  assert.equal(swiper.element.attrs['block-native-event'], true)
+  fire(swiper.element, 'touchstart', { x: 200, y: 0 })
+  fire(swiper.element, 'touchmove', { x: 180, y: 200 })
+  fire(swiper.element, 'touchend', { x: 100, y: 240 })
+  assert.equal(swiper.getIndex(), 0)
+})
+
+test('tab indicator stays in its container while sliding between unequal items', () => {
+  const { api, node, fire, tick, jobs } = runtime('tab-group')
+  let time = 0
+  api.Date = { now: () => time }
+  api.__CreatePage()
+  const indicator = node('indicator')
+  const tabs = api.createTabGroup({
+    data: ['a', 'b'],
+    renderItem: node,
+    indicator,
+  })
+  const bar = indicator.parent
+  fire(bar.children[0], 'layoutchange', { width: 100 })
+  fire(bar.children[1], 'layoutchange', { width: 140 })
+  tabs.select(1)
+  time = 80
+  tick()
+  assert.equal(indicator.parent, bar)
+  const x = Number(/translateX\(([\d.]+)/.exec(indicator.style)[1])
+  assert.ok(x > 0 && x < 100)
+  time = 440
+  tick()
+  assert.match(indicator.style, /width:140px;transform:translateX\(100px\)/)
+  tabs.select(0)
+  tabs.destroy()
+  assert.equal(jobs.size, 0)
+})
+
+test('switch stretch keeps the checked edge pinned and animates back after release', () => {
+  const { api, fire, tick } = runtime('switch')
+  let time = 0
+  api.Date = { now: () => time }
+  api.__CreatePage()
+  const control = api.createSwitch({
+    defaultChecked: true,
+    thumbMotion: { inset: 3, width: 22, pressedWidth: 33, travel: 20 },
+  })
+  const thumb = control.element.children[1]
+  fire(control.element, 'touchstart')
+  time = 150
+  tick()
+  assert.match(thumb.style, /width:33px;transform:translateX\(12px\)/)
+  fire(control.element, 'touchend')
+  fire(control.element, 'tap')
+  time = 210
+  tick()
+  const x = Number(/translateX\(([\d.]+)/.exec(thumb.style)[1])
+  assert.ok(x > 3 && x < 12)
+  time = 300
+  tick()
+  assert.match(thumb.style, /width:22px;transform:translateX\(3px\)/)
 })

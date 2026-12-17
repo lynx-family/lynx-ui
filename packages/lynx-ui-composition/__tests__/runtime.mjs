@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createContext, runInContext } from 'node:vm'
 
-// The VM has no React, browser globals, worker context, or implicit timer loop.
+// MTS and BTS run in separate VMs with queued messages and no shared globals.
 // Tests control the order of native replies, animation frames and timeouts.
 export function runtime(...names) {
   const nodes = []
@@ -96,6 +96,41 @@ export function runtime(...names) {
       calls.push({ el, name, params, reply })
     },
   })
+  const messages = []
+  function installWorker(source) {
+    function target() {
+      const events = new Map()
+      return {
+        addEventListener(type, callback) {
+          if (!events.has(type)) events.set(type, new Set())
+          events.get(type).add(callback)
+        },
+        removeEventListener(type, callback) {
+          events.get(type)?.delete(callback)
+        },
+        emit(event) {
+          for (const fn of events.get(event.type) ?? []) fn(event)
+        },
+      }
+    }
+    const main = target()
+    const back = target()
+    const native = target()
+    function post(receiver, event) {
+      const copy = structuredClone(event)
+      messages.push(copy)
+      later(() => receiver.emit(copy))
+    }
+    main.dispatchEvent = event => post(back, event)
+    back.dispatchEvent = event => post(main, event)
+    api.lynx = { getJSContext: () => main }
+    runInContext(
+      source,
+      createContext({
+        lynx: { getCoreContext: () => back, getNative: () => native },
+      }),
+    )
+  }
   function run(file, example = false) {
     const source = readFileSync(
       new URL('../dist/' + file, import.meta.url),
@@ -103,7 +138,15 @@ export function runtime(...names) {
     )
     if (!example) return runInContext(source, api)
     assert.match(source, /^<!doctype lynx>\s*<lynx engine-version="4.2">/)
-    assert.doesNotMatch(source, /@import|thread="background"|getJSContext/)
+    assert.doesNotMatch(source, /@import/)
+    const background = [
+      ...source.matchAll(/<script thread="background">([\s\S]*?)<\/script>/g),
+    ]
+    const usesWorker = ['lazy-component.lynxml', 'deferred-component.lynxml']
+      .includes(file)
+    assert.equal(background.length, usesWorker ? 1 : 0)
+    if (usesWorker) installWorker(background[0][1])
+    else assert.doesNotMatch(source, /getJSContext/)
     const scripts = [
       ...source.matchAll(/<script thread="main">([\s\S]*?)<\/script>/g),
     ]
@@ -112,9 +155,20 @@ export function runtime(...names) {
     api.renderPage()
     assert.ok(page.children[0].children.length > 0)
   }
+  if (
+    names.some(name => ['lazy-component', 'deferred-component'].includes(name))
+  ) {
+    installWorker(
+      readFileSync(
+        new URL('../dist/mount.background.js', import.meta.url),
+        'utf8',
+      ),
+    )
+  }
   for (const name of names) run(name + '.js')
   return {
     api,
+    messages,
     fire,
     node,
     jobs,
