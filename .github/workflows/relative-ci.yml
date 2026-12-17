@@ -15,7 +15,7 @@ jobs:
   upload:
     name: Upload example bundles
     if: github.event.workflow_run.conclusion == 'success'
-    runs-on: lynx-ubuntu-24.04-medium
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       RELATIVE_CI_PROJECT_EXAMPLES_KEY: ${{ secrets.RELATIVE_CI_PROJECT_EXAMPLES_KEY }}
