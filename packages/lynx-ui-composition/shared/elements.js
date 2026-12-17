@@ -48,7 +48,7 @@ export function variants(element, base, states) {
 }
 
 export function flush() {
-  __FlushElementTree(__GetPageElement())
+  if (!LynxRuntime.isDestroyed()) LynxRuntime.flushElementTree()
 }
 
 export function listen(node, type, handler, options = {}) {

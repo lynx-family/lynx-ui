@@ -1717,6 +1717,9 @@ importers:
       '@lynx-js/luna-styles':
         specifier: workspace:*
         version: link:../../luna/packages/luna-styles
+      '@lynx-js/lynx-runtime':
+        specifier: 0.0.3
+        version: 0.0.3
       esbuild:
         specifier: 0.28.0
         version: 0.28.0
@@ -3513,6 +3516,10 @@ packages:
 
   '@lynx-js/lynx-core@0.1.4':
     resolution: {integrity: sha512-JxpAoDhpR8dJ6PFR2KOsFQyWt6SKiU+Bp701/miy5exqZHd+SlCd3UCfMtJy3nRlz3gy1O1xsObK7+x+jArdAQ==}
+
+  '@lynx-js/lynx-runtime@0.0.3':
+    resolution: {integrity: sha512-dtEconaUs8jjUuxl6aepscsi0FSP/J1ahHZuJZ2WhqgRcnI2DgLA/Kjy+1cXRrPrZyV69Yj1jb4PYN9ANfVPXQ==}
+    engines: {node: '>=18'}
 
   '@lynx-js/motion@0.0.10':
     resolution: {integrity: sha512-8JO3koIbvGugdx4R9sSLXNjKz7VT+0yiQSjTxcCZkzCf7CIO8IEkOuh0uGNHK59dHyMLWFTn+sCWzno/jPGcfA==}
@@ -8915,6 +8922,8 @@ snapshots:
   '@lynx-js/internal-preact@10.29.1-20260519060144-e6da44c': {}
 
   '@lynx-js/lynx-core@0.1.4': {}
+
+  '@lynx-js/lynx-runtime@0.0.3': {}
 
   '@lynx-js/motion@0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)':
     dependencies:

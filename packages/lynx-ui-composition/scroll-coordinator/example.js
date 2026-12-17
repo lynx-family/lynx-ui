@@ -30,6 +30,8 @@ example(root => {
   )
   const list = createList({
     className: 'sc-list',
+    // Match .sc-story's minimum height so native can request the first viewport together.
+    estimatedItemSize: 80,
     data: Array.from({ length: 16 }, (_, i) => i),
     bounces: true,
     renderItem: i =>

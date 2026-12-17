@@ -12,6 +12,7 @@ export function runtime(...names) {
   const nodes = []
   const jobs = new Map()
   const calls = []
+  const flushes = []
   let next = 0
   let page
   function node(tag) {
@@ -51,7 +52,11 @@ export function runtime(...names) {
     __CreateScrollView: () => node('scroll-view'),
     __CreateText: () => node('text'),
     __CreateRawText: text => ({ ...node('raw'), text }),
-    __CreateList: (_, render) => ({ ...node('list'), render }),
+    __CreateList: (_, render, dispose, options, batch) => ({
+      ...node('list'),
+      render,
+      batch,
+    }),
     __UpdateListCallbacks: (list, render) => {
       list.render = render
     },
@@ -91,31 +96,37 @@ export function runtime(...names) {
     __RemoveEventListener(el, name, fn) {
       el.events.get(name)?.delete(fn)
     },
-    __FlushElementTree() {},
+    __FlushElementTree(...args) {
+      flushes.push(args)
+    },
     __InvokeUIMethod(el, name, params, reply) {
       calls.push({ el, name, params, reply })
     },
   })
   const messages = []
-  function installWorker(source) {
-    function target() {
-      const events = new Map()
-      return {
-        addEventListener(type, callback) {
-          if (!events.has(type)) events.set(type, new Set())
-          events.get(type).add(callback)
-        },
-        removeEventListener(type, callback) {
-          events.get(type)?.delete(callback)
-        },
-        emit(event) {
-          for (const fn of events.get(event.type) ?? []) fn(event)
-        },
-      }
+
+  function target() {
+    const events = new Map()
+    return {
+      addEventListener(type, callback) {
+        if (!events.has(type)) events.set(type, new Set())
+        events.get(type).add(callback)
+      },
+      removeEventListener(type, callback) {
+        events.get(type)?.delete(callback)
+      },
+      emit(event) {
+        for (const fn of events.get(event.type) ?? []) fn(event)
+      },
     }
+  }
+  const native = target()
+  const engine = target()
+  const app = { callDestroyLifetimeFun() {} }
+  api.lynx = { getEngine: () => engine, getNative: () => native }
+  function installWorker(source) {
     const main = target()
     const back = target()
-    const native = target()
     function post(receiver, event) {
       const copy = structuredClone(event)
       messages.push(copy)
@@ -123,11 +134,15 @@ export function runtime(...names) {
     }
     main.dispatchEvent = event => post(back, event)
     back.dispatchEvent = event => post(main, event)
-    api.lynx = { getJSContext: () => main }
+    api.lynx.getJSContext = () => main
     runInContext(
       source,
       createContext({
-        lynx: { getCoreContext: () => back, getNative: () => native },
+        lynx: {
+          getApp: () => app,
+          getCoreContext: () => back,
+          getNative: () => native,
+        },
       }),
     )
   }
@@ -146,7 +161,7 @@ export function runtime(...names) {
       .includes(file)
     assert.equal(background.length, usesWorker ? 1 : 0)
     if (usesWorker) installWorker(background[0][1])
-    else assert.doesNotMatch(source, /getJSContext/)
+    else assert.doesNotMatch(source, /lynx-ui\.mount/)
     const scripts = [
       ...source.matchAll(/<script thread="main">([\s\S]*?)<\/script>/g),
     ]
@@ -169,10 +184,16 @@ export function runtime(...names) {
   return {
     api,
     messages,
+    engine,
+    destroy() {
+      native.emit({ type: '__DestroyLifetime' })
+      app.callDestroyLifetimeFun()
+    },
     fire,
     node,
     jobs,
     calls,
+    flushes,
     example: name => run(name + '.lynxml', true),
     tick() {
       const snapshot = [...jobs]

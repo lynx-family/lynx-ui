@@ -23,7 +23,7 @@ export function createSheet(parent, options) {
     duration = 420,
   } = options
   // Percentage snap points use the screen height, including the host insets.
-  const info = globalThis.lynx?.SystemInfo
+  const info = LynxRuntime.getSystemInfo()
   const screenHeight = info?.pixelRatio > 0
     ? info.pixelHeight / info.pixelRatio
     : undefined

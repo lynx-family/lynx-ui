@@ -4,9 +4,8 @@
 
 // BTS entry shared by lazy and deferred mounts. The main context supplies
 // layout measurements and real frame boundaries, never DOM references.
-const main = lynx.getCoreContext()
-const native = lynx.getNative()
-function decide({ data }) {
+const page = LynxRuntime.bindPage()
+page.onMessage('lynx-ui.mount', data => {
   const { id, revision, kind } = data
   const result = { id, revision }
   if (kind === 'visibility') {
@@ -22,11 +21,5 @@ function decide({ data }) {
       result.remaining = data.remaining - 1
     } else result.visible = true
   } else return
-  main.dispatchEvent({ type: 'lynx-ui.commit', data: result })
-}
-function dispose() {
-  main.removeEventListener('lynx-ui.mount', decide)
-  native.removeEventListener('__DestroyLifetime', dispose)
-}
-main.addEventListener('lynx-ui.mount', decide)
-native.addEventListener('__DestroyLifetime', dispose)
+  page.sendMessage('lynx-ui.commit', result)
+})
