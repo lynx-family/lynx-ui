@@ -1,0 +1,21 @@
+{
+  "name": "@lynx-js/lynx-ui-composition",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Main-thread LynXML compositions and standalone lynx-ui examples",
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@lynx-js/luna-styles": "workspace:*",
+    "esbuild": "0.28.0",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

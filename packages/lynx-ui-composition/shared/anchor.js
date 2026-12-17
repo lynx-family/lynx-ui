@@ -1,0 +1,248 @@
+// Copyright 2026 The Lynx Authors. All rights reserved.
+// Licensed under the Apache License Version 2.0 that can be found in the
+// LICENSE file in the root directory of this source tree.
+
+import {
+  append,
+  attributes,
+  detail,
+  flush,
+  listen,
+  measure,
+  styled,
+  view,
+} from './elements.js'
+
+function position(anchor, size, side, gap) {
+  const { left, top, width, height } = anchor
+  const centerX = left + (width - size.width) / 2
+  const centerY = top + (height - size.height) / 2
+  switch (side) {
+    case 'top':
+      return [centerX, top - size.height - gap]
+    case 'left':
+      return [left - size.width - gap, centerY]
+    case 'right':
+      return [left + width + gap, centerY]
+    default:
+      return [centerX, top + height + gap]
+  }
+}
+
+function paintArrow(arrow, side, size, color) {
+  const edges = {
+    top: 'left:50%;top:100%',
+    right: 'top:50%;right:100%',
+    bottom: 'left:50%;bottom:100%',
+    left: 'top:50%;left:100%',
+  }
+  const colors = Object.keys(edges).map(edge =>
+    edge === side ? color : 'transparent'
+  )
+  const margin = side === 'top' || side === 'bottom' ? 'left' : 'top'
+  styled(
+    arrow,
+    'position:absolute;width:0;height:0;' + edges[side] + ';margin-' + margin
+      + ':-' + size + 'px;border-style:solid;border-width:' + size
+      + 'px;border-color:' + colors.join(' '),
+  )
+}
+
+export function anchor(parent, options) {
+  const page = __GetPageElement()
+  const root = attributes(view(''), { flatten: false })
+  // Take the arrow out of flow before the first content measurement.
+  const arrow = styled(view(options.arrowClass), 'position:absolute')
+  const bubble = attributes(view('', arrow), { flatten: false })
+  append(parent, root)
+  let props = { show: false }
+  let bounds, size, timer
+  let revision = 0
+  let destroyed = false
+  let placed = false
+
+  function cancel() {
+    revision++
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+  }
+  function styleArrow() {
+    const { position: side = 'bottom', arrowSize = 0, arrowColor, arrowClass } =
+      props
+    __SetClasses(arrow, arrowClass ?? '')
+    if (props.arrowClass && side === 'bottom') {
+      styled(
+        arrow,
+        'position:absolute;left:50%;bottom:100%;margin-left:-' + arrowSize
+          + 'px;transform:rotate(180deg)',
+      )
+    } else paintArrow(arrow, side, arrowSize, arrowColor ?? 'transparent')
+  }
+  function place() {
+    if (!props.show || !bounds?.width || !size?.width || !size.height) return
+    cancel()
+    const { position: side = 'bottom', gap = 5, arrowSize = 0 } = props
+    const [x, y] = position(bounds, size, side, gap + arrowSize)
+    styled(
+      bubble,
+      'position:absolute;top:0;left:0;width:max-content;overflow:visible;transform:translate('
+        + x + 'px,' + y + 'px)',
+    )
+    placed = true
+    flush()
+  }
+  // A retained node can reopen without another layoutchange. Bound native retries
+  // and reject late callbacks if the trigger changes or the page closes.
+  function readMissing(attempt = 0) {
+    if (destroyed || !props.show || attempt >= 5) return
+    const token = ++revision
+    timer = setTimeout(() => readMissing(attempt + 1), 250)
+    if (!size) {
+      measure(bubble, rect => {
+        if (token !== revision || size || !rect.width || !rect.height) return
+        size = rect
+        place()
+      })
+    }
+    if (bounds) return
+    if (!props.fixToId) {
+      measure(root, rect => {
+        if (token !== revision || bounds || !rect.width) return
+        bounds = { ...rect, left: 0, top: 0 }
+        place()
+      })
+      return
+    }
+    const target = __QuerySelector(
+      page,
+      '#' + props.fixToId.replace(/^#/, ''),
+      {},
+    )
+    if (!target) return
+    measure(root, origin => {
+      if (token !== revision) return
+      measure(target, rect => {
+        if (token !== revision || !rect.width) return
+        bounds = {
+          ...rect,
+          left: rect.left - origin.left,
+          top: rect.top - origin.top,
+        }
+        place()
+      })
+    })
+  }
+  const off = [
+    listen(root, 'layoutchange', event => {
+      if (props.fixToId || !detail(event).width) return
+      bounds = { ...detail(event), top: 0, left: 0 }
+      place()
+    }),
+    listen(bubble, 'layoutchange', event => {
+      if (!props.show) return
+      const next = detail(event)
+      if (!next.width || !next.height) return
+      if (next.width === size?.width && next.height === size?.height) return
+      size = next
+      place()
+    }),
+    listen(page, 'tap', event => {
+      if (!placed) return
+      const uid = event.target?.uid
+      if (!Number.isFinite(uid)) {
+        const { x, y } = detail(event)
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return
+        const token = revision
+        measure(bubble, rect => {
+          if (token !== revision || !placed) return
+          if (
+            x >= rect.left && x <= rect.left + rect.width && y >= rect.top
+            && y <= rect.top + rect.height
+          ) props.onTooltipClicked?.()
+          else props.onOutsideClicked?.()
+        })
+        return
+      }
+      let node = __GetElementByUniqueID(uid)
+      while (node) {
+        const id = __GetElementUniqueID(node)
+        if (id === __GetElementUniqueID(bubble)) {
+          return props.onTooltipClicked?.()
+        }
+        if (
+          id === __GetElementUniqueID(root)
+          || (props.fixToId
+            && __GetID(node) === props.fixToId.replace(/^#/, ''))
+        ) return
+        node = __GetParent(node)
+      }
+      props.onOutsideClicked?.()
+    }, { capture: true }),
+  ]
+  function update(changes, reset = false) {
+    if (destroyed) return
+    const prev = props
+    props = { ...props, ...changes }
+    styleArrow()
+    const changed = prev.trigger !== props.trigger
+      || prev.fixToId !== props.fixToId
+    if (reset) bounds = null
+    if (changed) {
+      if (prev.trigger && !prev.fixToId) __RemoveElement(root, prev.trigger)
+      if (!props.fixToId) append(root, props.trigger)
+      styled(
+        root,
+        props.fixToId
+          ? 'position:fixed;top:0;left:0;width:100%;height:0;overflow:visible'
+          : 'position:relative;width:fit-content;overflow:visible;flex-shrink:0',
+      )
+      bounds = null
+    }
+    if (prev.content !== props.content) {
+      if (prev.content) __RemoveElement(bubble, prev.content)
+      append(bubble, props.content)
+    }
+    if (
+      props.show === prev.show && !reset && !changed
+      && props.content === prev.content
+    ) {
+      place()
+      return
+    }
+    cancel()
+    placed = false
+    size = null
+    if (props.show) {
+      if (props.fixToId) bounds = null
+      styled(
+        bubble,
+        'position:absolute;top:0;left:0;width:max-content;visibility:hidden;overflow:visible',
+      )
+      if (!prev.show) append(root, bubble)
+      timer = setTimeout(readMissing, 32)
+    } else if (prev.show) __RemoveElement(root, bubble)
+    flush()
+    if (props.show !== prev.show) {
+      if (props.show) props.onOpen?.()
+      else props.onClose?.()
+    }
+  }
+  update(options)
+  return {
+    element: root,
+    update,
+    show: () => update({ show: true }),
+    hide: () => update({ show: false }),
+    toggle: () => update({ show: !props.show }),
+    isOpen: () => !destroyed && props.show,
+    remeasure: () => update({}, true),
+    destroy() {
+      if (destroyed) return
+      destroyed = true
+      cancel()
+      off.forEach(stop => stop())
+      __RemoveElement(parent, root)
+      flush()
+    },
+  }
+}
