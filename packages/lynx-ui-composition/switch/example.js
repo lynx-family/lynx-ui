@@ -15,6 +15,7 @@ example(root => {
       className: 'switch',
       trackClass: 'switch-track',
       thumbClass: 'switch-thumb',
+      thumbMotion: { inset: 3, width: 22, pressedWidth: 33, travel: 20 },
       label,
       hitSlop,
       trackStyle: 'border-radius:9999px',

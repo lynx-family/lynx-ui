@@ -26,6 +26,7 @@ example(root => {
   const swiper = createSwiper({
     data,
     initialIndex: 2,
+    blockNativeEvent: true,
     itemWidth: widths[size],
     spaceBetween: 16,
     align: alignments[align],

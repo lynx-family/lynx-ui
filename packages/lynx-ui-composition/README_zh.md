@@ -32,4 +32,6 @@ import { createTooltip } from './index.js'
 
 在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/example.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
 
-自动化测试通过模拟主线程 API 运行构建后的页面。原生渲染与手势交互还需在设备上验证。
+LazyComponent 和 DeferredComponent 的示例还包含一个内联的 `<script thread="background">`。自行组装页面时，在后台脚本中引入一次 `dist/mount.background.js`。LazyComponent 把测量的矩形发给后台线程判断可见性。DeferredComponent 在布局后由后台线程调度剩余等待帧，延迟为零时直接挂载。节点创建、输入响应和绘制留在主线程。这两个页面需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
+
+自动化测试在两个独立的模拟线程上下文中运行构建后的页面。原生渲染与手势交互还需在设备上验证。

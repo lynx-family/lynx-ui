@@ -3,7 +3,15 @@
 // LICENSE file in the root directory of this source tree.
 
 import { createOverlay } from '../overlay/index.js'
-import { detail, flush, listen, styled, view } from '../shared/elements.js'
+import {
+  attributes,
+  detail,
+  flush,
+  listen,
+  styled,
+  view,
+} from '../shared/elements.js'
+import { motion, spring } from '../shared/motion.js'
 import { clamp, pan } from '../shared/pan.js'
 
 export function createSheet(parent, options) {
@@ -12,7 +20,7 @@ export function createSheet(parent, options) {
     contentClass,
     snapPoints = ['50%'],
     initialSnap = 0,
-    duration = 220,
+    duration = 420,
   } = options
   // Percentage snap points use the screen height, including the host insets.
   const info = globalThis.lynx?.SystemInfo
@@ -21,27 +29,43 @@ export function createSheet(parent, options) {
     : undefined
   let index = initialSnap
   let height = 0
-  const panel = view(contentClass, content)
-  function paint(offset, animate = true) {
+  // Move a single native container. On iOS painting the rounded surface
+  // directly on the translating layer can leave it trailing its children.
+  const surface = attributes(view(contentClass, content), { flatten: false })
+  styled(surface, 'width:100%;height:100%')
+  const panel = attributes(view('', surface), { flatten: false })
+  let origin = 0
+  let dragging = false
+  const slide = motion([1], ([offset]) => paint(offset))
+  function paint(offset) {
     const point = snapPoints[index]
     const size =
       screenHeight && typeof point === 'string' && point.endsWith('%')
         ? screenHeight * Number.parseFloat(point) / 100
         : point
+    const translate = typeof size === 'number'
+      ? size * offset + 'px'
+      : offset * 100 + '%'
     styled(
       panel,
       'position:absolute;left:0;bottom:0;width:100%;height:'
         + (typeof size === 'number' ? size + 'px' : size)
-        + ';transition:transform ' + (animate ? duration : 0)
-        + 'ms ease-out;transform:translateY(' + offset + ')',
+        + ';transform:translateY(' + translate + ')',
     )
+  }
+  function settle(offset) {
+    slide.set([offset], duration, t => spring(t * 0.42))
   }
   const sheet = createOverlay(parent, {
     ...options,
     duration,
     content: panel,
     render(phase, open) {
-      paint(open ? '0px' : '100%')
+      if (phase === 'entered' && dragging) return
+      if (phase === 'entering' || phase === 'leaving') settle(open ? 0 : 1)
+      else if (phase !== 'measuring' || slide.read()[0] === 1) {
+        slide.set([open ? 0 : 1])
+      }
     },
   })
   const off = listen(panel, 'layoutchange', event => {
@@ -50,22 +74,32 @@ export function createSheet(parent, options) {
   function snapTo(next) {
     index = clamp(next, 0, snapPoints.length - 1)
     if (sheet.isOpen()) {
-      paint('0px')
+      paint(slide.read()[0])
+      settle(0)
       flush()
     } else sheet.show()
     options.onSnapChange?.(index)
   }
   const stop = pan(panel, {
+    start() {
+      dragging = true
+      slide.stop()
+      origin = slide.read()[0]
+    },
     move({ dy }) {
-      paint(Math.max(0, dy) + 'px', false)
+      if (height <= 0) return
+      slide.set([clamp(origin + dy / height, 0, 1)])
       flush()
     },
     end({ dy }) {
+      dragging = false
       if (dy > Math.max(48, height / 4) && index === 0) sheet.hide()
       else snapTo(index + (Math.abs(dy) > 48 ? -Math.sign(dy) : 0))
     },
     cancel() {
-      paint('0px')
+      dragging = false
+      paint(slide.read()[0])
+      settle(0)
       flush()
     },
   })
@@ -75,6 +109,7 @@ export function createSheet(parent, options) {
     open: sheet.show,
     close: sheet.hide,
     destroy() {
+      slide.stop()
       off()
       stop()
       sheet.destroy()

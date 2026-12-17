@@ -3,7 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { build } from 'esbuild'
@@ -12,7 +12,9 @@ const directories = await readdir('.')
 const names = directories.filter(name => existsSync(resolve(name, 'index.js')))
   .sort()
 
+const background = await readFile('shared/mount.background.js', 'utf8')
 await mkdir('dist', { recursive: true })
+await writeFile('dist/mount.background.js', background)
 for (const name of names) {
   // A standalone script exposes just this module's named factories on the main thread.
   await build({
@@ -34,6 +36,9 @@ for (const name of names) {
     legalComments: 'none',
   })
   const source = ext => outputFiles.find(file => file.path.endsWith(ext)).text
+  const worker = name === 'lazy-component' || name === 'deferred-component'
+    ? `<script thread="background">\n${background}</script>\n`
+    : ''
   await writeFile(
     `dist/${name}.lynxml`,
     `<!doctype lynx>
@@ -42,7 +47,7 @@ for (const name of names) {
 ${source('.css')}</style>
 <script thread="main">
 ${source('.js')}</script>
-</lynx>
+${worker}</lynx>
 `,
   )
 }

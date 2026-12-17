@@ -22,10 +22,15 @@ export function createSwiper(
     spaceBetween = 0,
     align = 'center',
     duration = 300,
+    blockNativeEvent = false,
     onChange,
   },
 ) {
   const element = styled(view(''), 'width:100%;overflow:visible')
+  attributes(element, {
+    'block-native-event': blockNativeEvent,
+    flatten: false,
+  })
   const row = attributes(view(''), { flatten: false })
   const items = data.map((item, i) => view('', renderItem(item, i)))
   append(element, append(row, ...items))
@@ -67,17 +72,24 @@ export function createSwiper(
   // Use recent movement for release velocity. A fling advances from the
   // dragged position, which may have already traversed one or more cards.
   const samples = []
+  let axis
   const stop = pan(element, {
     start() {
+      axis = undefined
       samples.length = 0
     },
-    move({ dx }) {
+    move({ dx, dy }) {
+      if (!axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 3) {
+        axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'
+      }
+      if (axis !== 'x') return
       const time = Date.now()
       samples.push({ dx, time })
       while (samples.length > 2 && samples[0].time < time - 50) samples.shift()
       paint(dx)
     },
     end({ dx }) {
+      if (axis !== 'x') return
       const first = samples[0]
       const last = samples[samples.length - 1]
       const speed =

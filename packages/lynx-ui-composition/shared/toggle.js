@@ -35,6 +35,7 @@ export function toggle(options, role, parts) {
     __SetAttribute(element, 'accessibility-value', String(value))
     for (const part of parts) {
       variants(part.element, part.className, states)
+      part.paint?.(states)
       if (part.mark) {
         if (value === false && __GetChildren(part.element).length > 0) {
           __RemoveElement(part.element, part.mark)
