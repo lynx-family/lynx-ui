@@ -29,7 +29,7 @@ jobs:
     outputs:
       merge-base: ${{ steps.merge-base.outputs.merge-base }}
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.HEAD_REF }}
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -84,14 +84,14 @@ jobs:
     timeout-minutes: 30
     needs: get-merge-base
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           package-manager-cache: false
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install
         run: |
           npm install -g corepack@latest
@@ -105,7 +105,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=32768
       - name: Upload Turbo build cache
         if: inputs.upload-turbo-cache
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turbo-build-cache
           path: .turbo/cache
@@ -132,7 +132,7 @@ jobs:
           tar -czf package-artifacts.tgz "${PACKAGE_ARTIFACTS[@]}"
       - name: Upload Package Artifacts
         if: inputs.upload-package-artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-artifacts-${{ github.sha }}
           path: package-artifacts.tgz
@@ -141,7 +141,7 @@ jobs:
           overwrite: true
       - name: Upload Turbo Summary
         if: runner.debug == '1'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turbo-summary-${{ github.sha }}
           path: .turbo/runs/*.json
