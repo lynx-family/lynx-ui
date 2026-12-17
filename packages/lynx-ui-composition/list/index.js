@@ -21,6 +21,7 @@ export function createList(options) {
     renderItem,
     getKey = (_, i) => String(i),
     scrollOrientation = 'vertical',
+    estimatedItemSize,
     onScrollToLower,
     onScroll,
   } = options
@@ -35,6 +36,8 @@ export function createList(options) {
     cells.set(index, item)
     return item
   }
+  // These two calls complete native list operations on a specific element.
+  // LynxRuntime.flushElementTree only submits page roots.
   function render(list, listID, index, operationID) {
     const item = cell(list, index)
     const elementID = __GetElementUniqueID(item)
@@ -61,6 +64,7 @@ export function createList(options) {
   if (className) __SetClasses(element, className)
   styled(element, style)
   attributes(element, {
+    'experimental-batch-render-strategy': estimatedItemSize > 0 ? 1 : undefined,
     'custom-list-name': 'list-container',
     'experimental-disable-platform-implementation': true,
     'list-type': 'single',
@@ -94,6 +98,9 @@ export function createList(options) {
       position: first + i,
       type: 'list-item',
       'item-key': getKey(item, first + i),
+      ...(estimatedItemSize > 0
+        ? { 'estimated-main-axis-size-px': estimatedItemSize }
+        : {}),
     }))
     __SetAttribute(element, 'update-list-info', {
       insertAction,

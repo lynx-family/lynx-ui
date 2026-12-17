@@ -19,6 +19,10 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 大部分页面与同名组件的 `Basic` 示例对照。[ScrollCoordinator](scroll-coordinator/example.js) 对应 [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List)。[Overlay](overlay/example.js) 和 [Presence](presence/example.js) 分别用 [Dialog/Basic](../../apps/examples/Dialog/Basic) 的交互展示各自的能力。
 
+## 运行时
+
+构建时会把 `@lynx-js/lynx-runtime` 发布的 IIFE 内联到 LynXML。主线程用 `onRenderPage`、`onReload`、`onUpdateData` 和 `onGlobalPropsChanged` 接收页面事件。示例可以返回带 `destroy` 的控制器，在重新加载和销毁时释放资源。后台脚本使用 `bindPage()` 收发当前页面的消息。页面刷新由 runtime 处理，原生列表仍需携带操作与节点 ID 定向提交。
+
 ## 组合页面
 
 在示例中按需导入组合函数。以下路径相对于 [tooltip/example.js](tooltip/example.js)。

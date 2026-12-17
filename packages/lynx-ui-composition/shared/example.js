@@ -6,15 +6,34 @@ import { append, view } from './elements.js'
 
 // Each example owns its page. Compositions can also be used on an existing page.
 export function example(render) {
-  globalThis.processData = data => data
-  globalThis.updatePage = () => {}
-  globalThis.updateGlobalProps = () => {}
-  globalThis.renderPage = () => {
+  bindPage(() => {
     const page = __CreatePage('0', 0)
     const root = view('demo-container lunaris-dark')
     append(page, root)
-    render(root)
+    const controller = render(root)
+    return () => controller?.destroy?.()
+  })
+}
+
+// The native host commits the initial tree when the render callback returns.
+// Data and global-prop updates must preserve the host pipeline, even if empty.
+export function bindPage(render) {
+  let cleanup
+  function mount() {
+    cleanup?.()
+    cleanup = render()
   }
+  function commit(_, options) {
+    LynxRuntime.flushElementTree(options)
+  }
+  LynxRuntime.onRenderPage(mount)
+  LynxRuntime.onUpdateData(commit)
+  LynxRuntime.onGlobalPropsChanged(commit)
+  LynxRuntime.onReload((data, options) => {
+    mount()
+    commit(data, options)
+  })
+  LynxRuntime.onDestroy(() => cleanup?.())
 }
 
 export function canvas(root, gradient) {

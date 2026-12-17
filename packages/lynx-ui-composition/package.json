@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@lynx-js/luna-styles": "workspace:*",
+    "@lynx-js/lynx-runtime": "0.0.3",
     "esbuild": "0.28.0",
     "vitest": "catalog:"
   },

@@ -12,7 +12,23 @@ const directories = await readdir('.')
 const names = directories.filter(name => existsSync(resolve(name, 'index.js')))
   .sort()
 
-const background = await readFile('shared/mount.background.js', 'utf8')
+const runtime = '@lynx-js/lynx-runtime'
+const { version } = JSON.parse(
+  await readFile(
+    new URL(import.meta.resolve(runtime + '/package.json')),
+    'utf8',
+  ),
+)
+async function inline(thread) {
+  const id = runtime + '/iife/' + thread
+  const source = await readFile(new URL(import.meta.resolve(id)), 'utf8')
+  return `// BEGIN ${id} (${version})
+${source}
+// END ${id}`
+}
+const main = await inline('mts')
+const background = await inline('bts') + '\n'
+  + await readFile('shared/mount.background.js', 'utf8')
 await mkdir('dist', { recursive: true })
 await writeFile('dist/mount.background.js', background)
 for (const name of names) {
@@ -25,6 +41,12 @@ for (const name of names) {
     },
     bundle: true,
     format: 'iife',
+    // Standalone factories may also be concatenated into the same classic script.
+    banner: {
+      js: `if (typeof LynxRuntime === 'undefined') {
+${main}
+}`,
+    },
     outfile: `dist/${name}.js`,
   })
   const { outputFiles } = await build({
@@ -46,6 +68,7 @@ for (const name of names) {
 <style>
 ${source('.css')}</style>
 <script thread="main">
+${main}
 ${source('.js')}</script>
 ${worker}</lynx>
 `,

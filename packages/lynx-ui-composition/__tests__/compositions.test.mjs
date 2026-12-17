@@ -629,3 +629,66 @@ test('destroy cancels pending native paint callbacks before entry', () => {
     assert.equal(page.children.length, 0)
   }
 })
+
+test('runtime owns update options and ignores events after page destruction', () => {
+  const page = runtime()
+  page.example('dialog')
+  const before = page.flushes.length
+  page.engine.emit({
+    type: '__UpdatePage',
+    data: [{}, { timingFlag: 'state' }],
+  })
+  page.engine.emit({
+    type: '__UpdateGlobalProps',
+    data: [{}, { timingFlag: 'props' }],
+  })
+  assert.deepEqual(
+    page.flushes.slice(before).map(([, options]) => options.__lynx_timing_flag),
+    ['state', 'props'],
+  )
+  page.destroy()
+  assert.equal(page.api.LynxRuntime.isDestroyed(), true)
+  const count = page.flushes.length
+  page.api.updatePage({}, {})
+  assert.equal(page.flushes.length, count)
+})
+
+test('destroying both contexts drops a queued mount reply', () => {
+  const page = runtime('deferred-component')
+  const root = page.api.__CreatePage()
+  const control = page.api.createDeferredComponent(root, {
+    delayFrames: 1,
+    render: () => page.node('late'),
+  })
+  page.tick()
+  page.calls[0].reply({ code: 0, data: { width: 100, height: 80 } })
+  page.tick()
+  assert.equal(page.messages.length, 2)
+  page.destroy()
+  page.tick()
+  assert.equal(root.children.length, 0)
+  control.destroy()
+})
+
+test('estimated lists fill the viewport in one native operation without dropping cell identities', () => {
+  const { api, node, flushes } = runtime('list')
+  api.__CreatePage()
+  const list = api.createList({
+    data: [1, 2, 3],
+    estimatedItemSize: 80,
+    renderItem: () => node('story'),
+  }).element
+  assert.equal(list.attrs['experimental-batch-render-strategy'], 1)
+  assert.equal(
+    list.attrs['update-list-info']
+      .insertAction[1]['estimated-main-axis-size-px'],
+    80,
+  )
+  list.batch(list, 9, [0, 1, 2], [10, 11, 12])
+  assert.equal(flushes.length, 1)
+  assert.equal(flushes[0][0], list)
+  const ids = flushes[0][1].elementIDs
+  assert.equal(ids.length, 3)
+  assert.equal(list.render(list, 9, 1, 15), ids[1])
+  assert.equal(list.children.length, 3)
+})

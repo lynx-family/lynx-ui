@@ -27,7 +27,8 @@ This repository follows a standard Monorepo structure. Understanding this is cru
   - Example: `packages/lynx-ui-button/` contains the Button component.
 
 - **`packages/lynx-ui-composition/`** contains the private LynXML workspace.
-  Each composition keeps its main-thread factory and example together. Build with
+  Use `@lynx-js/lynx-runtime` for page inputs, page flushes, and MTS/BTS
+  messaging. Keep the factory and example together. Build with
   `pnpm turbo build --filter=@lynx-js/lynx-ui-composition` and verify with
   `pnpm --filter @lynx-js/lynx-ui-composition test`. Check the generated pages
   in a LynXML-capable host against the corresponding ReactLynx examples.

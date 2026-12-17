@@ -7,18 +7,16 @@ let nextId = 0
 // Keep native nodes and callbacks on MTS. Each revision invalidates earlier
 // measurements and frame requests, including replies in flight during teardown.
 export function mountClient(kind, commit) {
-  const worker = lynx.getJSContext()
   const id = kind + '-' + ++nextId
   let revision = 0
   let frame
   let disposed = false
   function send(input) {
-    worker.dispatchEvent({
-      type: 'lynx-ui.mount',
-      data: { id, revision, ...input },
-    })
+    if (!LynxRuntime.isDestroyed()) {
+      LynxRuntime.sendMessage('lynx-ui.mount', { id, revision, ...input })
+    }
   }
-  function receive({ data }) {
+  function receive(data) {
     if (disposed || data.id !== id || data.revision !== revision) return
     if (data.nextFrame) {
       frame = requestAnimationFrame(() => {
@@ -29,18 +27,21 @@ export function mountClient(kind, commit) {
       commit(data.visible)
     }
   }
-  worker.addEventListener('lynx-ui.commit', receive)
+  const off = LynxRuntime.onMessage('lynx-ui.commit', receive)
+  function destroy() {
+    if (disposed) return
+    disposed = true
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    off()
+    release()
+  }
+  const release = LynxRuntime.onDestroy(destroy)
   return {
     request(input) {
       if (disposed) return
       revision++
       send(input)
     },
-    destroy() {
-      if (disposed) return
-      disposed = true
-      if (frame !== undefined) cancelAnimationFrame(frame)
-      worker.removeEventListener('lynx-ui.commit', receive)
-    },
+    destroy,
   }
 }

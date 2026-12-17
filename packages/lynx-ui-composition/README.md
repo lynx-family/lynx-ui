@@ -19,6 +19,10 @@ Open `http://127.0.0.1:18771/tooltip.lynxml` in an Android host with LynXML supp
 
 Compare each page with its corresponding `Basic` example. [ScrollCoordinator](scroll-coordinator/example.js) follows [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List). [Overlay](overlay/example.js) and [Presence](presence/example.js) demonstrate the [Dialog/Basic](../../apps/examples/Dialog/Basic) interaction independently.
 
+## Runtime
+
+The build embeds the published `@lynx-js/lynx-runtime` IIFEs into each LynXML page. The main thread uses `onRenderPage`, `onReload`, `onUpdateData`, and `onGlobalPropsChanged` to own page inputs. Return a controller with a `destroy` method from the example to release resources on reload and destruction. The background script uses `bindPage()` for page-scoped messages. Runtime handles page flushes. Native lists still require targeted commits with operation and cell IDs.
+
 ## Compose a page
 
 Import the factories you need in your example. These imports are relative to [tooltip/example.js](tooltip/example.js).
