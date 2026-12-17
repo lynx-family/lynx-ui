@@ -9,6 +9,7 @@ import {
   useEffect,
   useMainThreadRef,
   useMemo,
+  useRef,
 } from '@lynx-js/react'
 import type { ReactElement, RefObject } from '@lynx-js/react'
 
@@ -89,12 +90,15 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     RTL,
   } = props
 
+  const spacingOnLeft = RTL === true
+  const marginKey = spacingOnLeft ? 'margin-left' : 'margin-right'
+
   const containerStyle = useMemo(() => {
     if (modeConfig.mode === 'normal') {
       let style: CSSProperties = {
         width: `${itemWidth}px`,
         height: `${itemHeight}px`,
-        [RTL === true ? 'marginLeft' : 'marginRight']: `${spaceBetween}px`,
+        [spacingOnLeft ? 'marginLeft' : 'marginRight']: `${spaceBetween}px`,
       }
       if (customAnimationFirstScreen) {
         const customStyle = customAnimationFirstScreen(
@@ -129,28 +133,56 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     }
   }, [])
 
-  function updateMainThreadR(propsFromJS: {
-    itemWidth: number
-    itemHeight: SwiperContextProps['itemHeight']
-    spaceBetween: number
-  }) {
+  function updateItemStyle(style: Record<string, string>) {
     'main thread'
-    if (itemRef.current) {
-      itemRef.current.setStyleProperties({
-        width: `${propsFromJS.itemWidth}px`,
-        height: `${propsFromJS.itemHeight}px`,
-        marginInlineEnd: `${propsFromJS.spaceBetween}px`,
-      })
-    }
+    itemRef.current?.setStyleProperties(style)
   }
 
+  const prevStyleRef = useRef({
+    itemWidth,
+    itemHeight,
+    spaceBetween,
+    marginKey,
+    mode: modeConfig.mode,
+  })
+
   useEffect(() => {
-    runOnMainThread(updateMainThreadR)({
+    const prev = prevStyleRef.current
+    const style: Record<string, string> = {}
+
+    if (prev.itemWidth !== itemWidth) {
+      style.width = `${itemWidth}px`
+    }
+    if (prev.itemHeight !== itemHeight) {
+      style.height = `${itemHeight}px`
+    }
+    if (modeConfig.mode === 'normal') {
+      if (
+        prev.mode !== 'normal'
+        || prev.marginKey !== marginKey
+        || prev.spaceBetween !== spaceBetween
+      ) {
+        if (prev.mode === 'normal' && prev.marginKey !== marginKey) {
+          style[prev.marginKey] = '0px'
+        }
+        style[marginKey] = `${spaceBetween}px`
+      }
+    } else if (prev.mode === 'normal') {
+      style[prev.marginKey] = '0px'
+    }
+
+    prevStyleRef.current = {
       itemWidth,
       itemHeight,
       spaceBetween,
-    })
-  }, [itemWidth, itemHeight, spaceBetween])
+      marginKey,
+      mode: modeConfig.mode,
+    }
+
+    if (Object.keys(style).length > 0) {
+      void runOnMainThread(updateItemStyle)(style)
+    }
+  }, [itemWidth, itemHeight, spaceBetween, marginKey, modeConfig.mode])
 
   return {
     containerStyle,
