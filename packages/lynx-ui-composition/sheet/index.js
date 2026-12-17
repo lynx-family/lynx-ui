@@ -30,7 +30,7 @@ export function createSheet(parent, options) {
   const sign = side === 'top' || side === 'left' ? -1 : 1
   const axis = horizontal ? 'width' : 'height'
   const pixels = horizontal ? info?.pixelWidth : info?.pixelHeight
-  const viewport = options.viewportSize
+  let viewport = options.viewportSize
     ?? (info?.pixelRatio > 0 ? pixels / info.pixelRatio : 0)
   const movement = point => sign * (horizontal ? point.dx : point.dy)
   function sizeAt(i) {
@@ -47,6 +47,11 @@ export function createSheet(parent, options) {
   const fixed = horizontal ? 'top:0;height:100%' : 'left:0;width:100%'
   const transform = horizontal ? 'translateX' : 'translateY'
   const panel = attributes(view('', surface), { flatten: false })
+  // A backdrop outside the positioner covers the entire window, even if
+  // the sheet is constrained to a single pane.
+  const positioned = options.positionerStyle
+    ? styled(view('', panel), 'position:absolute;' + options.positionerStyle)
+    : panel
   let origin = 0
   let dragging = false
   let cancelEntry
@@ -64,6 +69,7 @@ export function createSheet(parent, options) {
     setBackdropOpacity?.(
       clamp((1 - offset) * (largest ? extent / largest : 1), 0, 1),
     )
+    options.onVisibleSize?.(extent * (1 - offset), extent)
     const fit = size === 'fit'
     const translate = typeof size === 'number'
       ? sign * size * offset + 'px'
@@ -84,17 +90,26 @@ export function createSheet(parent, options) {
         + ';transform:' + transform + '(' + translate + ')',
     )
   }
-  function settle(offset) {
-    slide.set(
-      [offset],
-      duration,
-      t => spring(t * duration / 1000, options.snapAnimation),
-    )
+  function settle(offset, snap = false) {
+    // Entry/exit use the presence spring. Moving between detents uses the
+    // more heavily damped snap spring and may outlast the presence phase.
+    const config = snap ? options.snapAnimation : undefined
+    if (snap && config?.type === 'tween') {
+      slide.set([offset], duration ? config.duration ?? 400 : 0, config.ease)
+      return
+    }
+    const transition = snap
+      ? { stiffness: 200, damping: 60, ...config }
+      : undefined
+    // At 200/60 the residual displacement is below 0.25px for a 1,000px
+    // sheet after 2.4s. A zero-duration sheet must still update immediately.
+    const time = snap && duration ? 2400 : duration
+    slide.set([offset], time, t => spring(t * time / 1000, transition))
   }
   const sheet = createOverlay(parent, {
     ...options,
     duration,
-    content: panel,
+    content: positioned,
     // Commit the starting position and transparent backdrop together before
     // starting the spring. A quick dismissal cancels the pending frame.
     prepare: options.prepare ?? (duration > 0
@@ -143,7 +158,7 @@ export function createSheet(parent, options) {
       if (animate && typeof size === 'number' && size > 0 && visible > 0) {
         slide.set([1 - visible / size])
       } else paint(slide.read()[0])
-      if (animate) settle(0)
+      if (animate) settle(0, true)
       else slide.set([0])
       flush()
     } else sheet.show()
@@ -154,15 +169,20 @@ export function createSheet(parent, options) {
   }
   const stop = pan(panel, {
     start() {
-      dragging = true
-      options.onDragStart?.()
-      slide.stop()
-      origin = slide.read()[0]
+      dragging = false
     },
     move(point) {
       const dy = movement(point)
       if (options.scrollOffset?.() > 0) return
       if (height <= 0) return
+      // A tap on a nested control must not stop or restart a running snap.
+      if (!dragging) {
+        if (Math.abs(dy) < 2) return
+        dragging = true
+        options.onDragStart?.()
+        slide.stop()
+        origin = slide.read()[0]
+      }
       const largest = sizeAt(snapPoints.length - 1)
       const min = typeof largest === 'number'
         ? Math.min(0, 1 - largest / height)
@@ -171,20 +191,29 @@ export function createSheet(parent, options) {
       flush()
     },
     end(point) {
+      if (!dragging) return
       const dy = options.scrollOffset?.() > 0 ? 0 : movement(point)
       dragging = false
       if (dy > Math.max(48, height / 4) && index === 0) sheet.hide()
       else snapTo(index + (Math.abs(dy) > 48 ? -Math.sign(dy) : 0))
     },
     cancel() {
+      if (!dragging) return
       dragging = false
       paint(slide.read()[0])
-      settle(0)
+      settle(0, true)
       flush()
     },
   })
   return {
     ...sheet,
+    setPositioner(style, size) {
+      if (positioned === panel) return
+      styled(positioned, 'position:absolute;' + style)
+      if (size != null) viewport = size
+      paint(slide.read()[0])
+      if (sheet.isOpen()) flush()
+    },
     setSurfaceStyle(style) {
       surfaceStyle = style
       paint(slide.read()[0])

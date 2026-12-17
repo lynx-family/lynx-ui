@@ -31,9 +31,10 @@ ${source}
 }
 const main = await inline('mts')
 const background = await inline('bts') + '\n'
-  + await readFile('shared/mount.background.js', 'utf8')
+const mount = await readFile('shared/mount.background.js', 'utf8')
+const keyboard = await readFile('input/keyboard.background.js', 'utf8')
 await mkdir('dist', { recursive: true })
-await writeFile('dist/mount.background.js', background)
+await writeFile('dist/mount.background.js', background + mount)
 const pages = {}
 const layoutDefaults = new Map()
 for (const name of names) {
@@ -65,13 +66,13 @@ function kebab(value) {
 for (const name of [...names, 'shared']) {
   const path = `${name}/examples.json`
   if (!existsSync(path)) continue
-  const { component, cases, layout = {} } = JSON.parse(
+  const { component, cases, layout = {}, linear = [] } = JSON.parse(
     await readFile(path, 'utf8'),
   )
   for (const entry of cases) {
     const id = kebab(component) + '-' + kebab(entry)
     if (pages[id]) throw new Error('Duplicate example ' + id)
-    layoutDefaults.set(id, layout[entry] ?? 'column')
+    layoutDefaults.set(id, { direction: layout[entry] ?? 'column', linear })
     pages[id] = `../../apps/examples/${component}/${entry}/index.tsx`
   }
 }
@@ -118,11 +119,20 @@ for (const name of Object.keys(pages)) {
   // Raw LynXML views and TSX fixtures have different implicit child layout.
   // Type selectors keep explicit class/inline directions authoritative.
   const layout = layoutDefaults.get(name)
-  if (layout) styles = 'view { flex-direction: ' + layout + '; }\n' + styles
+  if (layout) {
+    const linear = layout.linear.length > 0
+      ? layout.linear.join(',')
+        + ' { display:linear; linear-orientation:vertical; }\n'
+      : ''
+    styles = 'view { flex-direction: ' + layout.direction + '; }\n' + linear
+      + styles
+  }
   const script = source('.js')
   if (!script) throw new Error('No script for ' + name)
-  const worker = script.includes('lynx-ui.mount')
-    ? `<script thread="background">\n${background}</script>\n`
+  const handlers = (script.includes('lynx-ui.mount') ? mount : '')
+    + (script.includes('lynx-ui.keyboard') ? keyboard : '')
+  const worker = handlers
+    ? `<script thread="background">\n${background}${handlers}</script>\n`
     : ''
   await writeFile(
     `dist/${name}.lynxml`,

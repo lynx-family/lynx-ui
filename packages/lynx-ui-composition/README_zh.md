@@ -44,6 +44,8 @@ import { createTooltip } from './index.js'
 
 在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/example.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
 
-130 个页面只运行主线程脚本。LazyComponent 和 DeferredComponent 各两个页面，再加上 Swiper/Lazy，共五个页面还包含一个内联的 `<script thread="background">`。自行组装页面时，在后台脚本中引入一次 `dist/mount.background.js`。LazyComponent 把测量的矩形发给后台线程判断可见性。DeferredComponent 在布局后由后台线程调度剩余等待帧，延迟为零时直接挂载。节点创建、输入响应和绘制留在主线程。这五个页面需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
+125 个页面只运行主线程脚本。另有 10 个页面包含后台脚本。LazyComponent 和 DeferredComponent 各两个页面，加上 Swiper/Lazy，共 5 个页面使用后台线程判断可见性或调度挂载。自行组装这些页面时，在后台脚本中引入一次 `dist/mount.background.js`。延迟为零时直接挂载。
+
+其余 5 个页面使用 Form、Input 和 InputOTP 的 KeyboardAwareRoot。后台线程通过 `GlobalEventEmitter` 订阅宿主的 `keyboardstatuschanged` 事件并转发键盘高度。焦点管理、测量、滚动和绘制在主线程完成。这 10 个页面均需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
 
 自动化测试在两个独立的模拟线程上下文中运行构建后的页面。原生渲染与手势交互还需在设备上验证。

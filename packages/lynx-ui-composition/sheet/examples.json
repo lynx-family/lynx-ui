@@ -1,5 +1,6 @@
 {
   "component": "Sheet",
+  "linear": [".surface-row", ".launcher"],
   "cases": [
     "AutoHeight",
     "Controlled",

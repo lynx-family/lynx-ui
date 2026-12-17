@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { keyboardTrigger } from '../input/examples.js'
 import { createInput } from '../input/index.js'
 import { listen, variants, view } from '../shared/elements.js'
 import {
@@ -31,6 +32,7 @@ export function InputOTPSlot(p) {
   }, content)
 }
 export function InputOTP(p) {
+  const trigger = keyboardTrigger.current
   const [internal, change] = useState(p.defaultValue ?? '')
   const [focused, focus] = useState(false)
   const { length = 6, inputType = 'numeric', value = internal } = p
@@ -63,19 +65,26 @@ export function InputOTP(p) {
           state.current.onChange?.(val)
           if (val.length === length) state.current.onComplete?.(val)
         },
-        onFocus: () => focus(true),
-        onBlur: () => focus(false),
+        onFocus: () => {
+          focus(true)
+          trigger?.focus()
+        },
+        onBlur: () => {
+          focus(false)
+          trigger?.blur()
+        },
       })
       const off = listen(element, 'tap', () => {
         if (!p.disabled) input.focus()
       })
-      if (p.autoFocus) setTimeout(input.focus, 32)
+      const timer = p.autoFocus ? setTimeout(input.focus, 32) : undefined
       return {
         ...input,
         element,
         children: [],
         input: input.element,
         destroy() {
+          if (timer != null) clearTimeout(timer)
           input.destroy()
           off()
         },
