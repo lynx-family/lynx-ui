@@ -91,6 +91,7 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
   } = props
 
   const spacingOnLeft = RTL === true
+  const marginKey = spacingOnLeft ? 'margin-left' : 'margin-right'
 
   const containerStyle = useMemo(() => {
     if (modeConfig.mode === 'normal') {
@@ -137,24 +138,51 @@ function useFirstScreenStyle(props: IFirstScreenStyle) {
     itemRef.current?.setStyleProperties(style)
   }
 
-  const margin = spacingOnLeft ? 'margin-left' : 'margin-right'
-  const previousMargin = useRef(margin)
+  const prevStyleRef = useRef({
+    itemWidth,
+    itemHeight,
+    spaceBetween,
+    marginKey,
+    mode: modeConfig.mode,
+  })
 
   useEffect(() => {
-    void runOnMainThread(updateItemStyle)({
-      width: `${itemWidth}px`,
-      height: `${itemHeight}px`,
-    })
-  }, [itemWidth, itemHeight])
+    const prev = prevStyleRef.current
+    const style: Record<string, string> = {}
 
-  useEffect(() => {
-    const style = { [margin]: `${spaceBetween}px` }
-    if (previousMargin.current !== margin) {
-      style[previousMargin.current] = '0px'
+    if (prev.itemWidth !== itemWidth) {
+      style.width = `${itemWidth}px`
     }
-    previousMargin.current = margin
-    void runOnMainThread(updateItemStyle)(style)
-  }, [margin, spaceBetween])
+    if (prev.itemHeight !== itemHeight) {
+      style.height = `${itemHeight}px`
+    }
+    if (modeConfig.mode === 'normal') {
+      if (
+        prev.mode !== 'normal'
+        || prev.marginKey !== marginKey
+        || prev.spaceBetween !== spaceBetween
+      ) {
+        if (prev.mode === 'normal' && prev.marginKey !== marginKey) {
+          style[prev.marginKey] = '0px'
+        }
+        style[marginKey] = `${spaceBetween}px`
+      }
+    } else if (prev.mode === 'normal') {
+      style[prev.marginKey] = '0px'
+    }
+
+    prevStyleRef.current = {
+      itemWidth,
+      itemHeight,
+      spaceBetween,
+      marginKey,
+      mode: modeConfig.mode,
+    }
+
+    if (Object.keys(style).length > 0) {
+      void runOnMainThread(updateItemStyle)(style)
+    }
+  }, [itemWidth, itemHeight, spaceBetween, marginKey, modeConfig.mode])
 
   return {
     containerStyle,

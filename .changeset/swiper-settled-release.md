@@ -2,4 +2,4 @@
 '@lynx-js/lynx-ui-swiper': patch
 ---
 
-Fix the native style used for item spacing and skip the snap animation when a touch leaves the swiper on the same aligned page.
+Fix invalid item spacing style property, skip redundant mount main-thread style updates, and skip idle snap animations when already at the target offset.

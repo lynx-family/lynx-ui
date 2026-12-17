@@ -11,7 +11,12 @@ import {
 import { useTapLock } from '@lynx-js/react-use'
 import type { MainThread } from '@lynx-js/types'
 
-import { limiter, normalizeLoopOffset, normalizeLoopTransition } from '../utils'
+import {
+  limiter,
+  normalizeLoopOffset,
+  normalizeLoopTransition,
+  safeEqualMT,
+} from '../utils'
 import { useAnimate } from './useAnimate'
 import { useAutoplay } from './useAutoPlay'
 import { useAxisLock } from './useAxisLock'
@@ -278,6 +283,10 @@ function useOffset(
 
   function easingTo(start: number, end: number, onFinished?: () => void) {
     'main thread'
+    if (safeEqualMT(start, end)) {
+      onFinished?.()
+      return
+    }
     function onProgress(progress: number) {
       const interpolatedProgress = easing(progress / 100)
       const animeOffset = (end - start) * interpolatedProgress + start
@@ -552,11 +561,14 @@ function useOffset(
       startAutoPlayMT()
     }
 
-    // A drag that lands exactly on a new page still needs its final index update.
-    if (
-      lastScrollOffsetRef.current === offsetRef.current
-      && offsetRef.current === finalOffset
-    ) {
+    if (safeEqualMT(offset, finalOffset)) {
+      // A drag that lands on a page boundary or wraps in loop mode still needs a final update.
+      if (
+        lastScrollOffsetRef.current !== offsetRef.current
+        || !safeEqualMT(offset, offsetRef.current)
+      ) {
+        setOffset(finalOffset)
+      }
       finishSwipe()
       return
     }
