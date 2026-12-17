@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { createKeyboardResponder } from './keyboard.js'
 import {
   css,
   jsx,
@@ -9,30 +10,89 @@ import {
   raw,
   useControl,
   useLatest,
+  useMemo,
+  useRef,
 } from '../shared/fixtures/jsx.js'
 
 import { createInput } from './index.js'
 
-const responder = {}
+const root = {}
+export const keyboardTrigger = {}
 export function KeyboardAwareRoot(p) {
-  return p.children
+  const controller = useControl(() => createKeyboardResponder(p))
+  return provide(root, controller, p.children)
 }
 export function KeyboardAwareResponder(p) {
-  if (p.as === 'ScrollView') {
-    return jsx('scroll-view', {
-      ...p,
-      'scroll-orientation': 'vertical',
-      'scroll-y': true,
-    })
-  }
-  return p.className || p.style ? jsx('view', p) : p.children
+  const controller = root.current
+  const scrolling = p.as === 'ScrollView'
+  const { width = '100%', height = '100%', ...rest } = p.style ?? {}
+  const style = css({ width, height, ...(!scrolling && rest) })
+  controller.view.style = style
+  return jsx(
+    'view',
+    {
+      ref: controller.view,
+      className: scrolling ? undefined : p.className,
+      flatten: false,
+      style,
+    },
+    scrolling
+      ? jsx(
+        'scroll-view',
+        {
+          ref: controller.scroll,
+          id: p.scrollviewId ?? 'scrollview',
+          className: p.className,
+          style: { width: '100%', height: '100%', ...rest },
+          'scroll-orientation': 'vertical',
+          'scroll-y': true,
+        },
+        jsx(
+          'view',
+          {
+            ref: controller.content,
+            flatten: false,
+            style: {
+              width: '100%',
+              display: 'linear',
+              linearOrientation: 'vertical',
+            },
+          },
+          p.children,
+          jsx('view', { ref: controller.spacer }),
+        ),
+      )
+      : p.children,
+  )
 }
-export function KeyboardAwareTrigger(p) {
-  return provide(responder, p, p.children)
+export function KeyboardAwareTrigger({ offset = 0, children, ...rest }) {
+  const controller = root.current
+  const field = useRef()
+  field.offset = offset
+  const trigger = useMemo(() => ({
+    focus: () => controller.focus(field),
+    blur: () => controller.blur(field),
+  }), [controller])
+  return provide(
+    keyboardTrigger,
+    trigger,
+    jsx('view', {
+      ...rest,
+      ref: field,
+      flatten: false,
+      'ignore-focus': true,
+      bindlayoutchange: event => {
+        const height = event.detail.height
+        if (field.height === height) return
+        field.height = height
+        controller.resize(field)
+      },
+    }, children),
+  )
 }
 export function Input(p) {
   const state = useLatest(p)
-  const trigger = responder.current
+  const trigger = keyboardTrigger.current
   const api = useControl(
     () =>
       createInput({
@@ -41,11 +101,11 @@ export function Input(p) {
         onInput: v => state.current.onInput?.(v),
         onFocus: value => {
           state.current.onFocus?.(value)
-          if (trigger) {
-            __InvokeUIMethod(api.element, 'scrollIntoView', {
-              scrollIntoViewOptions: { block: 'center', behavior: 'smooth' },
-            }, () => {})
-          }
+          trigger?.focus()
+        },
+        onBlur: value => {
+          state.current.onBlur?.(value)
+          trigger?.blur()
         },
       }),
     [p.disabled],

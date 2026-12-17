@@ -889,3 +889,134 @@ test('a percentage-sized lazy slide has a measurable frame before mounting', () 
   assert.match(track.children[0].style, /height:250px/)
   swiper.destroy()
 })
+
+test('OTP follows the keyboard and ignores late measurements after dismissal', () => {
+  const page = runtime()
+  page.example('input-otp-keyboard-aware')
+  const input = page.nodes.find(n => n.tag === 'x-input-ng')
+  const responder = page.nodes.find(n => n.classes === 'responder')
+  const keyboard = page.globalEvents.get('keyboardstatuschanged')
+  page.fire(input, 'focus')
+  keyboard('on', 308)
+  page.tick()
+  const rect = page.calls.at(-1)
+  assert.equal(rect.name, 'boundingClientRect')
+  assert.equal(rect.params.relativeTo, 'screen')
+  rect.reply({ code: 0, data: { bottom: 788 } })
+  assert.match(responder.style, /translateY\(-244px\)/)
+  keyboard('on', 340)
+  page.tick()
+  const stale = page.calls.at(-1)
+  keyboard('off', 0)
+  page.tick()
+  stale.reply({ code: 0, data: { bottom: 544 } })
+  assert.match(responder.style, /translateY\(0px\)/)
+  page.destroy()
+  assert.equal(page.globalEvents.size, 0)
+})
+
+test('a keyboard-aware scroll view reserves space and keeps the current offset', () => {
+  const page = runtime()
+  page.example('input-keyboard-aware-in-scroll-view')
+  page.globalEvents.get('keyboardstatuschanged')('on', 300)
+  page.tick()
+  page.fire(page.nodes.find(n => n.tag === 'x-input-ng'), 'focus')
+  for (
+    const data of [{ bottom: 640 }, { top: 20, bottom: 800 }, { top: -180 }]
+  ) {
+    const rect = page.calls.at(-1)
+    assert.equal(rect.name, 'boundingClientRect')
+    rect.reply({ code: 0, data })
+  }
+  const scroll = page.calls.at(-1)
+  assert.equal(scroll.name, 'scrollTo')
+  assert.equal(scroll.params.offset, 288)
+  assert.ok(page.nodes.some(n => n.style?.includes('height:248px')))
+  page.destroy()
+})
+
+test('sortable uses measured heights and gaps across consecutive drags', () => {
+  const { api, node, fire } = runtime('sortable')
+  api.__CreatePage()
+  const dragging = []
+  const list = api.createSortable({
+    data: ['a', 'b', 'c'],
+    itemHeight: 64,
+    renderItem: item => ({ element: node(item) }),
+    onDragChange: value => dragging.push(value),
+  })
+  const [a, b, c] = list.element.children
+  fire(a, 'layoutchange', { top: 24, height: 100 })
+  fire(b, 'layoutchange', { top: 134, height: 80 })
+  fire(c, 'layoutchange', { top: 224, height: 100 })
+  function drag(dy) {
+    fire(a, 'touchstart', { x: 0, y: 0 })
+    fire(a, 'touchmove', { x: 0, y: dy })
+    fire(a, 'touchend', { x: 0, y: dy })
+  }
+  drag(200)
+  assert.deepEqual([...list.getItems()], ['b', 'c', 'a'])
+  assert.match(a.style, /translateY\(200px\)/)
+  assert.match(b.style, /translateY\(-110px\)/)
+  assert.match(c.style, /translateY\(-110px\)/)
+  drag(-110)
+  assert.deepEqual([...list.getItems()], ['b', 'a', 'c'])
+  assert.match(a.style, /translateY\(90px\)/)
+  assert.match(c.style, /translateY\(0px\)/)
+  assert.deepEqual(dragging, [true, false, true, false])
+  list.destroy()
+})
+
+test('a pane-sized sheet keeps the outer backdrop at window width', () => {
+  const { api, node } = runtime('sheet')
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('body'),
+    positionerStyle: 'width:314px;left:39px;height:852px',
+    duration: 0,
+  })
+  sheet.open()
+  assert.match(sheet.element.children[1].style, /width:314px/)
+  assert.match(sheet.backdrop.style, /width:100%/)
+  assert.doesNotMatch(sheet.element.style, /width:314px/)
+  sheet.destroy()
+})
+
+test('tapping a sheet child does not interrupt the snap or begin a drag', () => {
+  const { api, fire, node, tick, jobs } = runtime('sheet')
+  let time = 0
+  api.Date = { now: () => time }
+  let drags = 0
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('body'),
+    snapPoints: [300, 800],
+    onDragStart: () => drags++,
+  })
+  sheet.open()
+  tick()
+  tick()
+  time = 430
+  tick()
+  sheet.snapTo(1)
+  const panel = sheet.element.children[1]
+  time += 400
+  tick()
+  const offset = Number(/translateY\(([\d.]+)/.exec(panel.style)[1])
+  assert.ok(offset > 100 && offset < 160)
+  const frames = [...jobs.keys()]
+  fire(panel, 'touchstart', { x: 10, y: 30 })
+  fire(panel, 'touchend', { x: 10, y: 30 })
+  assert.equal(drags, 0)
+  assert.deepEqual([...jobs.keys()], frames)
+  sheet.destroy()
+})
+
+test('the SafeArea reader has a flexible body and a visible scroll child', () => {
+  const page = runtime()
+  page.example('sheet-safe-area')
+  const body = page.nodes.find(n => n.classes === 'sheet-body')
+  const scroll = page.nodes.find(n => n.domId === 'safe-area-scroll')
+  assert.equal(scroll.parent, body)
+  assert.match(body.style, /flex-grow:1/)
+  assert.match(body.parent.style, /flex:1/)
+  page.destroy()
+})

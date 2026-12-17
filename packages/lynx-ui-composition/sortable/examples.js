@@ -27,10 +27,15 @@ export function SortableRoot(p) {
     return { parts, content }
   })
   const sort = useControl(() => {
+    let scroll
     const group = createSortable({
+      onDragChange: dragging => {
+        scroll?.setEnabled(!dragging)
+        if (dragging) state.current.onSortStart?.()
+      },
       data,
       className: p.scrollableContentClassName ?? p.className,
-      itemHeight: p.itemHeight ?? 64,
+      itemHeight: p.itemHeight,
       renderItem: (_, i) => {
         const { parts, content } = rows[i]
         const element = view(parts.className, ...content)
@@ -48,7 +53,7 @@ export function SortableRoot(p) {
     }
     if (p.boundaryId) __SetID(group.element, p.boundaryId)
     if (p.as !== 'ScrollView') return group
-    const scroll = createScrollView({
+    scroll = createScrollView({
       content: group.element,
       className: p.scrollableClassName,
     })

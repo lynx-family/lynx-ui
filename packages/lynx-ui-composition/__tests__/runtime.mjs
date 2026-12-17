@@ -110,6 +110,13 @@ export function runtime(...names) {
     },
   })
   const messages = []
+  const globalEvents = new Map()
+  const emitter = {
+    addListener: (name, listener) => globalEvents.set(name, listener),
+    removeListener(name, listener) {
+      if (globalEvents.get(name) === listener) globalEvents.delete(name)
+    },
+  }
 
   function target() {
     const events = new Map()
@@ -147,6 +154,7 @@ export function runtime(...names) {
       createContext({
         lynx: {
           getApp: () => app,
+          getJSModule: name => name === 'GlobalEventEmitter' ? emitter : null,
           getCoreContext: () => back,
           getNative: () => native,
         },
@@ -166,6 +174,8 @@ export function runtime(...names) {
     ]
     const usesWorker =
       /^(?:lazy-component|deferred-component)(?:-|\.)|^swiper-lazy\./.test(file)
+      || /^(?:form-keyboard-aware|input-keyboard-aware-(?:view|in-scroll-view)|input-otp-(?:keyboard-aware|capabilities))\./
+        .test(file)
     assert.equal(background.length, usesWorker ? 1 : 0)
     if (usesWorker) installWorker(background[0][1])
     else assert.doesNotMatch(source, /lynx-ui\.mount/)
@@ -197,6 +207,8 @@ export function runtime(...names) {
   return {
     api,
     messages,
+    globalEvents,
+    nodes,
     engine,
     destroy() {
       native.emit({ type: '__DestroyLifetime' })
