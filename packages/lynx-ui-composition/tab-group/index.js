@@ -40,6 +40,7 @@ export function createTabGroup(
   const off = []
   const widths = []
   let slide
+  let layoutFrame
   function position(animate) {
     if (!indicator) return
     let x = 0
@@ -76,10 +77,14 @@ export function createTabGroup(
         const width = detail(event).width
         if (widths[i] === width) return
         widths[i] = width
-        if (i <= selected) {
+        if (i > selected || layoutFrame !== undefined) return
+        // iOS can deliver the first measurements inside the initial layout
+        // commit. Paint once it has finished, before the first selection.
+        layoutFrame = requestAnimationFrame(() => {
+          layoutFrame = undefined
           position(false)
           flush()
-        }
+        })
       }))
     }
     variants(item, itemClass, { selected: i === selected })
@@ -105,6 +110,11 @@ export function createTabGroup(
     }, () => {})
     if (selected === i) return
     variants(items[selected], itemClass, { selected: false })
+    if (layoutFrame !== undefined) {
+      cancelAnimationFrame(layoutFrame)
+      layoutFrame = undefined
+      position(false)
+    }
     selected = i
     position(true)
     variants(items[i], itemClass, { selected: true })
@@ -116,6 +126,7 @@ export function createTabGroup(
     select,
     getIndex: () => selected,
     destroy() {
+      if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame)
       slide?.stop()
       scroll.destroy()
       off.forEach(stop => stop())

@@ -14,10 +14,11 @@ export function createOverlay(parent, options) {
     clickToClose = true,
     render,
   } = options
-  const backdrop = styled(
-    view(backdropClass),
-    'position:absolute;top:0;left:0;width:100%;height:100%',
-  )
+  const backdropStyle = 'position:absolute;top:0;left:0;width:100%;height:100%'
+  const backdrop = styled(view(backdropClass), backdropStyle)
+  function setBackdropOpacity(value) {
+    styled(backdrop, backdropStyle + ';opacity:' + value)
+  }
   const element = view(className, backdrop)
   append(element, content)
   const controller = createPresence(parent, {
@@ -31,7 +32,7 @@ export function createOverlay(parent, options) {
           + ';visibility:' + (phase === 'left' ? 'hidden' : 'visible'),
       )
       variants(backdrop, backdropClass, { open, closed: !open })
-      render?.(phase, open)
+      render?.(phase, open, setBackdropOpacity)
     },
   })
   const stop = listen(backdrop, 'tap', () => {

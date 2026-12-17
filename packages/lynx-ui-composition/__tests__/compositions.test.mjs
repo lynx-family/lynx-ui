@@ -223,7 +223,7 @@ test('destroying a toast clears both presence and auto-close timers', () => {
   fire(toast.element.children[0], 'layoutchange', { top: 96, height: 64 })
   calls[0].reply({ code: 0, data: { top: 64 } })
   toast.show()
-  assert.equal(jobs.size, 3)
+  assert.equal(jobs.size, 2)
   toast.destroy()
   toast.show()
   assert.equal(jobs.size, 0)
@@ -390,6 +390,12 @@ test('toast duration ends the slide without dismissing a controlled toast', () =
   toast.show()
   fire(toast.element.children[0], 'layoutchange', { top: 96, height: 64 })
   calls[0].reply({ code: 0, data: { top: 64 } })
+  for (let frame = 0; frame < 15; frame++) tick()
+  assert.match(toast.element.children[0].style, /opacity:0/)
+  tick()
+  assert.match(toast.element.children[0].style, /translateY\(-224px\)/)
+  tick()
+  tick()
   tick()
   assert.equal(toast.isOpen(), true)
   assert.equal(jobs.size, 0)
@@ -518,6 +524,8 @@ test('tab indicator stays in its container while sliding between unequal items',
   const bar = indicator.parent
   fire(bar.children[0], 'layoutchange', { width: 100 })
   fire(bar.children[1], 'layoutchange', { width: 140 })
+  tick()
+  assert.match(indicator.style, /width:100px;transform:translateX\(0px\)/)
   tabs.select(1)
   time = 80
   tick()
@@ -532,27 +540,92 @@ test('tab indicator stays in its container while sliding between unequal items',
   assert.equal(jobs.size, 0)
 })
 
-test('switch stretch keeps the checked edge pinned and animates back after release', () => {
-  const { api, fire, tick } = runtime('switch')
-  let time = 0
-  api.Date = { now: () => time }
+test('switch uses CSS to animate the native thumb through press and release', () => {
+  const { api, fire, node } = runtime('switch')
   api.__CreatePage()
+  const thumb = node('thumb')
   const control = api.createSwitch({
     defaultChecked: true,
-    thumbMotion: { inset: 3, width: 22, pressedWidth: 33, travel: 20 },
+    thumbClass: 'switch-thumb',
+    thumb,
   })
-  const thumb = control.element.children[1]
+  assert.equal(control.element.children[1], thumb)
+  assert.equal(thumb.attrs.flatten, false)
   fire(control.element, 'touchstart')
-  time = 150
-  tick()
-  assert.match(thumb.style, /width:33px;transform:translateX\(12px\)/)
+  assert.equal(thumb.classes, 'switch-thumb ui-active ui-checked')
   fire(control.element, 'touchend')
+  assert.equal(thumb.classes, 'switch-thumb ui-checked')
   fire(control.element, 'tap')
-  time = 210
+  assert.equal(thumb.classes, 'switch-thumb')
+  assert.equal(thumb.style, undefined)
+})
+
+test('sheet backdrop follows the panel during animation and drag', () => {
+  const { api, node, fire, tick, jobs } = runtime('sheet')
+  let time = 0
+  api.Date = { now: () => time }
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('body'),
+    snapPoints: [400],
+  })
+  const panel = sheet.element.children[1]
+  sheet.open()
+  assert.match(sheet.backdrop.style, /opacity:0$/)
   tick()
-  const x = Number(/translateX\(([\d.]+)/.exec(thumb.style)[1])
-  assert.ok(x > 3 && x < 12)
-  time = 300
   tick()
-  assert.match(thumb.style, /width:22px;transform:translateX\(3px\)/)
+  // Step the frame callback without firing the later presence timeout.
+  time = 100
+  const [frame, update] = jobs.entries().next().value
+  jobs.delete(frame)
+  update()
+  const opacity = Number(sheet.backdrop.style.split('opacity:')[1])
+  const y = Number(/translateY\(([\d.]+)/.exec(panel.style)[1])
+  assert.ok(opacity > 0 && opacity < 1)
+  assert.ok(Math.abs(opacity + y / 400 - 1) < 0.001)
+  time = 430
+  tick()
+  assert.match(sheet.backdrop.style, /opacity:1$/)
+  fire(panel, 'layoutchange', { height: 400 })
+  fire(panel, 'touchstart', { x: 10, y: 100 })
+  fire(panel, 'touchmove', { x: 10, y: 200 })
+  assert.match(sheet.backdrop.style, /opacity:0.75$/)
+  sheet.destroy()
+  assert.equal(jobs.size, 0)
+})
+
+test('closing a toast during its entry delay keeps the content hidden', () => {
+  const { api, node, tick, calls, fire, jobs } = runtime('toast')
+  const page = api.__CreatePage()
+  const toast = api.createToast(page, { content: node('message') })
+  toast.show()
+  const layer = toast.element.children[0]
+  fire(layer, 'layoutchange', { top: 96, height: 64 })
+  tick()
+  toast.hide()
+  calls[0].reply({ code: 0, data: { top: 64 } })
+  assert.match(layer.style, /opacity:0/)
+  tick()
+  assert.equal(page.children.length, 0)
+  assert.equal(jobs.size, 0)
+})
+
+test('destroy cancels pending native paint callbacks before entry', () => {
+  for (const name of ['sheet', 'toast']) {
+    const { api, node, tick, calls, fire, jobs } = runtime(name)
+    const page = api.__CreatePage()
+    const options = { content: node('body'), enterDelayFrames: 0 }
+    const surface = name === 'sheet'
+      ? api.createSheet(page, options)
+      : api.createToast(page, options)
+    surface.show()
+    if (name === 'toast') {
+      fire(surface.element.children[0], 'layoutchange', { top: 96, height: 64 })
+      calls[0].reply({ code: 0, data: { top: 64 } })
+    }
+    tick()
+    assert.equal(jobs.size, 1)
+    surface.destroy()
+    assert.equal(jobs.size, 0)
+    assert.equal(page.children.length, 0)
+  }
 })

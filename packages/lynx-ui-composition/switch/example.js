@@ -4,18 +4,28 @@
 
 import '../../../apps/examples/Switch/Basic/index.css'
 import { hitSlop } from '../../../apps/examples/Switch/shared/hitSlop.ts'
-import { append, text, view } from '../shared/elements.js'
+import { append, attributes, styled, text, view } from '../shared/elements.js'
 import { canvas, example } from '../shared/example.js'
 
 import { createSwitch } from './index.js'
 
 example(root => {
   function row(label, props) {
+    // Keep the shadow on a child. On iOS a shadow on the translating layer
+    // can leave a second thumb visible after the width transition ends.
+    const face = attributes(view('switch-thumb'), { flatten: false })
+    styled(
+      face,
+      'top:0;left:0;width:100%;height:100%;transform:none;transition:none',
+    )
     const control = createSwitch({
       className: 'switch',
       trackClass: 'switch-track',
       thumbClass: 'switch-thumb',
-      thumbMotion: { inset: 3, width: 22, pressedWidth: 33, travel: 20 },
+      thumb: styled(
+        view('', face),
+        'box-shadow:none;background-color:transparent',
+      ),
       label,
       hitSlop,
       trackStyle: 'border-radius:9999px',
