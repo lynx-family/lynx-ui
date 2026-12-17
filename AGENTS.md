@@ -160,6 +160,10 @@ The required `Done` check from the `Test` workflow must be reported for every pu
 `main`, including documentation-only and changeset-only pull requests. Do not add pull request path
 filters that can skip the entire workflow.
 
+Use shallow checkouts for CI checks that only read the current revision. For checks
+that compare commits or release tags, fetch history with `filter: blob:none` so
+Git downloads historical file contents on demand.
+
 ```bash
 # Build all packages
 pnpm run build
