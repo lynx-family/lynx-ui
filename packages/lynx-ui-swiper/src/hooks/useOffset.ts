@@ -284,6 +284,7 @@ function useOffset(
   function easingTo(start: number, end: number, onFinished?: () => void) {
     'main thread'
     if (safeEqualMT(start, end)) {
+      cancelAnimation()
       onFinished?.()
       return
     }

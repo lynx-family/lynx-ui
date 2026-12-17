@@ -217,3 +217,32 @@ it('skips rAF on vertical release and exact page landings while updating onChang
     mainGlobal.requestAnimationFrame = original
   }
 })
+
+it('cancels a pending swipe when the next request targets the current page', async () => {
+  const swiperRef: { current: SwiperRef | null } = { current: null }
+  render(swiperElement({ swiperRef }))
+  const mainGlobal = lynxTestingEnv.mainThread.globalThis
+  const frameId = 42
+  const request = vi.spyOn(mainGlobal, 'requestAnimationFrame').mockReturnValue(
+    frameId,
+  )
+  const cancel = vi.spyOn(mainGlobal, 'cancelAnimationFrame')
+  try {
+    await act(async () => {
+      swiperRef.current!.swipeNext()
+      await Promise.resolve()
+    })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(cancel).not.toHaveBeenCalled()
+
+    await act(async () => {
+      swiperRef.current!.swipeTo(0, { animate: true })
+      await Promise.resolve()
+    })
+    expect(cancel).toHaveBeenCalledWith(frameId)
+    expect(request).toHaveBeenCalledTimes(1)
+  } finally {
+    request.mockRestore()
+    cancel.mockRestore()
+  }
+})
