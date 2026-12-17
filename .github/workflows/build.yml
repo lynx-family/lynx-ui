@@ -3,6 +3,9 @@ name: Build
 on:
   workflow_call:
     inputs:
+      upload-turbo-cache:
+        default: false
+        type: boolean
       upload-package-artifacts:
         default: false
         required: false
@@ -89,11 +92,6 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-      - name: Turbo Cache
-        uses: lynx-infra/cache@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
-        with:
-          path: .turbo
-          key: turbo-v4-${{ runner.os }}-${{ github.sha }}
       - name: Install
         run: |
           npm install -g corepack@latest
@@ -105,6 +103,17 @@ jobs:
           pnpm turbo build --summarize
         env:
           NODE_OPTIONS: --max-old-space-size=32768
+      - name: Upload Turbo build cache
+        if: inputs.upload-turbo-cache
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: turbo-build-cache
+          path: .turbo/cache
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
       - name: Pack Package Artifacts
         if: inputs.upload-package-artifacts
         run: |

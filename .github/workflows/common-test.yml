@@ -39,13 +39,11 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Turbo Cache
-        uses: lynx-infra/cache@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
+      - name: Download Turbo build cache
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
-          path: .turbo
-          # We have to be strict here to make sure getting the cache of build-all
-          key: turbo-v4-${{ runner.os }}-${{ github.sha }}
-          fail-on-cache-miss: true
+          name: turbo-build-cache
+          path: .turbo/cache
       - name: Install
         run: |
           npm install -g corepack@latest
