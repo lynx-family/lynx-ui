@@ -17,8 +17,10 @@ import { createSwiper } from './index.js'
 export const SwiperItem = p => p.children
 export function Swiper(p) {
   const current = useLatest(p)
+  const layout = [p.data.length, p.loop, p.RTL, p.itemHeight]
+  const group = 'items-' + layout.join('-') + '-'
   const items = p.data.map((item, index) =>
-    one(p.children({ index, item }), 'items' + p.data.length + '-' + index)
+    one(p.children({ index, item }), group + index)
   )
   const { align = 'center', spaceBetween = 0 } = p.modeConfig ?? {}
   const api = useControl(
@@ -40,7 +42,7 @@ export function Swiper(p) {
       )
       return control
     },
-    [items.length, p.loop, p.RTL],
+    layout,
     p.ref,
   )
   useEffect(() => {

@@ -874,3 +874,18 @@ test('the dialog close action can be nested inside a row of buttons', () => {
   assert.ok(!find(root, 'dialog-action-muted'))
   page.destroy()
 })
+
+test('a percentage-sized lazy slide has a measurable frame before mounting', () => {
+  const { api, node } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: [0, 1],
+    itemHeight: 250,
+    itemWidth: 220,
+    renderItem: () => node('placeholder'),
+  })
+  const track = swiper.element.children[0]
+  assert.match(track.style, /height:250px/)
+  assert.match(track.children[0].style, /height:250px/)
+  swiper.destroy()
+})

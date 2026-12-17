@@ -19,6 +19,7 @@ export function createSwiper(
     renderItem,
     initialIndex = 0,
     itemWidth,
+    itemHeight,
     spaceBetween = 0,
     align = 'center',
     duration = 300,
@@ -37,6 +38,9 @@ export function createSwiper(
     'block-native-event': blockNativeEvent,
     flatten: false,
   })
+  // Percentage-height placeholders need a definite track before they can
+  // measure visibility. Leave variable-height tracks sized by their children.
+  const height = itemHeight > 0 ? ';height:' + itemHeight + 'px' : ''
   const row = attributes(view(''), { flatten: false })
   const items = data.map((item, i) => {
     const card = view('', renderItem(item, i))
@@ -79,7 +83,7 @@ export function createSwiper(
       styled(
         row,
         'display:flex;flex-direction:row;direction:ltr;overflow:visible;flex-shrink:0'
-          + alignment,
+          + alignment + height,
       )
       items.forEach((node, i) => {
         let progress = i - index + delta * direction / distance
@@ -95,8 +99,8 @@ export function createSwiper(
         const ms = animate && !jump ? duration : 0
         styled(
           node,
-          'width:' + itemWidth
-            + 'px;position:relative;flex-shrink:0;overflow:visible;z-index:'
+          'width:' + itemWidth + 'px' + height
+            + ';position:relative;flex-shrink:0;overflow:visible;z-index:'
             + (style?.zIndex ?? style?.['z-index'] ?? (items.length - i))
             + ';transform:translateX(' + x + 'px) ' + (style?.transform ?? '')
             + ';opacity:' + (style?.opacity ?? 1)
@@ -115,13 +119,13 @@ export function createSwiper(
         + Math.max(0, items.length * (itemWidth + spaceBetween) - spaceBetween)
         + 'px;flex-shrink:0;overflow:visible;gap:' + spaceBetween
         + 'px;transform:translateX(' + offset + 'px);transition:transform '
-        + (animate ? duration : 0) + 'ms ease-out' + alignment,
+        + (animate ? duration : 0) + 'ms ease-out' + alignment + height,
     )
     flush()
   }
   function layout() {
     items.forEach(node =>
-      styled(node, 'width:' + itemWidth + 'px;flex-shrink:0')
+      styled(node, 'width:' + itemWidth + 'px;flex-shrink:0' + height)
     )
     paint()
   }
