@@ -1,0 +1,8 @@
+{
+  "component": "InputOTP",
+  "cases": [
+    "Capabilities",
+    "KeyboardAware",
+    "RTL"
+  ]
+}

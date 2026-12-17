@@ -62,7 +62,7 @@ export function createList(options) {
   }
   const element = __CreateList(pageId(), render, () => {}, {}, batch)
   if (className) __SetClasses(element, className)
-  styled(element, style)
+  styled(element, options.enableRTL ? (style ?? '') + ';direction:rtl' : style)
   attributes(element, {
     'experimental-batch-render-strategy': estimatedItemSize > 0 ? 1 : undefined,
     'custom-list-name': 'list-container',

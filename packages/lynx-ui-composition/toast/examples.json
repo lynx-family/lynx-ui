@@ -1,0 +1,10 @@
+{
+  "component": "Toast",
+  "cases": [
+    "Custom",
+    "StaticBasic",
+    "StaticCustomAnimation",
+    "Draggable",
+    "DraggableStaticBasic"
+  ]
+}

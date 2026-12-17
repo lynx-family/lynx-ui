@@ -1,0 +1,6 @@
+{
+  "component": "SwipeAction",
+  "cases": [
+    "WithScrollView"
+  ]
+}

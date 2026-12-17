@@ -1,0 +1,12 @@
+{
+  "component": "Sortable",
+  "cases": [
+    "Performance",
+    "WithScrollView",
+    "ScrollableBoundary",
+    "ShortScrollView",
+    "NoBoundary",
+    "DisableSorting",
+    "DisableItems"
+  ]
+}

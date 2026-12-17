@@ -1723,6 +1723,12 @@ importers:
       esbuild:
         specifier: 0.28.0
         version: 0.28.0
+      postcss:
+        specifier: 8.5.14
+        version: 8.5.14
+      tailwindcss:
+        specifier: catalog:tailwind
+        version: 3.4.17
       vitest:
         specifier: 'catalog:'
         version: 2.1.9(@types/node@24.12.4)(jsdom@25.0.1)(terser@5.47.1)

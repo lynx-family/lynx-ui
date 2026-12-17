@@ -1,0 +1,12 @@
+{
+  "component": "Slider",
+  "cases": [
+    "Controlled",
+    "PriceRange",
+    "Shapes",
+    "Facade",
+    "DynamicWidth",
+    "Progress",
+    "WithScrollView"
+  ]
+}

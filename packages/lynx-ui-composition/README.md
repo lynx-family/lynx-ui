@@ -17,7 +17,15 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 Open `http://127.0.0.1:18771/tooltip.lynxml` in an Android host with LynXML support. Replace `tooltip` with any composition directory name. The generated pages target engine version 4.2 and require the native elements used by each example.
 
-Compare each page with its corresponding `Basic` example. [ScrollCoordinator](scroll-coordinator/example.js) follows [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List). [Overlay](overlay/example.js) and [Presence](presence/example.js) demonstrate the [Dialog/Basic](../../apps/examples/Dialog/Basic) interaction independently.
+Compare each primary page with its corresponding `Basic` example. [ScrollCoordinator](scroll-coordinator/example.js) follows [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List). [Overlay](overlay/example.js) and [Presence](presence/example.js) demonstrate the [Dialog/Basic](../../apps/examples/Dialog/Basic) interaction independently.
+
+## Additional examples
+
+The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the manifests with the enabled entries in each example configuration.
+
+For additional cases, each composition keeps a list in `examples.json` and binds the controls in `examples.js`. For example, [Slider](slider/examples.json) maps [PriceRange](../../apps/examples/Slider/PriceRange) to `dist/slider-price-range.lynxml`. The shared PreCommitHook example lives under `shared`.
+
+The example build compiles the original TSX, handlers, data and CSS against the local factories. The small adapter in `shared/fixtures` implements the JSX and hook operations used by these examples on the main thread. Its thread helpers run callbacks locally. It does not provide a general React reconciler or model ReactLynx hydration. The standalone factories do not import this adapter. Compare native behavior separately, especially keyboard handling, nested gestures, spring motion, and list recycling. Rendering a page in the test VM checks its lifecycle but cannot establish visual parity.
 
 ## Runtime
 
@@ -36,6 +44,6 @@ The build bundles each page into a single inline `<script thread="main">` so it 
 
 Call the factories inside `renderPage`. For example, the [Tooltip page](tooltip/example.js) passes the node returned by [createButton](button/index.js) as its trigger. The page supplies the content, styles and callbacks. The tooltip mounts itself on its parent and returns controls such as `show()`, `hide()` and `toggle()`. Call `destroy()` when removing an instance that owns timers or page listeners.
 
-LazyComponent and DeferredComponent also include an inline `<script thread="background">`. When assembling a page manually, include `dist/mount.background.js` once in the background script. LazyComponent sends measured rectangles to the background runtime for visibility checks. DeferredComponent waits for layout, then requests additional frame boundaries through the background runtime. A zero-frame delay mounts immediately. Node creation, input and painting stay on the main thread. These two pages require the host's `getJSContext` and `getCoreContext` event bridge.
+130 pages use only the main thread. The two LazyComponent pages, the two DeferredComponent pages and Swiper/Lazy also include an inline `<script thread="background">`. When assembling a page manually, include `dist/mount.background.js` once in the background script. LazyComponent sends measured rectangles to the background runtime for visibility checks. DeferredComponent waits for layout, then requests additional frame boundaries through the background runtime. A zero-frame delay mounts immediately. Node creation, input and painting stay on the main thread. These five pages require the host's `getJSContext` and `getCoreContext` event bridge.
 
 The tests execute the generated pages in separate simulated main and background contexts. Check native rendering and gestures on a device as well.

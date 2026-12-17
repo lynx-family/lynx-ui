@@ -31,6 +31,7 @@ export function runtime(...names) {
     return next
   }
   function clear(id) {
+    if (id == null) return
     assert.equal(typeof id, 'number')
     jobs.delete(id)
   }
@@ -40,6 +41,8 @@ export function runtime(...names) {
     }
   }
   const api = createContext({
+    setInterval: later,
+    clearInterval: clear,
     setTimeout: later,
     clearTimeout: clear,
     requestAnimationFrame: later,
@@ -76,6 +79,9 @@ export function runtime(...names) {
       assert.equal(parent, child.parent)
       parent.children.splice(parent.children.indexOf(child), 1)
       child.parent = null
+    },
+    __SetID(el, id) {
+      el.domId = id
     },
     __SetAttribute(el, key, value) {
       el.attrs[key] = value
@@ -123,6 +129,7 @@ export function runtime(...names) {
   const native = target()
   const engine = target()
   const app = { callDestroyLifetimeFun() {} }
+  api.SystemInfo = { pixelWidth: 1179, pixelHeight: 2556, pixelRatio: 3 }
   api.lynx = { getEngine: () => engine, getNative: () => native }
   function installWorker(source) {
     const main = target()
@@ -157,8 +164,8 @@ export function runtime(...names) {
     const background = [
       ...source.matchAll(/<script thread="background">([\s\S]*?)<\/script>/g),
     ]
-    const usesWorker = ['lazy-component.lynxml', 'deferred-component.lynxml']
-      .includes(file)
+    const usesWorker =
+      /^(?:lazy-component|deferred-component)(?:-|\.)|^swiper-lazy\./.test(file)
     assert.equal(background.length, usesWorker ? 1 : 0)
     if (usesWorker) installWorker(background[0][1])
     else assert.doesNotMatch(source, /lynx-ui\.mount/)
@@ -168,7 +175,13 @@ export function runtime(...names) {
     assert.equal(scripts.length, 1)
     runInContext(scripts[0][1], api)
     api.renderPage()
-    assert.ok(page.children[0].children.length > 0)
+    const root = page.children[0]
+    if (root.children.length === 0 && root.events.has('layoutchange')) {
+      fire(root, 'layoutchange', { width: 393, height: 852 })
+      const snapshot = [...jobs]
+      for (const [id, fn] of snapshot) if (jobs.delete(id)) fn()
+    }
+    assert.ok(root.children.length > 0)
   }
   if (
     names.some(name => ['lazy-component', 'deferred-component'].includes(name))

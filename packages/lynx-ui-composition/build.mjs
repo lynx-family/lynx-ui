@@ -7,6 +7,9 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { build } from 'esbuild'
+import postcss from 'postcss'
+import tailwind from 'tailwindcss'
+import loadConfig from 'tailwindcss/loadConfig.js'
 
 const directories = await readdir('.')
 const names = directories.filter(name => existsSync(resolve(name, 'index.js')))
@@ -31,6 +34,8 @@ const background = await inline('bts') + '\n'
   + await readFile('shared/mount.background.js', 'utf8')
 await mkdir('dist', { recursive: true })
 await writeFile('dist/mount.background.js', background)
+const pages = {}
+const layoutDefaults = new Map()
 for (const name of names) {
   // A standalone script exposes just this module's named factories on the main thread.
   await build({
@@ -49,16 +54,74 @@ ${main}
     },
     outfile: `dist/${name}.js`,
   })
-  const { outputFiles } = await build({
-    entryPoints: [`${name}/example.js`],
-    bundle: true,
-    write: false,
-    format: 'iife',
-    outdir: 'dist',
-    legalComments: 'none',
-  })
-  const source = ext => outputFiles.find(file => file.path.endsWith(ext)).text
-  const worker = name === 'lazy-component' || name === 'deferred-component'
+  pages[name] = `./${name}/example.js`
+}
+function kebab(value) {
+  return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+}
+
+// Compile the actual example trees and handlers against composition bindings.
+// These aliases apply only to examples. No ReactLynx bundle is embedded.
+for (const name of [...names, 'shared']) {
+  const path = `${name}/examples.json`
+  if (!existsSync(path)) continue
+  const { component, cases, layout = {} } = JSON.parse(
+    await readFile(path, 'utf8'),
+  )
+  for (const entry of cases) {
+    const id = kebab(component) + '-' + kebab(entry)
+    if (pages[id]) throw new Error('Duplicate example ' + id)
+    layoutDefaults.set(id, layout[entry] ?? 'column')
+    pages[id] = `../../apps/examples/${component}/${entry}/index.tsx`
+  }
+}
+const { outputFiles } = await build({
+  entryPoints: pages,
+  bundle: true,
+  write: false,
+  format: 'iife',
+  outdir: 'dist',
+  legalComments: 'none',
+  target: 'es2017',
+  jsx: 'transform',
+  define: {
+    'lynx.__globalProps': 'demoGlobalProps',
+    'lynx.querySelector': 'demoSelector',
+    'SystemInfo': 'demoSystem',
+  },
+  jsxFactory: 'jsx',
+  jsxFragment: 'Fragment',
+  tsconfigRaw: { compilerOptions: { jsx: 'react' } },
+  inject: [resolve('shared/fixtures/jsx.js')],
+  alias: {
+    '@lynx-js/react': resolve('shared/fixtures/jsx.js'),
+    '@lynx-js/lynx-ui': resolve('shared/fixtures/controls.js'),
+    '@lynx-js/motion/mini': resolve('shared/fixtures/motion.js'),
+  },
+})
+const sources = new Map(outputFiles.map(file => [file.path, file.text]))
+for (const name of Object.keys(pages)) {
+  const source = ext => sources.get(resolve('dist', name + ext)) ?? ''
+  let styles = source('.css')
+  if (styles.includes('@tailwind ')) {
+    const folder = resolve(pages[name], '..', '..')
+    const config = loadConfig(resolve(folder, 'tailwind.config.ts'))
+    config.content = [
+      resolve(folder, '[A-Z]*/**/*.tsx'),
+      resolve(folder, 'shared/**/*.tsx'),
+    ]
+    const compiled = await postcss([tailwind(config)]).process(styles, {
+      from: undefined,
+    })
+    styles = compiled.css
+  }
+  // Raw LynXML views and TSX fixtures have different implicit child layout.
+  // Type selectors keep explicit class/inline directions authoritative.
+  const layout = layoutDefaults.get(name)
+  if (layout) styles = 'view { flex-direction: ' + layout + '; }\n' + styles
+  const script = source('.js')
+  if (!script) throw new Error('No script for ' + name)
+  const worker = script.includes('lynx-ui.mount')
     ? `<script thread="background">\n${background}</script>\n`
     : ''
   await writeFile(
@@ -66,12 +129,16 @@ ${main}
     `<!doctype lynx>
 <lynx engine-version="4.2">
 <style>
-${source('.css')}</style>
+${styles}</style>
 <script thread="main">
 ${main}
-${source('.js')}</script>
+${script}</script>
 ${worker}</lynx>
 `,
   )
 }
-console.info(`Built ${names.length} compositions and examples`)
+console.info(
+  `Built ${names.length} compositions and ${
+    Object.keys(pages).length
+  } examples`,
+)

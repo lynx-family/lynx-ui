@@ -20,17 +20,21 @@ export function createTabGroup(
     data,
     className,
     itemClass,
+    tabsItemWrapperClass,
     indicator,
     renderItem,
     initialIndex = 0,
+    instant = false,
+    indicatorAnimation,
     onTabChanged,
     onClickItem,
   },
 ) {
   let selected = data[initialIndex] === undefined ? 0 : initialIndex
   const bar = styled(
-    view(''),
-    'display:flex;flex-direction:row;width:max-content;height:100%',
+    view(tabsItemWrapperClass),
+    'display:flex;flex-direction:row;height:100%;'
+      + (tabsItemWrapperClass ? '' : 'width:max-content'),
   )
   const scroll = createScrollView({
     className,
@@ -59,7 +63,11 @@ export function createTabGroup(
       })
       animate = false
     }
-    slide.set(target, animate ? 420 : 0, t => spring(t * 0.42))
+    slide.set(
+      target,
+      animate ? 420 : 0,
+      t => spring(t * 0.42, indicatorAnimation),
+    )
   }
   const items = data.map((value, i) => {
     const item = attributes(view(itemClass, renderItem(value, i)), {
@@ -99,13 +107,13 @@ export function createTabGroup(
       styled(indicator, 'position:absolute;bottom:0;left:0;width:0px'),
     )
   }
-  function select(i) {
+  function select(i, smooth = !instant) {
     if (!items[i]) return
     __InvokeUIMethod(items[i], 'scrollIntoView', {
       scrollIntoViewOptions: {
         block: 'center',
         inline: 'center',
-        behavior: 'smooth',
+        behavior: smooth ? 'smooth' : 'instant',
       },
     }, () => {})
     if (selected === i) return
@@ -116,7 +124,7 @@ export function createTabGroup(
       position(false)
     }
     selected = i
-    position(true)
+    position(smooth)
     variants(items[i], itemClass, { selected: true })
     onTabChanged?.(i)
     flush()

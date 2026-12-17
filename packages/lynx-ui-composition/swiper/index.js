@@ -22,6 +22,12 @@ export function createSwiper(
     spaceBetween = 0,
     align = 'center',
     duration = 300,
+    rtl = false,
+    loop = false,
+    customAnimation,
+    customAnimationFirstScreen,
+    mode = 'normal',
+    trackStyle,
     blockNativeEvent = false,
     onChange,
   },
@@ -32,13 +38,75 @@ export function createSwiper(
     flatten: false,
   })
   const row = attributes(view(''), { flatten: false })
-  const items = data.map((item, i) => view('', renderItem(item, i)))
-  append(element, append(row, ...items))
+  const items = data.map((item, i) => {
+    const card = view('', renderItem(item, i))
+    if (customAnimation) attributes(card, { flatten: false })
+    return card
+  })
+  // For stacked cards paint the initial back-to-front order even on hosts
+  // that composite transformed siblings in insertion order.
+  const slots = []
+  if (customAnimationFirstScreen) {
+    const stack = items.map((node, i) => ({
+      node,
+      index: i,
+      order: customAnimationFirstScreen(i - initialIndex, i)?.zIndex ?? i,
+    }))
+    stack.sort((a, b) => a.order - b.order)
+    stack.forEach(({ index }, slot) => {
+      slots[index] = slot
+    })
+    append(element, append(row, ...stack.map(entry => entry.node)))
+  } else append(element, append(row, ...items))
   let width = 0
-  const normalize = i => clamp(i, 0, Math.max(0, items.length - 1))
+  const direction = rtl ? -1 : 1
+  const normalize = i =>
+    loop && items.length > 0
+      ? ((i % items.length) + items.length) % items.length
+      : clamp(i, 0, Math.max(0, items.length - 1))
   let index = normalize(initialIndex)
+  const lastPositions = []
   function paint(delta = 0, animate = false) {
     const anchor = align === 'center' ? 0.5 : (align === 'end' ? 1 : 0)
+    const distance = itemWidth + spaceBetween
+    const start = (width - itemWidth) * (rtl ? 1 - anchor : anchor)
+    const alignment = trackStyle?.alignItems
+      ? ';align-items:' + trackStyle.alignItems
+      : ''
+    if (loop || rtl || customAnimation) {
+      // Keep the row in flow to measure variable heights. Each card paints
+      // independently so a wrap can move a distant card without crossing the viewport.
+      styled(
+        row,
+        'display:flex;flex-direction:row;direction:ltr;overflow:visible;flex-shrink:0'
+          + alignment,
+      )
+      items.forEach((node, i) => {
+        let progress = i - index + delta * direction / distance
+        if (loop) progress -= Math.round(progress / items.length) * items.length
+        const style = customAnimation?.(progress, i)
+        const x = (mode === 'custom'
+          ? (rtl ? width - itemWidth : 0)
+          : start + progress * direction * distance)
+          - (slots[i] ?? i) * itemWidth
+        const jump = loop
+          && Math.abs(lastPositions[i] - progress) > items.length / 2
+        lastPositions[i] = progress
+        const ms = animate && !jump ? duration : 0
+        styled(
+          node,
+          'width:' + itemWidth
+            + 'px;position:relative;flex-shrink:0;overflow:visible;z-index:'
+            + (style?.zIndex ?? style?.['z-index'] ?? (items.length - i))
+            + ';transform:translateX(' + x + 'px) ' + (style?.transform ?? '')
+            + ';opacity:' + (style?.opacity ?? 1)
+            + ';transition:transform ' + ms + 'ms ease-out,opacity ' + ms
+            + 'ms ease-out',
+        )
+      })
+      flush()
+      return
+    }
     const offset = (width - itemWidth) * anchor
       - index * (itemWidth + spaceBetween) + delta
     styled(
@@ -47,7 +115,7 @@ export function createSwiper(
         + Math.max(0, items.length * (itemWidth + spaceBetween) - spaceBetween)
         + 'px;flex-shrink:0;overflow:visible;gap:' + spaceBetween
         + 'px;transform:translateX(' + offset + 'px);transition:transform '
-        + (animate ? duration : 0) + 'ms ease-out',
+        + (animate ? duration : 0) + 'ms ease-out' + alignment,
     )
     flush()
   }
@@ -94,9 +162,9 @@ export function createSwiper(
       const last = samples[samples.length - 1]
       const speed =
         first && first.time < last.time && Date.now() - first.time < 500
-          ? 1000 * (last.dx - first.dx) / (last.time - first.time)
+          ? direction * 1000 * (last.dx - first.dx) / (last.time - first.time)
           : 0
-      const position = index - dx / (itemWidth + spaceBetween)
+      const position = index - direction * dx / (itemWidth + spaceBetween)
       if (speed < -300) swipeTo(Math.floor(position + 1.05))
       else if (speed > 300) swipeTo(Math.ceil(position - 1.05))
       else swipeTo(Math.round(position))

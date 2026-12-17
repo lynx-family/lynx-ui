@@ -4,12 +4,19 @@
 
 import { flush } from './elements.js'
 
-// Unit step response for the indicator and sheet spring in lynx-ui
-// (stiffness 300, damping 30, mass 1).
-export function spring(t) {
-  const angle = Math.sqrt(75) * t
-  return 1 - Math.exp(-15 * t)
-      * (Math.cos(angle) + Math.sqrt(3) * Math.sin(angle))
+// Unit step response for springs below, at, or above critical damping.
+export function spring(t, { stiffness = 300, damping = 30, mass = 1 } = {}) {
+  const decay = damping / (2 * mass)
+  const delta = stiffness / mass - decay * decay
+  if (Math.abs(delta) < 1e-6) return 1 - Math.exp(-decay * t) * (1 + decay * t)
+  const w = Math.sqrt(Math.abs(delta))
+  if (delta < 0) {
+    return 1
+      - ((decay + w) * Math.exp((w - decay) * t)
+          - (decay - w) * Math.exp((-w - decay) * t)) / (2 * w)
+  }
+  return 1
+    - Math.exp(-decay * t) * (Math.cos(w * t) + decay / w * Math.sin(w * t))
 }
 
 // A new target starts from the last painted value, including on gesture takeover.

@@ -13,10 +13,11 @@ import {
   view,
 } from './elements.js'
 
-function position(anchor, size, side, gap) {
+function position(anchor, size, side, gap, alignment) {
   const { left, top, width, height } = anchor
-  const centerX = left + (width - size.width) / 2
-  const centerY = top + (height - size.height) / 2
+  const fraction = alignment === 'start' ? 0 : (alignment === 'end' ? 1 : 0.5)
+  const centerX = left + (width - size.width) * fraction
+  const centerY = top + (height - size.height) * fraction
   switch (side) {
     case 'top':
       return [centerX, top - size.height - gap]
@@ -82,10 +83,30 @@ export function anchor(parent, options) {
     if (!props.show || !bounds?.width || !size?.width || !size.height) return
     cancel()
     const { position: side = 'bottom', gap = 5, arrowSize = 0 } = props
-    const [x, y] = position(bounds, size, side, gap + arrowSize)
+    let [x, y] = position(
+      bounds,
+      size,
+      side,
+      gap + arrowSize,
+      props.alignment,
+    )
+    if (props.fixed) {
+      const screen = LynxRuntime.getSystemInfo()
+      if (screen?.pixelRatio) {
+        x = Math.max(
+          0,
+          Math.min(x, screen.pixelWidth / screen.pixelRatio - size.width),
+        )
+        y = Math.max(
+          0,
+          Math.min(y, screen.pixelHeight / screen.pixelRatio - size.height),
+        )
+      }
+    }
     styled(
       bubble,
-      'position:absolute;top:0;left:0;width:max-content;overflow:visible;transform:translate('
+      'position:' + (props.fixed ? 'fixed' : 'absolute')
+        + ';top:0;left:0;width:max-content;overflow:visible;transform:translate('
         + x + 'px,' + y + 'px)',
     )
     placed = true
@@ -108,7 +129,7 @@ export function anchor(parent, options) {
     if (!props.fixToId) {
       measure(root, rect => {
         if (token !== revision || bounds || !rect.width) return
-        bounds = { ...rect, left: 0, top: 0 }
+        bounds = props.fixed ? rect : { ...rect, left: 0, top: 0 }
         place()
       })
       return
@@ -135,6 +156,11 @@ export function anchor(parent, options) {
   const off = [
     listen(root, 'layoutchange', event => {
       if (props.fixToId || !detail(event).width) return
+      if (props.fixed) {
+        bounds = null
+        if (props.show) readMissing()
+        return
+      }
       bounds = { ...detail(event), top: 0, left: 0 }
       place()
     }),
@@ -213,7 +239,7 @@ export function anchor(parent, options) {
     placed = false
     size = null
     if (props.show) {
-      if (props.fixToId) bounds = null
+      if (props.fixToId || props.fixed) bounds = null
       styled(
         bubble,
         'position:absolute;top:0;left:0;width:max-content;visibility:hidden;overflow:visible',
