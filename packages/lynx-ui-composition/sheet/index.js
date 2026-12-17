@@ -14,11 +14,20 @@ export function createSheet(parent, options) {
     initialSnap = 0,
     duration = 220,
   } = options
+  // Percentage snap points use the screen height, including the host insets.
+  const info = globalThis.lynx?.SystemInfo
+  const screenHeight = info?.pixelRatio > 0
+    ? info.pixelHeight / info.pixelRatio
+    : undefined
   let index = initialSnap
   let height = 0
   const panel = view(contentClass, content)
   function paint(offset, animate = true) {
-    const size = snapPoints[index]
+    const point = snapPoints[index]
+    const size =
+      screenHeight && typeof point === 'string' && point.endsWith('%')
+        ? screenHeight * Number.parseFloat(point) / 100
+        : point
     styled(
       panel,
       'position:absolute;left:0;bottom:0;width:100%;height:'

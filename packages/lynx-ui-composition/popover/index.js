@@ -8,7 +8,6 @@ import { listen } from '../shared/elements.js'
 export function createPopover(parent, options) {
   const popover = anchor(parent, {
     show: options.defaultShow ?? false,
-    onOutsideClicked: () => popover.hide(),
     ...options,
   })
   let destroyed = false

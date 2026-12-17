@@ -4,7 +4,7 @@
 
 import '../../../apps/examples/Slider/Basic/index.css'
 import { formatPercentage } from '../../../apps/examples/Slider/shared/formatPercentage.ts'
-import { append, setText, text, view } from '../shared/elements.js'
+import { append, setText, styled, text, view } from '../shared/elements.js'
 import { canvas, example } from '../shared/example.js'
 
 import { createSlider } from './index.js'
@@ -27,12 +27,17 @@ example(root => {
       onValueChange: value => setText(label, formatPercentage(value)),
     })
     if (enableRTL) __SetInlineStyles(label, 'align-self:flex-end')
-    return view(enableRTL ? 'row rtl-card' : 'row', label, slider.element)
+    return styled(
+      view(enableRTL ? 'row rtl-card' : 'row', label, slider.element),
+      'overflow:visible',
+    )
+  }
+  function section(...children) {
+    return styled(view('section', ...children), 'overflow:visible')
   }
   append(
     canvas(root, 'berry'),
-    view(
-      'section',
+    section(
       text('title', 'Variant'),
       text(
         'desc',
@@ -41,8 +46,7 @@ example(root => {
       row(0.68),
       row(0.45, true),
     ),
-    view(
-      'section',
+    section(
       text('title', 'RTL'),
       text(
         'desc',

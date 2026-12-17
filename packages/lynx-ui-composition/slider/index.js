@@ -36,11 +36,16 @@ export function createSlider(
   )
   const fill = view(indicatorClass)
   const handle = view(thumbClass, thumb)
-  const element = attributes(view(className, track, fill, handle), {
-    flatten: false,
+  const rail = styled(
+    view('', track, fill, handle),
+    'position:relative;width:100%;height:100%;overflow:visible;z-index:0',
+  )
+  const element = attributes(view(className, rail), {
     accessible: true,
     'accessibility-traits': 'adjustable',
   })
+  // The thumb is centered on the endpoints and extends beyond the track.
+  styled(element, 'overflow:visible')
   variants(element, className, { disabled })
   let value
   let generation = 0
@@ -62,7 +67,8 @@ export function createSlider(
     )
     styled(
       handle,
-      'position:absolute;top:50%;left:' + (enableRTL ? 100 - percent : percent)
+      'position:absolute;z-index:1;top:50%;left:'
+        + (enableRTL ? 100 - percent : percent)
         + '%;transform:translate(-50%,-50%)',
     )
     __SetAttribute(element, 'accessibility-value', String(value))

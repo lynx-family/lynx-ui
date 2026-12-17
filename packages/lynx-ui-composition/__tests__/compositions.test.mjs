@@ -213,10 +213,14 @@ test('external tooltip anchors remain owned by the page', () => {
 })
 
 test('destroying a toast clears both presence and auto-close timers', () => {
-  const { api, node, jobs } = runtime('toast')
+  const { api, node, jobs, calls } = runtime('toast')
   const page = api.__CreatePage()
-  const toast = api.createToast(page, { content: node('message') })
+  const toast = api.createToast(page, {
+    content: node('message'),
+    autoCloseDelay: 2000,
+  })
   toast.show()
+  calls[0].reply({ code: 0, data: { top: 64 } })
   toast.show()
   assert.equal(jobs.size, 2)
   toast.destroy()
@@ -286,4 +290,108 @@ test('pagination can mount the same loading footer on successive pages', () => {
   assert.equal(footer.parent.parent, list)
   requests[1]([], false)
   assert.equal(footer.parent, null)
+})
+
+test('sheet resolves percentage snap points against the device screen', () => {
+  const { api, node } = runtime('sheet')
+  api.lynx = { SystemInfo: { pixelRatio: 3, pixelHeight: 2400 } }
+  const page = api.__CreatePage()
+  const sheet = api.createSheet(page, {
+    content: node('content'),
+    snapPoints: ['50%', 540],
+  })
+  sheet.open()
+  const panel = sheet.element.children[1]
+  assert.match(panel.style, /height:400px/)
+  sheet.snapTo(1)
+  assert.match(panel.style, /height:540px/)
+  sheet.destroy()
+})
+
+test('a fling includes cards already traversed before release and clamps at the end', () => {
+  const { api, node, fire } = runtime('swiper')
+  api.__CreatePage()
+  let time = 0
+  api.Date = { now: () => time }
+  const swiper = api.createSwiper({
+    data: ['a', 'b', 'c', 'd', 'e'],
+    renderItem: node,
+    initialIndex: 2,
+    itemWidth: 250,
+    spaceBetween: 16,
+  })
+  function swipe(distance, duration) {
+    fire(swiper.element, 'touchstart', { x: 0, y: 0 })
+    for (let i = 1; i <= 3; i++) {
+      time += duration / 3
+      fire(swiper.element, 'touchmove', { x: distance * i / 3, y: 0 })
+    }
+    fire(swiper.element, 'touchend', { x: distance, y: 0 })
+  }
+  swipe(-275, 360)
+  assert.equal(swiper.getIndex(), 4)
+  swipe(-100, 200)
+  assert.equal(swiper.getIndex(), 4)
+  swipe(275, 360)
+  assert.equal(swiper.getIndex(), 2)
+  swipe(160, 900)
+  assert.equal(swiper.getIndex(), 1)
+  swipe(-80, 900)
+  assert.equal(swiper.getIndex(), 1)
+})
+
+test('tabs center the selected native item, including a repeated tap after scrolling', () => {
+  const { api, node, calls } = runtime('tab-group')
+  api.__CreatePage()
+  const changes = []
+  const group = api.createTabGroup({
+    data: ['a', 'b', 'c'],
+    renderItem: node,
+    onTabChanged: i => changes.push(i),
+  })
+  group.select(2)
+  group.select(2)
+  group.select(4)
+  assert.deepEqual(changes, [2])
+  assert.equal(calls.length, 2)
+  for (const call of calls) {
+    assert.equal(call.name, 'scrollIntoView')
+    assert.equal(call.el.children[0].tag, 'c')
+    assert.equal(call.params.scrollIntoViewOptions.inline, 'center')
+  }
+})
+
+test('the basic popover stays open on outside taps unless a handler closes it', () => {
+  const { api, node, fire } = runtime('popover')
+  const page = api.__CreatePage()
+  const popover = api.createPopover(page, {
+    trigger: node('button'),
+    content: node('menu'),
+    defaultShow: true,
+  })
+  const root = popover.element
+  fire(root, 'layoutchange', { width: 60, height: 40 })
+  fire(root.children[1], 'layoutchange', { width: 90, height: 60 })
+  fire(page, 'tap')
+  assert.equal(popover.isOpen(), true)
+  popover.update({ onOutsideClicked: popover.hide })
+  fire(page, 'tap')
+  assert.equal(popover.isOpen(), false)
+})
+
+test('toast duration ends the slide without dismissing a controlled toast', () => {
+  const { api, node, tick, jobs, calls } = runtime('toast')
+  const page = api.__CreatePage()
+  const toast = api.createToast(page, {
+    content: node('message'),
+    duration: 200,
+  })
+  toast.show()
+  calls[0].reply({ code: 0, data: { top: 64 } })
+  tick()
+  assert.equal(toast.isOpen(), true)
+  assert.equal(jobs.size, 0)
+  toast.hide()
+  tick()
+  assert.equal(page.children.length, 0)
 })
