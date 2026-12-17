@@ -31,6 +31,17 @@ export interface TooltipRootProps {
    */
   show: boolean
   /**
+   * Enable RTL positioning. For top and bottom placements, `start` aligns the right edges,
+   * `end` aligns the left edges, and positive cross-axis offsets move left.
+   * CSS controls the content direction.
+   * @defaultValue false
+   * @Android
+   * @iOS
+   * @Harmony
+   * @zh 开启 RTL 定位。提示在上方或下方时，`start` 对齐右边缘，`end` 对齐左边缘，正的横向偏移量使提示向左移动。内容方向由 CSS 控制。
+   */
+  enableRTL?: boolean
+  /**
    * The trigger and positioned content.
    * @Android
    * @iOS

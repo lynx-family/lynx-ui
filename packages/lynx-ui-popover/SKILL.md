@@ -11,6 +11,13 @@
 
 ## 2. Behavior Contract
 
+### Logical alignment
+
+Set `enableRTL` on `PopoverRoot` to mirror horizontal alignment and offsets.
+With CSS inheritance enabled, set `direction: rtl` on the outer container for content layout.
+For top and bottom placements, `start` aligns the left edges by default and the right edges with `enableRTL`.
+Left and right placements keep their vertical alignment.
+
 ### Visibility Modes
 
 - **Controlled**: Parent passes `show` prop and handles `onVisibleChange` callback.

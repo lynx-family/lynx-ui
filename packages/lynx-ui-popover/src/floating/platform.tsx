@@ -16,6 +16,7 @@ export const popoverPlatform = (
   referenceRect: Rect,
   arrowRect: Rect,
   alternativeReference?: Rect, // If the anchor is set, use the alternativeReference
+  enableRTL = false,
 ): Platform => ({
   getClippingRect(element?: FindElementBy) {
     if (element && typeof element === 'string') {
@@ -56,8 +57,7 @@ export const popoverPlatform = (
     }
   },
 
-  // (TODO) fangzhou.fz: implement this later
-  isRTL(_element?: unknown) {
-    return false
+  isRTL() {
+    return enableRTL
   },
 })
