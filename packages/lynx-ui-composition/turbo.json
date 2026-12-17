@@ -1,0 +1,13 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/examples/**/Basic/**",
+        "$TURBO_ROOT$/apps/examples/**/shared/**",
+        "$TURBO_ROOT$/apps/examples/Swiper/Common/**"
+      ]
+    }
+  }
+}
