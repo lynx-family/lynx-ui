@@ -1,0 +1,24 @@
+{
+  "component": "Sheet",
+  "cases": [
+    "AutoHeight",
+    "Controlled",
+    "Directional",
+    "Imperative",
+    "Attached",
+    "Floating",
+    "FloatingFit",
+    "GestureScrollView",
+    "Transition",
+    "SurfaceRef",
+    "GestureList",
+    "GestureFixedFooter",
+    "GestureComposite",
+    "Positioner",
+    "SafeArea",
+    "Foldable",
+    "FoldableInsetSheet",
+    "FoldableInsetContent",
+    "FoldableInsetCloseButton"
+  ]
+}

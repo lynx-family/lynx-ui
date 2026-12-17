@@ -1,0 +1,65 @@
+// Copyright 2026 The Lynx Authors. All rights reserved.
+// Licensed under the Apache License Version 2.0 that can be found in the
+// LICENSE file in the root directory of this source tree.
+
+import { createScrollView } from '../scroll-view/index.js'
+import { styled, view } from '../shared/elements.js'
+import {
+  nodes,
+  raw,
+  useControl,
+  useLatest,
+  useRef,
+} from '../shared/fixtures/jsx.js'
+
+import { createSortable } from './index.js'
+
+export const SortableItem = 'view'
+export const SortableItemArea = 'view'
+export function SortableRoot(p) {
+  const data = useRef(p.data).current
+  const state = useLatest(p)
+  const rows = data.map((item, i) => {
+    let entry = p.children(item, i)
+    if (typeof entry.type === 'function') entry = entry.type(entry.props)
+    const parts = entry.props
+    const content = nodes(parts.children, 'item' + i)
+    return { parts, content }
+  })
+  const sort = useControl(() => {
+    const group = createSortable({
+      data,
+      className: p.scrollableContentClassName ?? p.className,
+      itemHeight: p.itemHeight ?? 64,
+      renderItem: (_, i) => {
+        const { parts, content } = rows[i]
+        const element = view(parts.className, ...content)
+        const handle = __QuerySelector(element, '.sortable-item-area', {})
+        return {
+          element,
+          handle,
+          disabled: parts.disabled || p.enableSorting === false,
+        }
+      },
+      onSortEnd: items => state.current.onSortEnd?.(items),
+    })
+    if (p.as !== 'ScrollView') {
+      styled(group.element, 'width:100%;display:flex;flex-direction:column')
+    }
+    if (p.boundaryId) __SetID(group.element, p.boundaryId)
+    if (p.as !== 'ScrollView') return group
+    const scroll = createScrollView({
+      content: group.element,
+      className: p.scrollableClassName,
+    })
+    if (p.scrollableBoundaryId) __SetID(scroll.element, p.scrollableBoundaryId)
+    return {
+      element: scroll.element,
+      destroy() {
+        scroll.destroy()
+        group.destroy()
+      },
+    }
+  })
+  return raw(sort.element)
+}

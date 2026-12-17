@@ -1,0 +1,7 @@
+{
+  "component": "Draggable",
+  "cases": [
+    "WithBounds",
+    "WithArea"
+  ]
+}

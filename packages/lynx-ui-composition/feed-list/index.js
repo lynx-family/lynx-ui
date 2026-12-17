@@ -6,6 +6,7 @@ import { createList } from '../list/index.js'
 import {
   append,
   attributes,
+  detail,
   listen,
   pageId,
   styled,
@@ -38,7 +39,7 @@ export function createFeedList(options) {
     if (!more && endFooter) return [...items, end]
     return items
   }
-  function load(refresh) {
+  function load(refresh, triggeredBy) {
     if (destroyed) return
     if (refresh && !onRefresh) return
     if (!refresh && (pending || !more || !onLoadMore)) return
@@ -54,7 +55,7 @@ export function createFeedList(options) {
       items = refresh ? next : items.concat(next)
       list.update(rows())
       if (refresh) __InvokeUIMethod(element, 'finishRefresh', {}, () => {})
-    })
+    }, triggeredBy)
   }
   const list = createList({
     ...options,
@@ -73,7 +74,11 @@ export function createFeedList(options) {
     },
   })
   append(element, list.element)
-  const stop = listen(element, 'startrefresh', () => load(true))
+  const stop = listen(
+    element,
+    'startrefresh',
+    e => load(true, detail(e)?.isManual ? 'drag' : 'startRefresh'),
+  )
   return {
     element,
     refresh: () => load(true),

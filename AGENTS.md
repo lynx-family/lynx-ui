@@ -28,7 +28,9 @@ This repository follows a standard Monorepo structure. Understanding this is cru
 
 - **`packages/lynx-ui-composition/`** contains the private LynXML workspace.
   Use `@lynx-js/lynx-runtime` for page inputs, page flushes, and MTS/BTS
-  messaging. Keep the factory and example together. Build with
+  messaging. Keep the factory and example together. List additional registered
+  cases in the component's `examples.json` and bind them in `examples.js`.
+  Keep the TSX fixture adapter out of standalone factories. Build with
   `pnpm turbo build --filter=@lynx-js/lynx-ui-composition` and verify with
   `pnpm --filter @lynx-js/lynx-ui-composition test`. Check the generated pages
   in a LynXML-capable host against the corresponding ReactLynx examples.

@@ -17,7 +17,15 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 在支持 LynXML 的 Android 宿主中打开 `http://127.0.0.1:18771/tooltip.lynxml`。把 `tooltip` 换成其他组件目录名即可切换示例。页面声明的引擎版本为 4.2，宿主还需支持示例用到的原生元素。
 
-大部分页面与同名组件的 `Basic` 示例对照。[ScrollCoordinator](scroll-coordinator/example.js) 对应 [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List)。[Overlay](overlay/example.js) 和 [Presence](presence/example.js) 分别用 [Dialog/Basic](../../apps/examples/Dialog/Basic) 的交互展示各自的能力。
+默认页面通常与同名组件的 `Basic` 示例对照。[ScrollCoordinator](scroll-coordinator/example.js) 对应 [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List)。[Overlay](overlay/example.js) 和 [Presence](presence/example.js) 分别用 [Dialog/Basic](../../apps/examples/Dialog/Basic) 的交互展示各自的能力。
+
+## 更多示例
+
+27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将清单与每个示例配置中启用的入口逐项核对。
+
+每个组件用目录内的 `examples.json` 列出附加示例，用 `examples.js` 绑定对应的组件。例如 [Slider](slider/examples.json) 会为 [PriceRange](../../apps/examples/Slider/PriceRange) 生成 `dist/slider-price-range.lynxml`。通用的 PreCommitHook 示例放在 `shared` 下。
+
+示例构建复用原有 TSX、事件处理函数、数据和样式，编译时绑定本地组合函数。`shared/fixtures` 只在示例中用到，负责在主线程执行这些页面用到的 JSX 和 Hook 操作。线程辅助函数在当前线程调用回调。这个适配层没有完整的 React 协调机制，也不模拟 ReactLynx 的 hydrate。独立导出的组合函数不依赖该适配层。虚拟机测试验证加载和生命周期，键盘、嵌套手势、弹簧动画和列表回收等行为仍需在原生宿主中对照验证。
 
 ## 运行时
 
@@ -36,6 +44,6 @@ import { createTooltip } from './index.js'
 
 在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/example.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
 
-LazyComponent 和 DeferredComponent 的示例还包含一个内联的 `<script thread="background">`。自行组装页面时，在后台脚本中引入一次 `dist/mount.background.js`。LazyComponent 把测量的矩形发给后台线程判断可见性。DeferredComponent 在布局后由后台线程调度剩余等待帧，延迟为零时直接挂载。节点创建、输入响应和绘制留在主线程。这两个页面需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
+130 个页面只运行主线程脚本。LazyComponent 和 DeferredComponent 各两个页面，再加上 Swiper/Lazy，共五个页面还包含一个内联的 `<script thread="background">`。自行组装页面时，在后台脚本中引入一次 `dist/mount.background.js`。LazyComponent 把测量的矩形发给后台线程判断可见性。DeferredComponent 在布局后由后台线程调度剩余等待帧，延迟为零时直接挂载。节点创建、输入响应和绘制留在主线程。这五个页面需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
 
 自动化测试在两个独立的模拟线程上下文中运行构建后的页面。原生渲染与手势交互还需在设备上验证。

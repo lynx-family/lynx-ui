@@ -29,7 +29,8 @@ export function createOverlay(parent, options) {
       styled(
         element,
         'position:fixed;top:0;left:0;width:100%;height:100%;z-index:' + level
-          + ';visibility:' + (phase === 'left' ? 'hidden' : 'visible'),
+          + ';' + (options.viewportStyle ?? '') + ';visibility:'
+          + (phase === 'left' ? 'hidden' : 'visible'),
       )
       variants(backdrop, backdropClass, { open, closed: !open })
       render?.(phase, open, setBackdropOpacity)

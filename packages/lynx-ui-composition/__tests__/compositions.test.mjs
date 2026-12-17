@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import process from 'node:process'
 
 import { beforeAll, test } from 'vitest'
@@ -691,4 +691,186 @@ test('estimated lists fill the viewport in one native operation without dropping
   assert.equal(ids.length, 3)
   assert.equal(list.render(list, 9, 1, 15), ids[1])
   assert.equal(list.children.length, 3)
+})
+
+function registeredExamples() {
+  const root = new URL('../../../apps/examples/', import.meta.url)
+  const pages = []
+  for (const component of readdirSync(root)) {
+    const config = new URL(component + '/lynx.config.mjs', root)
+    if (!existsSync(config)) continue
+    const source = readFileSync(config, 'utf8').replace(
+      /\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+      '',
+    )
+    for (
+      const [, entry] of source.matchAll(/['"]\.\/([\w-]+)\/index\.tsx['"]/g)
+    ) {
+      pages.push(component + '/' + entry)
+    }
+  }
+  return pages.sort()
+}
+const variants = []
+const directory = new URL('../', import.meta.url)
+for (const folder of readdirSync(directory)) {
+  const manifest = new URL(folder + '/examples.json', directory)
+  if (!existsSync(manifest)) continue
+  const { component, cases } = JSON.parse(readFileSync(manifest, 'utf8'))
+  for (const variant of cases) variants.push(component + '/' + variant)
+}
+function slug(name) {
+  return name.replace('/', '-').replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+}
+test('all public examples have distinct composition entries', () => {
+  const implementations = [...variants]
+  const registered = registeredExamples()
+  for (const page of registered) {
+    if (page.endsWith('/Basic') || page === 'ScrollCoordinator/List') {
+      assert.ok(packages.includes('lynx-ui-' + slug(page.split('/')[0])), page)
+      implementations.push(page)
+    }
+  }
+  assert.deepEqual(implementations.sort(), registered)
+  assert.equal(
+    new Set(implementations.map(name => slug(name))).size,
+    registered.length,
+  )
+})
+for (const variant of variants) {
+  test(
+    variant + ' renders and tears down with the published page runtime',
+    () => {
+      const page = runtime()
+      page.example(slug(variant))
+      page.tick()
+      page.tick()
+      page.destroy()
+    },
+  )
+}
+test('range sliders clamp the moving endpoint until the gesture ends', () => {
+  const { api, fire, calls } = runtime('slider')
+  api.__CreatePage()
+  const changes = []
+  const slider = api.createSlider({
+    defaultValue: [.25, .75],
+    onValueCommit: v => changes.push([...v]),
+  })
+  fire(slider.element, 'touchstart', { x: 25, y: 1 })
+  calls[0].reply({ code: 0, data: { width: 100, left: 0 } })
+  fire(slider.element, 'touchmove', { x: 95, y: 1 })
+  fire(slider.element, 'touchend', { x: 95, y: 1 })
+  assert.deepEqual(changes, [[.75, .75]])
+  slider.destroy()
+})
+test('disabled rows cannot move or be displaced', () => {
+  const { api, node, fire } = runtime('sortable')
+  api.__CreatePage()
+  const list = api.createSortable({
+    data: ['a', 'b', 'c'],
+    itemHeight: 50,
+    renderItem: item => ({ element: node(item), disabled: item === 'b' }),
+  })
+  for (const index of [1, 0]) {
+    const row = list.element.children[index]
+    fire(row, 'touchstart', { x: 0, y: 0 })
+    fire(row, 'touchmove', { x: 0, y: 100 })
+    fire(row, 'touchend')
+    assert.deepEqual(
+      [...list.getItems()],
+      index ? ['a', 'b', 'c'] : ['c', 'b', 'a'],
+    )
+  }
+  list.destroy()
+})
+test('looping swiper wraps in either direction and mirrors RTL drags', () => {
+  const { api, node, fire } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: [1, 2, 3],
+    renderItem: () => node('card'),
+    itemWidth: 100,
+    loop: true,
+    rtl: true,
+  })
+  swiper.swipePrev()
+  assert.equal(swiper.getIndex(), 2)
+  swiper.swipeNext()
+  assert.equal(swiper.getIndex(), 0)
+  for (const name of ['touchstart', 'touchmove', 'touchend']) {
+    fire(swiper.element, name, { x: name === 'touchstart' ? 0 : 66, y: 1 })
+  }
+  assert.equal(swiper.getIndex(), 1)
+  swiper.destroy()
+})
+test('an RTL start drawer measures its width and dismisses to the right', () => {
+  const { api, node, fire } = runtime('sheet')
+  const sheet = api.createSheet(api.__CreatePage(), {
+    side: 'start',
+    enableRTL: true,
+    content: node('body'),
+    snapPoints: ['fit'],
+    duration: 0,
+  })
+  sheet.open()
+  const panel = sheet.element.children[1]
+  assert.match(panel.style, /right:0;width:max-content/)
+  fire(panel, 'layoutchange', { width: 240, height: 800 })
+  fire(panel, 'touchstart', { x: 100, y: 10 })
+  fire(panel, 'touchmove', { x: 220, y: 10 })
+  assert.match(panel.style, /translateX\(50%\)/)
+  fire(panel, 'touchend')
+  assert.equal(sheet.isOpen(), false)
+  sheet.destroy()
+})
+
+test('the backdrop tracks the visible fraction of the largest snap point', () => {
+  const { api, node } = runtime('sheet')
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('content'),
+    snapPoints: [200, 400],
+    duration: 0,
+  })
+  sheet.open()
+  assert.match(sheet.backdrop.style, /opacity:0\.5$/)
+  sheet.snapTo(1, { animate: false })
+  assert.match(sheet.backdrop.style, /opacity:1$/)
+  sheet.destroy()
+})
+test('custom swiper cards keep their logical positions in reverse paint order', () => {
+  const { api, node } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: ['first', 'second'],
+    mode: 'custom',
+    itemWidth: 100,
+    renderItem: item => node(item),
+    customAnimationFirstScreen: (_, i) => ({ zIndex: 2 - i }),
+    customAnimation: () => ({ transform: 'scale(1)' }),
+  })
+  const cards = swiper.element.children[0].children
+  assert.equal(cards[0].children[0].tag, 'second')
+  assert.equal(cards[1].children[0].tag, 'first')
+  assert.match(cards[1].style, /translateX\(-100px\)/)
+  swiper.destroy()
+})
+test('the dialog close action can be nested inside a row of buttons', () => {
+  const page = runtime()
+  page.example('dialog-timing-race')
+  const find = (element, label) =>
+    element.classes?.split(' ').includes(label)
+      ? element
+      : element.children.map(child => find(child, label)).find(Boolean)
+  const root = page.api.__GetPageElement()
+  const trigger = find(root, 'demo-button')
+  assert.ok(trigger)
+  page.fire(trigger, 'tap')
+  const close = find(root, 'dialog-action-muted')
+  assert.ok(close)
+  page.fire(close, 'tap')
+  page.tick()
+  assert.ok(!find(root, 'dialog-action-muted'))
+  page.destroy()
 })

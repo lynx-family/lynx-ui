@@ -19,6 +19,9 @@ export function createSlider(
     indicatorClass,
     thumbClass,
     thumb,
+    endThumb,
+    endThumbClass = thumbClass,
+    onDragging,
     min = 0,
     max = 1,
     step = 0,
@@ -35,9 +38,11 @@ export function createSlider(
     'position:absolute;left:0;top:50%;transform:translateY(-50%)',
   )
   const fill = view(indicatorClass)
-  const handle = view(thumbClass, thumb)
+  const range = Array.isArray(defaultValue)
+  const handles = [view(thumbClass, thumb)]
+  if (range) handles.push(view(endThumbClass, endThumb))
   const rail = styled(
-    view('', track, fill, handle),
+    view('', track, fill, ...handles),
     'position:relative;width:100%;height:100%;overflow:visible;z-index:0',
   )
   const element = attributes(view(className, rail), {
@@ -52,34 +57,61 @@ export function createSlider(
   let latest
   let rect
   let ended = false
-  function setValue(next) {
-    value = clamp(
+  let active
+  function normalize(next) {
+    return clamp(
       step > 0 ? min + Math.round((next - min) / step) * step : next,
       min,
       max,
     )
-    const percent = 100 * (value - min) / (max - min)
+  }
+  function setValue(next) {
+    value = range
+      ? [normalize(next[0]), normalize(next[1])].sort((a, b) => a - b)
+      : normalize(next)
+    const pct = v => 100 * (v - min) / (max - min)
+    const positions = range ? value.map(v => pct(v)) : [pct(value)]
+    const start = range ? positions[0] : 0
+    const end = positions[positions.length - 1]
     const edge = enableRTL ? 'right' : 'left'
     styled(
       fill,
       'position:absolute;top:50%;margin-top:0;transform:translateY(-50%);'
-        + edge + ':0;width:' + percent + '%',
+        + edge + ':' + start + '%;width:' + (end - start) + '%',
     )
-    styled(
-      handle,
-      'position:absolute;z-index:1;top:50%;left:'
-        + (enableRTL ? 100 - percent : percent)
-        + '%;transform:translate(-50%,-50%)',
-    )
+    handles.forEach((handle, i) => {
+      const percent = positions[i]
+      styled(
+        handle,
+        'position:absolute;z-index:1;top:50%;left:'
+          + (enableRTL ? 100 - percent : percent)
+          + '%;transform:translate(-50%,-50%)',
+      )
+    })
     __SetAttribute(element, 'accessibility-value', String(value))
   }
   setValue(defaultValue)
   function apply() {
     if (!rect?.width) return
     const fraction = (latest - rect.left) / rect.width
+    const target = min + (enableRTL ? 1 - fraction : fraction) * (max - min)
     const before = value
-    setValue(min + (enableRTL ? 1 - fraction : fraction) * (max - min))
-    if (before !== value) onValueChange?.(value)
+    if (range) {
+      // Lock to the nearest handle for the whole gesture, including crossing.
+      if (active === undefined) {
+        active = target < (value[0] + value[1]) / 2
+          ? 0
+          : 1
+      }
+      setValue(
+        active === 0
+          ? [Math.min(target, value[1]), value[1]]
+          : [value[0], Math.max(target, value[0])],
+      )
+    } else setValue(target)
+    if (range ? before[active] !== value[active] : before !== value) {
+      onValueChange?.(value)
+    }
     flush()
     if (ended) onValueCommit?.(value)
   }
@@ -87,6 +119,8 @@ export function createSlider(
     start({ x }) {
       latest = x
       ended = false
+      active = undefined
+      onDragging?.()
       rect = null
       const token = ++generation
       measure(element, bounds => {

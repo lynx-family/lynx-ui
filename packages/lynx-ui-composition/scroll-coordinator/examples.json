@@ -1,0 +1,9 @@
+{
+  "component": "ScrollCoordinator",
+  "cases": [
+    "ViewPager",
+    "ViewPagerList",
+    "RefreshCoordinator",
+    "RefreshPage"
+  ]
+}

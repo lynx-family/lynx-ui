@@ -1,0 +1,10 @@
+{
+  "component": "ViewPager",
+  "cases": [
+    "Gallery",
+    "AutoHeight",
+    "DynamicHeight",
+    "NestedList",
+    "Showcase"
+  ]
+}

@@ -30,6 +30,7 @@ export function createSortable(
   }
   const off = rows.map(row => {
     append(element, row.element)
+    if (row.disabled) return () => {}
     let next
     return pan(row.handle ?? row.element, {
       start() {
@@ -38,9 +39,15 @@ export function createSortable(
       move({ dy }) {
         const from = order.indexOf(row)
         const to = clamp(from + Math.round(dy / itemHeight), 0, rows.length - 1)
-        next = order.slice()
-        next.splice(from, 1)
-        next.splice(to, 0, row)
+        // Disabled entries occupy fixed slots even when crossed by another row.
+        const movable = order.filter(entry => !entry.disabled)
+        const target = order.slice(0, to).filter(entry =>
+          !entry.disabled
+        ).length
+        movable.splice(movable.indexOf(row), 1)
+        movable.splice(target, 0, row)
+        let slot = 0
+        next = order.map(entry => entry.disabled ? entry : movable[slot++])
         paint(next, row, (from - row.index) * itemHeight + dy)
       },
       cancel() {
