@@ -6,7 +6,6 @@ import { createScrollView } from '../scroll-view/index.js'
 import {
   append,
   attributes,
-  detail,
   flush,
   listen,
   styled,
@@ -37,19 +36,9 @@ export function createTabGroup(
     content: bar,
   })
   const off = []
-  const rects = []
-  function position() {
-    const rect = rects[selected]
-    if (!rect || !indicator) return
-    styled(
-      indicator,
-      'position:absolute;left:0;bottom:0;width:' + rect.width
-        + 'px;transform:translateX(' + rect.left
-        + 'px);transition:transform 180ms ease-out,width 180ms ease-out',
-    )
-  }
   const items = data.map((value, i) => {
     const item = attributes(view(itemClass, renderItem(value, i)), {
+      flatten: false,
       'accessibility-traits': 'button',
     })
     off.push(
@@ -57,29 +46,37 @@ export function createTabGroup(
         onClickItem?.(i)
         select(i)
       }),
-      listen(item, 'layoutchange', event => {
-        rects[i] = detail(event)
-        if (selected === i) {
-          position()
-          flush()
-        }
-      }),
     )
+    styled(item, 'position:relative')
     variants(item, itemClass, { selected: i === selected })
     append(bar, item)
     return item
   })
-  if (indicator) {
-    attributes(indicator, { 'user-interaction-enabled': false })
-    append(bar, styled(indicator, 'position:absolute;left:0;bottom:0;width:0'))
+  // Keep the indicator in the selected tab's coordinate space while the bar scrolls.
+  if (indicator && items[selected]) {
+    attributes(indicator, { flatten: false, 'user-interaction-enabled': false })
+    append(
+      items[selected],
+      styled(indicator, 'position:absolute;bottom:0;left:0;width:100%'),
+    )
   }
   function select(i) {
-    if (!items[i] || selected === i) return
+    if (!items[i]) return
+    __InvokeUIMethod(items[i], 'scrollIntoView', {
+      scrollIntoViewOptions: {
+        block: 'center',
+        inline: 'center',
+        behavior: 'smooth',
+      },
+    }, () => {})
+    if (selected === i) return
     variants(items[selected], itemClass, { selected: false })
+    if (indicator) {
+      __RemoveElement(items[selected], indicator)
+      append(items[i], indicator)
+    }
     selected = i
     variants(items[i], itemClass, { selected: true })
-    position()
-    if (rects[i]) scroll.scrollTo(Math.max(0, rects[i].left - 48))
     onTabChanged?.(i)
     flush()
   }

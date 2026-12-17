@@ -25,6 +25,5 @@ example(root => {
     gap: 8,
     arrowSize: 7,
     arrowClass: 'tooltip-arrow',
-    onOutsideClicked: () => tip.hide(),
   })
 })

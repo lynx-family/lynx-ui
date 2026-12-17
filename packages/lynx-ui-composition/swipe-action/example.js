@@ -11,12 +11,12 @@ import { createSwipeAction } from './index.js'
 
 example(root => {
   const label = text('button-text', 'Show actionArea')
+  // The Basic demo's button tracks its own commands independently of swipes.
+  let showAction = false
   const action = createSwipeAction({
     className: 'swipe-action',
     displayArea: view('display-area-container', view('display-area-content')),
     actionArea: view('action-area-container', view('action-area-content')),
-    onChange: open =>
-      setText(label, open ? 'Hide actionArea' : 'Show actionArea'),
     onAction: () => console.info('delete', 'SwipeAction'),
   })
   append(
@@ -27,7 +27,12 @@ example(root => {
       createButton({
         className: 'button',
         content: label,
-        onClick: action.toggle,
+        onClick() {
+          showAction = !showAction
+          setText(label, showAction ? 'Hide actionArea' : 'Show actionArea')
+          if (showAction) action.showActionArea()
+          else action.closeActionArea()
+        },
       }),
     ),
   )

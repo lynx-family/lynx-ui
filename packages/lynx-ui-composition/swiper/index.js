@@ -64,12 +64,30 @@ export function createSwiper(
     width = measured
     paint()
   })
+  // Use recent movement for release velocity. A fling advances from the
+  // dragged position, which may have already traversed one or more cards.
+  const samples = []
   const stop = pan(element, {
+    start() {
+      samples.length = 0
+    },
     move({ dx }) {
+      const time = Date.now()
+      samples.push({ dx, time })
+      while (samples.length > 2 && samples[0].time < time - 50) samples.shift()
       paint(dx)
     },
     end({ dx }) {
-      swipeTo(index - (Math.abs(dx) > itemWidth * 0.2 ? Math.sign(dx) : 0))
+      const first = samples[0]
+      const last = samples[samples.length - 1]
+      const speed =
+        first && first.time < last.time && Date.now() - first.time < 500
+          ? 1000 * (last.dx - first.dx) / (last.time - first.time)
+          : 0
+      const position = index - dx / (itemWidth + spaceBetween)
+      if (speed < -300) swipeTo(Math.floor(position + 1.05))
+      else if (speed > 300) swipeTo(Math.ceil(position - 1.05))
+      else swipeTo(Math.round(position))
     },
     cancel() {
       paint(0, true)

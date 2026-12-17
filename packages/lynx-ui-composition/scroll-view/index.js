@@ -53,7 +53,7 @@ export function createScrollView(
   function scrollTo(offset, smooth = true) {
     __InvokeUIMethod(element, 'scrollTo', {
       index: 0,
-      offset: offset + 'px',
+      offset,
       smooth,
     }, () => {})
   }
