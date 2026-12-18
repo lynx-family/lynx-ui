@@ -1,0 +1,6 @@
+{
+  "component": "DeferredComponent",
+  "cases": [
+    "DelayFrames"
+  ]
+}

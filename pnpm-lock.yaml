@@ -1712,6 +1712,27 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/lynx-ui-composition:
+    devDependencies:
+      '@lynx-js/luna-styles':
+        specifier: workspace:*
+        version: link:../../luna/packages/luna-styles
+      '@lynx-js/lynx-runtime':
+        specifier: 0.0.3
+        version: 0.0.3
+      esbuild:
+        specifier: 0.28.0
+        version: 0.28.0
+      postcss:
+        specifier: 8.5.14
+        version: 8.5.14
+      tailwindcss:
+        specifier: catalog:tailwind
+        version: 3.4.17
+      vitest:
+        specifier: 'catalog:'
+        version: 2.1.9(@types/node@24.12.4)(jsdom@25.0.1)(terser@5.47.1)
+
   packages/lynx-ui-deferred-component:
     dependencies:
       '@lynx-js/lynx-ui-common':
@@ -3501,6 +3522,10 @@ packages:
 
   '@lynx-js/lynx-core@0.1.4':
     resolution: {integrity: sha512-JxpAoDhpR8dJ6PFR2KOsFQyWt6SKiU+Bp701/miy5exqZHd+SlCd3UCfMtJy3nRlz3gy1O1xsObK7+x+jArdAQ==}
+
+  '@lynx-js/lynx-runtime@0.0.3':
+    resolution: {integrity: sha512-dtEconaUs8jjUuxl6aepscsi0FSP/J1ahHZuJZ2WhqgRcnI2DgLA/Kjy+1cXRrPrZyV69Yj1jb4PYN9ANfVPXQ==}
+    engines: {node: '>=18'}
 
   '@lynx-js/motion@0.0.8':
     resolution: {integrity: sha512-QuKghKDiJ5SXZq1s64nsLulnFuAp0IjYV+4pZNTicVBNYwtB2J/FDs4w07zhd8uNlSPXeILGCo5oR5n0G24Pwg==}
@@ -8903,6 +8928,8 @@ snapshots:
   '@lynx-js/internal-preact@10.29.1-20260519060144-e6da44c': {}
 
   '@lynx-js/lynx-core@0.1.4': {}
+
+  '@lynx-js/lynx-runtime@0.0.3': {}
 
   '@lynx-js/motion@0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)':
     dependencies:

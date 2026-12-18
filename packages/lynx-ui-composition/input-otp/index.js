@@ -1,0 +1,103 @@
+// Copyright 2026 The Lynx Authors. All rights reserved.
+// Licensed under the Apache License Version 2.0 that can be found in the
+// LICENSE file in the root directory of this source tree.
+
+import { otpEditor, otpFormat } from './field.js'
+import {
+  append,
+  flush,
+  listen,
+  setText,
+  styled,
+  text,
+  variants,
+  view,
+} from '../shared/elements.js'
+
+export function createInputOTP(
+  {
+    length = 6,
+    className,
+    slotClass,
+    defaultValue = '',
+    value = defaultValue,
+    inputType = 'numeric',
+    invalid = false,
+    disabled,
+    autoFocus,
+    mask,
+    onChange,
+    onComplete,
+  },
+) {
+  const format = otpFormat(length, inputType)
+  length = format.length
+  value = format.normalize(value)
+  const element = view(className)
+  let focused = false
+  const slots = Array.from({ length }, () => {
+    const character = text('', '')
+    const caret = styled(view(''), 'position:absolute')
+    const slot = view(slotClass, character, caret)
+    append(element, slot)
+    return { slot, character, caret }
+  })
+  function paint() {
+    const complete = value.length === length
+    variants(element, className, { disabled, focused, invalid, complete })
+    slots.forEach(({ slot, character, caret }, i) => {
+      const active = focused && !disabled && i === value.length
+      variants(slot, slotClass, {
+        focused: active,
+        filled: i < value.length,
+        complete,
+        disabled,
+        invalid,
+      })
+      setText(character, value[i] ? mask || value[i] : '')
+      styled(
+        caret,
+        'position:absolute;visibility:'
+          + (active && i === value.length ? 'visible' : 'hidden'),
+      )
+    })
+  }
+  function setFocus(next) {
+    focused = next
+    paint()
+    flush()
+  }
+  const input = otpEditor(format, {
+    inputType,
+    value,
+    disabled,
+    onFocus: () => setFocus(true),
+    onBlur: () => setFocus(false),
+    onChange(next) {
+      value = next
+      paint()
+      onChange?.(next)
+      flush()
+    },
+    onComplete,
+  })
+  append(element, input.element)
+  paint()
+  const stop = listen(element, 'tap', () => {
+    if (!disabled) input.focus()
+  })
+  const timer = autoFocus && !disabled ? setTimeout(input.focus, 32) : undefined
+  return {
+    element,
+    focus: input.focus,
+    blur: input.blur,
+    getValue: input.getValue,
+    clear: input.clear,
+    setValue: input.setValue,
+    destroy() {
+      if (timer !== undefined) clearTimeout(timer)
+      stop()
+      input.destroy()
+    },
+  }
+}

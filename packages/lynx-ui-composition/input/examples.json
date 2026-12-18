@@ -1,0 +1,7 @@
+{
+  "component": "Input",
+  "cases": [
+    "KeyboardAwareView",
+    "KeyboardAwareInScrollView"
+  ]
+}

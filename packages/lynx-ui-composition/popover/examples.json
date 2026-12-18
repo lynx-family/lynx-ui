@@ -1,0 +1,14 @@
+{
+  "component": "Popover",
+  "cases": [
+    "BasicTailwind",
+    "OffsetAdjustment",
+    "ExtraAnchor",
+    "WithScrollView",
+    "Backdrop",
+    "Controlled",
+    "Motion",
+    "CustomArrow",
+    "ArrowAlignment"
+  ]
+}
