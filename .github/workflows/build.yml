@@ -3,13 +3,16 @@ name: Build
 on:
   workflow_call:
     inputs:
-      upload-turbo-cache:
+      save-turbo-cache:
         default: false
         type: boolean
       upload-package-artifacts:
         default: false
         required: false
         type: boolean
+    outputs:
+      turbo-cache-key:
+        value: ${{ jobs.build-all.outputs.turbo-cache-key }}
 env:
   CI: 1
   TURBO_TELEMETRY_DISABLED: 1
@@ -26,6 +29,10 @@ jobs:
           - label: lynx-ubuntu-26.04-xlarge
             name: Ubuntu
     timeout-minutes: 30
+    env:
+      TURBO_CACHE_KEY: turbo-build-v1-${{ github.run_id }}-${{ github.run_attempt }}
+    outputs:
+      turbo-cache-key: ${{ inputs.save-turbo-cache && env.TURBO_CACHE_KEY || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,17 +53,12 @@ jobs:
           pnpm turbo build --summarize
         env:
           NODE_OPTIONS: --max-old-space-size=32768
-      - name: Upload Turbo build cache
-        if: inputs.upload-turbo-cache
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Save Turbo build cache
+        if: inputs.save-turbo-cache
+        uses: lynx-infra/cache/save@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
         with:
-          name: turbo-build-cache
           path: .turbo/cache
-          include-hidden-files: true
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-          overwrite: true
+          key: ${{ env.TURBO_CACHE_KEY }}
       - name: Pack Package Artifacts
         if: inputs.upload-package-artifacts
         run: |

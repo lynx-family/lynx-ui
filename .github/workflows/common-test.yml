@@ -6,6 +6,9 @@ on:
       runs-on:
         required: true
         type: string
+      turbo-cache-key:
+        required: true
+        type: string
       needs-history:
         type: boolean
         default: false
@@ -43,11 +46,12 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Download Turbo build cache
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Restore Turbo build cache
+        uses: lynx-infra/cache/restore@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
         with:
-          name: turbo-build-cache
           path: .turbo/cache
+          key: ${{ inputs.turbo-cache-key }}
+          fail-on-cache-miss: true
       - name: Install
         run: |
           npm install -g corepack@latest

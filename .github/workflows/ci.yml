@@ -22,7 +22,7 @@ jobs:
     name: Build
     uses: ./.github/workflows/build.yml
     with:
-      upload-turbo-cache: true
+      save-turbo-cache: true
   bundle-analysis:
     name: Bundle Analysis
     needs: build
@@ -99,6 +99,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:luna-vars
 
@@ -107,6 +108,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       run: pnpm run lint
 
@@ -115,6 +117,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:exports
 
@@ -123,6 +126,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:package-types
 
@@ -131,6 +135,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       run: |
         pnpm genDoc
@@ -154,6 +159,7 @@ jobs:
     uses: ./.github/workflows/common-test.yml
     secrets: inherit
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: lynx-ubuntu-26.04-medium
       needs-history: true
       run: |
@@ -219,6 +225,7 @@ jobs:
           - name: Ubuntu
             label: lynx-ubuntu-26.04-medium
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: ${{ matrix.runs-on.label }}
       run: >
         pnpm run test

@@ -168,10 +168,10 @@ has the historical files locally.
 Build jobs in the shared build workflow use `lynx-ubuntu-26.04-xlarge`.
 The checks that consume those build outputs use `lynx-ubuntu-26.04-medium`.
 
-The `Test` build uploads `.turbo/cache` as a GitHub Actions artifact. Jobs using
-`common-test.yml` must depend on that build so they can download its task outputs
-from the same workflow run. Bundle analysis builds with `RSPEEDY_BUNDLE_ANALYSIS=1`,
-which changes the task hashes, so it does not download the standard build cache.
+The `Test` build saves `.turbo/cache` with `lynx-infra/cache`. Jobs using
+`common-test.yml` pass the key returned by the build so they can restore its outputs
+when only failed jobs are rerun. Bundle analysis builds independently because
+`RSPEEDY_BUNDLE_ANALYSIS=1` changes the task hashes.
 
 ```bash
 # Build all packages
