@@ -26,7 +26,7 @@ export function createScrollCoordinator(
     onLeaveSticky,
   },
 ) {
-  const element = __CreateElement('x-foldview-ng', pageId())
+  const element = __CreateElement('scroll-coordinator', pageId())
   const base = className ?? ''
   styled(
     element,
@@ -40,7 +40,7 @@ export function createScrollCoordinator(
     bounces: false,
   })
   function part(name, child, style) {
-    const node = __CreateElement('x-foldview-' + name + '-ng', pageId())
+    const node = __CreateElement('scroll-coordinator-' + name, pageId())
     styled(node, 'width:100%;overflow:visible;' + style)
     append(element, append(node, child))
     return node

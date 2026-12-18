@@ -44,6 +44,8 @@ import { createTooltip } from './index.js'
 
 在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/example.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
 
+独立页面使用开源 XElement 标签。在 `<lynx>` 上设置 `config='{"syncXElementRegistry":true}'` 可兼容注册旧标签的宿主。示例构建已启用该设置。在现有滚动容器中创建延迟挂载项时，建议用 `viewport` 传入实际滚动节点。省略时，组件在占位节点挂载后查找最近的滚动视图或列表。
+
 125 个页面只运行主线程脚本。另有 10 个页面包含后台脚本。LazyComponent 和 DeferredComponent 各两个页面，加上 Swiper/Lazy，共 5 个页面使用后台线程判断可见性或调度挂载。自行组装这些页面时，在后台脚本中引入一次 `dist/mount.background.js`。延迟为零时直接挂载。
 
 其余 5 个页面使用 Form、Input 和 InputOTP 的 KeyboardAwareRoot。后台线程通过 `GlobalEventEmitter` 订阅宿主的 `keyboardstatuschanged` 事件并转发键盘高度。焦点管理、测量、滚动和绘制在主线程完成。这 10 个页面均需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。

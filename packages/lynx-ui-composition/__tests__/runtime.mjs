@@ -6,11 +6,29 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createContext, runInContext } from 'node:vm'
 
+// XElement names available without host-specific aliases.
+const openSourceElements = new Set([
+  'list',
+  'list-item',
+  'input',
+  'textarea',
+  'viewpager',
+  'viewpager-item',
+  'refresh',
+  'refresh-header',
+  'scroll-coordinator',
+  'scroll-coordinator-header',
+  'scroll-coordinator-toolbar',
+  'scroll-coordinator-slot',
+  'scroll-coordinator-slot-drag',
+])
+
 // MTS and BTS run in separate VMs with queued messages and no shared globals.
 // Tests control the order of native replies, animation frames and timeouts.
 export function runtime(...names) {
   const nodes = []
   const jobs = new Map()
+  const delays = new Map()
   const calls = []
   const flushes = []
   let next = 0
@@ -26,14 +44,16 @@ export function runtime(...names) {
     nodes.push(element)
     return element
   }
-  function later(fn) {
+  function later(fn, delay = 0) {
     jobs.set(++next, fn)
+    if (delay) delays.set(next, delay)
     return next
   }
   function clear(id) {
     if (id == null) return
     assert.equal(typeof id, 'number')
     jobs.delete(id)
+    delays.delete(id)
   }
   function fire(element, name, data = {}) {
     for (const handler of element.events.get(name) ?? []) {
@@ -50,7 +70,13 @@ export function runtime(...names) {
     __CreatePage: () => page = node('page'),
     __GetPageElement: () => page,
     __CreateView: () => node('view'),
-    __CreateElement: node,
+    __CreateElement(tag) {
+      assert.ok(
+        openSourceElements.has(tag),
+        'Unsupported native element: ' + tag,
+      )
+      return node(tag)
+    },
     __CreateImage: () => node('image'),
     __CreateScrollView: () => node('scroll-view'),
     __CreateText: () => node('text'),
@@ -69,6 +95,7 @@ export function runtime(...names) {
     __QuerySelector: (_, selector) =>
       nodes.find(el => '#' + el.domId === selector),
     __GetParent: el => el.parent,
+    __GetTag: el => el.tag,
     __GetChildren: el => el.children,
     __AppendElement(parent, child) {
       assert.ok(!child.parent, 'Cannot mount the same node twice')
@@ -95,7 +122,8 @@ export function runtime(...names) {
     __SetInlineStyles(el, value) {
       el.style = value
     },
-    __AddEventListener(el, name, fn) {
+    __AddEventListener(el, name, fn, options) {
+      if (name === 'scroll' && options?.capture) return
       if (!el.events.has(name)) el.events.set(name, new Set())
       el.events.get(name).add(fn)
     },
@@ -167,7 +195,12 @@ export function runtime(...names) {
       'utf8',
     )
     if (!example) return runInContext(source, api)
-    assert.match(source, /^<!doctype lynx>\s*<lynx engine-version="4.2">/)
+    const config =
+      /^<!doctype lynx>\s*<lynx engine-version="4\.2" config='([^']+)'>/.exec(
+        source,
+      )
+    assert.ok(config)
+    assert.equal(JSON.parse(config[1]).syncXElementRegistry, true)
     assert.doesNotMatch(source, /@import/)
     const background = [
       ...source.matchAll(/<script thread="background">([\s\S]*?)<\/script>/g),
@@ -220,9 +253,17 @@ export function runtime(...names) {
     calls,
     flushes,
     example: name => run(name + '.lynxml', true),
-    tick() {
-      const snapshot = [...jobs]
-      for (const [id, fn] of snapshot) if (jobs.delete(id)) fn()
+    tick(elapsed = Infinity) {
+      for (const [id, fn] of [...jobs]) {
+        if (!jobs.has(id)) continue
+        const delay = delays.get(id) ?? 0
+        if (delay > elapsed) {
+          delays.set(id, delay - elapsed)
+          continue
+        }
+        clear(id)
+        fn()
+      }
     },
   }
 }

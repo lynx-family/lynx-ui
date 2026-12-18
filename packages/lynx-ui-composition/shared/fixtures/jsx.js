@@ -169,9 +169,6 @@ export function css(style) {
   }).join(';')
 }
 function create(tag) {
-  if (tag === 'scroll-coordinator-slot-drag') {
-    return __CreateElement('x-foldview-slot-drag-ng', pageId())
-  }
   if (tag === 'text') return __CreateText(pageId())
   if (tag === 'view') return __CreateView(pageId())
   if (tag === 'scroll-view') return __CreateScrollView(pageId())

@@ -4,44 +4,64 @@
 
 let nextId = 0
 
-// Keep native nodes and callbacks on MTS. Each revision invalidates earlier
-// measurements and frame requests, including replies in flight during teardown.
+// Only the latest request can commit. Each frame has its own revision so a
+// duplicate reply cannot advance a multi-frame delay twice.
 export function mountClient(kind, commit) {
   const id = kind + '-' + ++nextId
   let revision = 0
+  let pending
+  let acknowledged = false
+  let retry
   let frame
   let disposed = false
-  function send(input) {
-    if (!LynxRuntime.isDestroyed()) {
-      LynxRuntime.sendMessage('lynx-ui.mount', { id, revision, ...input })
+  function cancel() {
+    pending = undefined
+    if (retry !== undefined) clearTimeout(retry)
+    retry = undefined
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = undefined
+  }
+  function request(input) {
+    if (disposed) return
+    cancel()
+    const message = { id, revision: ++revision, ...input }
+    pending = message
+    // A page can render before the BTS listener is installed. Back off while
+    // waiting for the first acknowledgement, without delaying the fast path.
+    function send(delay) {
+      if (pending !== message || LynxRuntime.isDestroyed()) return
+      LynxRuntime.sendMessage('lynx-ui.mount', message)
+      if (!acknowledged && pending === message && delay <= 2400) {
+        retry = setTimeout(() => send(delay * 2), delay)
+      }
     }
+    send(150)
   }
   function receive(data) {
-    if (disposed || data.id !== id || data.revision !== revision) return
+    if (!pending || data.id !== id || data.revision !== pending.revision) return
+    acknowledged = true
+    cancel()
     if (data.nextFrame) {
       frame = requestAnimationFrame(() => {
         frame = undefined
-        if (!disposed) send({ kind: 'frame', remaining: data.remaining })
+        request({ kind: 'frame', remaining: data.remaining })
       })
     } else {
       commit(data.visible)
     }
   }
   const off = LynxRuntime.onMessage('lynx-ui.commit', receive)
+  const ready = LynxRuntime.onMessage('lynx-ui.mount-ready', () => {
+    if (pending) LynxRuntime.sendMessage('lynx-ui.mount', pending)
+  })
   function destroy() {
     if (disposed) return
     disposed = true
-    if (frame !== undefined) cancelAnimationFrame(frame)
+    cancel()
+    ready()
     off()
     release()
   }
   const release = LynxRuntime.onDestroy(destroy)
-  return {
-    request(input) {
-      if (disposed) return
-      revision++
-      send(input)
-    },
-    destroy,
-  }
+  return { request, cancel, destroy }
 }

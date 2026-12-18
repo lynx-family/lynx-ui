@@ -16,7 +16,7 @@ export function createFeedList(options) {
   const { onRefresh, onLoadMore, refreshHeader, loadingFooter, endFooter } =
     options
   const element = styled(
-    __CreateElement('x-refresh-view', pageId()),
+    __CreateElement('refresh', pageId()),
     'display:flex;flex-direction:column;width:100%;height:100%',
   )
   attributes(element, {
@@ -24,7 +24,7 @@ export function createFeedList(options) {
     'enable-loadmore': false,
   })
   const header = styled(
-    __CreateElement('x-refresh-header', pageId()),
+    __CreateElement('refresh-header', pageId()),
     'position:absolute;width:100%;height:max-content;overflow:visible',
   )
   append(element, append(header, refreshHeader))

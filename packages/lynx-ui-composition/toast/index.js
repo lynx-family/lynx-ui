@@ -47,7 +47,8 @@ export function createToast(parent, options) {
     styled(
       layer,
       'width:100%;pointer-events:auto;transform:translateY('
-        + (offset - Math.min(inset, contentTop ?? inset)) + 'px)',
+        + (offset - (sign < 0 ? Math.min(inset, contentTop ?? inset) : 0))
+        + 'px)',
     )
   })
   function start() {
@@ -105,7 +106,7 @@ export function createToast(parent, options) {
       })
     },
     render(phase) {
-      if (phase === 'measuring') {
+      if (phase === 'measuring' || phase === 'left') {
         slide.stop()
         started = false
         styled(layer, 'width:100%;pointer-events:none;opacity:0')
@@ -128,13 +129,19 @@ export function createToast(parent, options) {
     presence.show()
     if (autoCloseDelay > 0) timer = setTimeout(hide, autoCloseDelay)
   }
+  let gesture
   const stop = draggable
     ? pan(content, {
+      start() {
+        gesture = presence.isOpen() && started ? generation : undefined
+      },
       move({ dy }) {
+        if (gesture !== generation) return
         slide.set([sign * Math.max(0, dy * sign)])
         flush()
       },
       end({ dy }) {
+        if (gesture !== generation) return
         if (dy * sign > 28) hide()
         else {
           slide.set([0], duration)
@@ -142,6 +149,7 @@ export function createToast(parent, options) {
         }
       },
       cancel() {
+        if (gesture !== generation) return
         slide.set([0], duration)
         flush()
       },

@@ -23,3 +23,6 @@ page.onMessage('lynx-ui.mount', data => {
   } else return
   page.sendMessage('lynx-ui.commit', result)
 })
+
+// MTS may already be waiting for a request sent before registration.
+page.sendMessage('lynx-ui.mount-ready', {})

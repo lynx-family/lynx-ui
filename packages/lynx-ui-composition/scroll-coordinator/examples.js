@@ -37,7 +37,7 @@ export function ScrollCoordinator(p) {
       const off = []
       const element = wrapped
         ? styled(
-          __CreateElement('x-refresh-view', pageId()),
+          __CreateElement('refresh', pageId()),
           'width:100%;height:100%;display:flex;flex-direction:column',
         )
         : fold
@@ -48,7 +48,7 @@ export function ScrollCoordinator(p) {
         })
         if (p.className) __SetClasses(element, p.className)
         const header = styled(
-          __CreateElement('x-refresh-header', pageId()),
+          __CreateElement('refresh-header', pageId()),
           'width:100%;height:max-content;position:absolute;overflow:visible',
         )
         append(element, append(header, refresh), fold)

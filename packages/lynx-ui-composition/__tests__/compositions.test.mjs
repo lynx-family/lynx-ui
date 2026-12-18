@@ -412,28 +412,29 @@ test('lazy visibility decisions cross threads and a late response cannot remount
     unmountOnExit: true,
   })
   function measure(top) {
-    tick()
+    tick(16)
     const box = { top: 0, left: 0, width: 120, height: 80 }
     calls.shift().reply({ code: 0, data: box })
     calls.shift().reply({ code: 0, data: { ...box, top } })
-    tick()
+    tick(16)
   }
   measure(10)
   assert.deepEqual(messages.map(x => x.type), [
+    'lynx-ui.mount-ready',
     'lynx-ui.mount',
     'lynx-ui.commit',
   ])
   assert.equal(lazy.isMounted(), false)
-  tick()
+  tick(16)
   assert.equal(lazy.isMounted(), true)
   fire(page, 'scroll')
   measure(120)
-  tick()
+  tick(16)
   assert.equal(lazy.isMounted(), false)
   fire(page, 'scroll')
   measure(0)
   lazy.destroy()
-  tick()
+  tick(16)
   assert.equal(lazy.isMounted(), false)
 })
 
@@ -447,18 +448,18 @@ test('deferred mounts wait for layout and a background response, immediate conte
     })
   const now = show(0)
   assert.equal(now.isPending(), false)
-  assert.equal(messages.length, 0)
+  assert.deepEqual(messages.map(x => x.type), ['lynx-ui.mount-ready'])
   now.destroy()
   const later = show(2)
-  tick()
+  tick(16)
   calls[0].reply({ code: 0, data: { width: 240, height: 100 } })
-  tick()
-  tick()
+  tick(16)
+  tick(16)
   assert.equal(later.isPending(), true)
-  assert.equal(messages[1].data.nextFrame, true)
-  tick()
-  tick()
-  tick()
+  assert.equal(messages[2].data.nextFrame, true)
+  tick(16)
+  tick(16)
+  tick(16)
   assert.equal(page.children.length, 1)
   assert.equal(later.isPending(), false)
   later.destroy()
@@ -660,12 +661,12 @@ test('destroying both contexts drops a queued mount reply', () => {
     delayFrames: 1,
     render: () => page.node('late'),
   })
-  page.tick()
+  page.tick(16)
   page.calls[0].reply({ code: 0, data: { width: 100, height: 80 } })
-  page.tick()
-  assert.equal(page.messages.length, 2)
+  page.tick(16)
+  assert.equal(page.messages.length, 3)
   page.destroy()
-  page.tick()
+  page.tick(16)
   assert.equal(root.children.length, 0)
   control.destroy()
 })
@@ -893,7 +894,7 @@ test('a percentage-sized lazy slide has a measurable frame before mounting', () 
 test('OTP follows the keyboard and ignores late measurements after dismissal', () => {
   const page = runtime()
   page.example('input-otp-keyboard-aware')
-  const input = page.nodes.find(n => n.tag === 'x-input-ng')
+  const input = page.nodes.find(n => n.tag === 'input')
   const responder = page.nodes.find(n => n.classes === 'responder')
   const keyboard = page.globalEvents.get('keyboardstatuschanged')
   page.fire(input, 'focus')
@@ -920,7 +921,7 @@ test('a keyboard-aware scroll view reserves space and keeps the current offset',
   page.example('input-keyboard-aware-in-scroll-view')
   page.globalEvents.get('keyboardstatuschanged')('on', 300)
   page.tick()
-  page.fire(page.nodes.find(n => n.tag === 'x-input-ng'), 'focus')
+  page.fire(page.nodes.find(n => n.tag === 'input'), 'focus')
   for (
     const data of [{ bottom: 640 }, { top: 20, bottom: 800 }, { top: -180 }]
   ) {
@@ -1019,4 +1020,167 @@ test('the SafeArea reader has a flexible body and a visible scroll child', () =>
   assert.match(body.style, /flex-grow:1/)
   assert.match(body.parent.style, /flex:1/)
   page.destroy()
+})
+
+test('a lazy item listens to its scroller before first layout and removes that listener', async () => {
+  for (const explicit of [false, true]) {
+    const { api, node, tick, calls, fire } = runtime('lazy-component')
+    const page = api.__CreatePage()
+    const scroll = api.__CreateScrollView()
+    const group = node('view')
+    api.__AppendElement(page, scroll)
+    api.__AppendElement(scroll, group)
+    const lazy = api.createLazyComponent({
+      viewport: explicit ? scroll : undefined,
+      render: () => node('child'),
+    })
+    api.__AppendElement(group, lazy.element)
+    await Promise.resolve()
+    assert.equal(scroll.events.get('scroll')?.size, 1)
+    function layout(top) {
+      tick(16)
+      const outer = calls.shift()
+      assert.equal(outer.el, scroll)
+      const data = { top: 0, left: 0, width: 300, height: 200 }
+      outer.reply({ code: 0, data })
+      calls.shift().reply({ code: 0, data: { ...data, top } })
+      tick(16)
+      tick(16)
+    }
+    layout(850)
+    assert.equal(lazy.isMounted(), false)
+    fire(scroll, 'scroll', { scrollTop: 840 })
+    layout(10)
+    assert.equal(lazy.isMounted(), true)
+    lazy.destroy()
+    assert.equal(scroll.events.get('scroll').size, 0)
+  }
+})
+
+test('BTS readiness replays only pending mounts and duplicate frame replies commit once', () => {
+  const { api, node, tick, calls, messages, jobs } = runtime(
+    'deferred-component',
+  )
+  const page = api.__CreatePage()
+  const channel = api.lynx.getJSContext()
+  const deliver = channel.dispatchEvent
+  const dropped = []
+  channel.dispatchEvent = event => dropped.push(event)
+  let renders = 0
+  const control = api.createDeferredComponent(page, {
+    delayFrames: 2,
+    placeholder: node('waiting'),
+    render: () => {
+      renders++
+      return node('content')
+    },
+  })
+  tick(16)
+  calls.shift().reply({ code: 0, data: {} })
+  tick(149)
+  assert.equal(dropped.length, 1)
+  tick(1)
+  assert.equal(dropped.length, 2)
+  assert.equal(dropped[0].data.revision, dropped[1].data.revision)
+  channel.dispatchEvent = deliver
+  channel.emit({ type: 'lynx-ui.mount-ready', data: {} })
+  tick(16)
+  const oldReply = messages.at(-1)
+  assert.equal(oldReply.data.nextFrame, true)
+  tick(16)
+  tick(16)
+  channel.emit(oldReply)
+  tick(16)
+  tick(16)
+  channel.emit(messages.at(-1))
+  assert.equal(control.isPending(), false)
+  assert.equal(renders, 1)
+  assert.equal(jobs.size, 0)
+  assert.equal(page.children[0].tag, 'content')
+})
+
+test('a lost startup message recovers without a ready signal and retries stop on destroy', () => {
+  const { api, node, calls, tick, jobs } = runtime('deferred-component')
+  const page = api.__CreatePage()
+  const channel = api.lynx.getJSContext()
+  const deliver = channel.dispatchEvent
+  for (const dispose of [false, true]) {
+    channel.dispatchEvent = () => {}
+    const control = api.createDeferredComponent(page, {
+      render: () => node('ok'),
+    })
+    tick(16)
+    calls.shift().reply({ code: 0, data: {} })
+    if (dispose) control.destroy()
+    channel.dispatchEvent = deliver
+    tick(150)
+    tick(16)
+    tick(16)
+    assert.equal(page.children.length, dispose ? 0 : 1)
+    assert.equal(jobs.size, 0)
+    if (!dispose) control.destroy()
+  }
+})
+
+test('native input writes coalesce until layout and failed writes can be retried', () => {
+  for (const multiline of [false, true]) {
+    const { api, fire, calls } = runtime('input')
+    api.__CreatePage()
+    const input = api.createInput({ multiline })
+    assert.equal(input.element.tag, multiline ? 'textarea' : 'input')
+    input.setValue('first')
+    input.setValue('same')
+    assert.equal(calls.length, 0)
+    fire(input.element, 'layoutchange')
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].params.value, 'same')
+    calls[0].reply({ code: 1 })
+    input.setValue('same')
+    assert.equal(calls.length, 2)
+    input.setValue('last')
+    calls[1].reply({ code: 0 })
+    calls[2].reply({ code: 1 })
+    input.setValue('last')
+    assert.equal(calls.length, 4)
+    calls[3].reply({ code: 0 })
+    input.setValue('last')
+    fire(input.element, 'layoutchange')
+    assert.equal(calls.length, 4)
+    input.destroy()
+  }
+})
+
+test('a closed force-mounted toast stays hidden across layout, exit and stale gestures', () => {
+  const { api, node, fire, calls, tick, jobs } = runtime('toast')
+  const page = api.__CreatePage()
+  const content = node('message')
+  const toast = api.createToast(page, {
+    content,
+    forceMount: true,
+    show: false,
+    draggable: true,
+    swipeDirection: 'bottom',
+    enterDelayFrames: 0,
+    duration: 100,
+  })
+  const layer = content.parent
+  assert.equal(page.children.length, 1)
+  assert.match(layer.style, /pointer-events:none;opacity:0/)
+  fire(layer, 'layoutchange', { top: 720, height: 40 })
+  toast.show()
+  calls.shift().reply({ code: 0, data: { height: 800, top: 52 } })
+  assert.match(layer.style, /translateY\(80px\)/)
+  tick()
+  tick()
+  tick()
+  assert.match(layer.style, /translateY\(0px\)/)
+  fire(content, 'touchstart', { x: 5, y: 5 })
+  toast.hide()
+  tick()
+  fire(content, 'touchend', { x: 5, y: 5 })
+  tick()
+  assert.equal(toast.isOpen(), false)
+  assert.match(layer.style, /pointer-events:none;opacity:0/)
+  assert.equal(jobs.size, 0)
+  toast.destroy()
 })
