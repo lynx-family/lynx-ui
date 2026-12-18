@@ -14,7 +14,7 @@ permissions:
 jobs:
   validate-pr-title:
     name: Validate PR Title
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     timeout-minutes: 10
     steps:
       # `https://github.com/amannn/action-semantic-pull-request`

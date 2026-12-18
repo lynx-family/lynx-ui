@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          - label: ubuntu-latest
+          - label: lynx-ubuntu-26.04-xlarge
             name: Ubuntu
     timeout-minutes: 30
     steps:

@@ -29,7 +29,7 @@ jobs:
     uses: ./.github/workflows/workflow-bundle-analysis.yml
   code-style-check:
     name: Code Style Check
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
@@ -74,7 +74,7 @@ jobs:
 
   check-skills:
     name: Check Skills
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
@@ -99,7 +99,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:luna-vars
 
   rslint:
@@ -107,7 +107,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm run lint
 
   check-exports:
@@ -115,7 +115,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:exports
 
   check-package-types:
@@ -123,7 +123,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:package-types
 
   generated-documentation:
@@ -131,7 +131,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       run: |
         pnpm genDoc
 
@@ -154,7 +154,7 @@ jobs:
     uses: ./.github/workflows/common-test.yml
     secrets: inherit
     with:
-      runs-on: ubuntu-latest
+      runs-on: lynx-ubuntu-26.04-medium
       needs-history: true
       run: |
         # Start Verdaccio
@@ -200,7 +200,7 @@ jobs:
 
   test-typos:
     name: Test Typos
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:
@@ -217,7 +217,7 @@ jobs:
       matrix:
         runs-on:
           - name: Ubuntu
-            label: ubuntu-latest
+            label: lynx-ubuntu-26.04-medium
     with:
       runs-on: ${{ matrix.runs-on.label }}
       run: >
