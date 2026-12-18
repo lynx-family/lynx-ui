@@ -165,6 +165,11 @@ that compare commits or tags can use `filter: blob:none` to fetch older files on
 demand. Keep a full checkout for stable release versioning so changelog generation
 has the historical files locally.
 
+The `Test` build uploads `.turbo/cache` as a GitHub Actions artifact. Jobs using
+`common-test.yml` must depend on that build so they can download its task outputs
+from the same workflow run. Bundle analysis builds with `RSPEEDY_BUNDLE_ANALYSIS=1`,
+which changes the task hashes, so it does not download the standard build cache.
+
 ```bash
 # Build all packages
 pnpm run build
