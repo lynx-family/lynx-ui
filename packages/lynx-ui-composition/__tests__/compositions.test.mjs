@@ -1702,6 +1702,10 @@ test('sheet gestures respect the scroll position of both native scroll container
       t.calls.some(call => call.name === 'scrollBy' && call.params.offset > 0),
     )
     assert.equal(scroll.attrs['enable-scroll'], false)
+    if (kind === 'scroll-view') {
+      assert.equal(scroll.attrs['scroll-orientation'], 'vertical')
+      assert.notEqual(scroll.attrs['scroll-y'], false)
+    }
     t.fire(panel, 'touchend', { x: 0, y: 10 })
     assert.equal(scroll.attrs['enable-scroll'], true)
     t.destroy()

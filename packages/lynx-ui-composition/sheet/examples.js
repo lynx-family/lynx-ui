@@ -223,10 +223,9 @@ export function SheetRoot(p) {
           if (scroll.element && scroll.enabled !== canScroll) {
             scroll.enabled = canScroll
             __SetAttribute(scroll.element, 'block-native-event', !canScroll)
+            // Preserve the vertical axis so scrollBy can consume the
+            // remainder before native touch handling takes over.
             __SetAttribute(scroll.element, 'enable-scroll', canScroll)
-            if (__GetTag(scroll.element) === 'scroll-view') {
-              __SetAttribute(scroll.element, 'scroll-y', canScroll)
-            }
           }
         },
         onVisibleSize: (size, extent, viewportSize) => {
