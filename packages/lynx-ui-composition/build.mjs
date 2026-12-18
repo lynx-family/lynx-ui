@@ -137,7 +137,7 @@ for (const name of Object.keys(pages)) {
   await writeFile(
     `dist/${name}.lynxml`,
     `<!doctype lynx>
-<lynx engine-version="4.2">
+<lynx engine-version="4.2" config='{"syncXElementRegistry":true}'>
 <style>
 ${styles}</style>
 <script thread="main">

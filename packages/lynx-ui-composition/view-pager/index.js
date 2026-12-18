@@ -23,7 +23,7 @@ export function createViewPager(
   },
 ) {
   const element = styled(
-    __CreateElement('x-viewpager-ng', pageId()),
+    __CreateElement('viewpager', pageId()),
     'width:100%;display:flex;flex-direction:row',
   )
   const normalize = index => clamp(index, 0, Math.max(0, data.length - 1))
@@ -36,7 +36,7 @@ export function createViewPager(
   })
   data.forEach((item, i) => {
     const page = styled(
-      __CreateElement('x-viewpager-item-ng', pageId()),
+      __CreateElement('viewpager-item', pageId()),
       'display:flex;width:100%;flex-shrink:0',
     )
     if (itemClassName) __SetClasses(page, itemClassName)

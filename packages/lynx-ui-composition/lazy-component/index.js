@@ -22,7 +22,7 @@ export function createLazyComponent(
   {
     render,
     estimatedStyle,
-    viewport = __GetPageElement(),
+    viewport,
     margin = 0,
     unmountOnExit = false,
   },
@@ -45,12 +45,35 @@ export function createLazyComponent(
       flush()
     }
   })
+  // The placeholder is attached after the factory returns. Native scroll
+  // events must be observed on the scrolling node, not in page capture.
+  let scrollTarget
+  let stopScroll
+  function resolveViewport() {
+    if (viewport) return viewport
+    for (let node = __GetParent(element); node; node = __GetParent(node)) {
+      const tag = __GetTag(node)
+      if (tag === 'scroll-view' || tag === 'list') return node
+    }
+    return __GetPageElement()
+  }
+  function bindViewport() {
+    const target = resolveViewport()
+    const uid = __GetElementUniqueID(target)
+    if (scrollTarget !== uid) {
+      stopScroll?.()
+      scrollTarget = uid
+      stopScroll = listen(target, 'scroll', check)
+    }
+    return target
+  }
   function check() {
     if (destroyed || frame !== undefined || (content && !unmountOnExit)) return
+    client.cancel()
+    const token = ++revision
     frame = requestAnimationFrame(() => {
       frame = undefined
-      const token = ++revision
-      measure(viewport, outer =>
+      measure(bindViewport(), outer =>
         measure(element, inner => {
           if (token !== revision || destroyed) return
           client.request({
@@ -62,10 +85,15 @@ export function createLazyComponent(
         }))
     })
   }
-  const off = [
-    listen(element, 'layoutchange', check),
-    listen(viewport, 'scroll', check, { capture: true }),
-  ]
+  // Bind before the first native commit. A frame callback is already too
+  // late for hosts that decide whether to emit scroll during view creation.
+  if (viewport) bindViewport()
+  else {
+    Promise.resolve().then(() => {
+      if (!destroyed) bindViewport()
+    })
+  }
+  const stopLayout = listen(element, 'layoutchange', check)
   check()
   return {
     element,
@@ -76,7 +104,8 @@ export function createLazyComponent(
       client.destroy()
       revision++
       if (frame !== undefined) cancelAnimationFrame(frame)
-      off.forEach(stop => stop())
+      stopLayout()
+      stopScroll?.()
     },
   }
 }

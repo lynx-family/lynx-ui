@@ -25,7 +25,7 @@ export function createInput(options = {}) {
     onConfirm,
   } = options
   const element = __CreateElement(
-    multiline ? 'x-textarea-ng' : 'x-input-ng',
+    multiline ? 'textarea' : 'input',
     pageId(),
   )
   let value = options.value ?? options.defaultValue ?? ''
@@ -41,14 +41,33 @@ export function createInput(options = {}) {
   function invoke(method, params = {}) {
     __InvokeUIMethod(element, method, params, () => {})
   }
-  function setValue(next) {
-    if (next === value) return
-    value = next
-    invoke('setValue', { value })
+  // The native input is not ready for UI methods until its first layout.
+  let ready = false
+  let pending = value !== ''
+  let revision = 0
+  function write() {
+    const token = ++revision
+    __InvokeUIMethod(element, 'setValue', { value }, result => {
+      if (token === revision && result.code === 0) pending = false
+    })
   }
+  function setValue(next) {
+    if (next === value && !pending) return
+    value = next
+    pending = true
+    if (ready) write()
+  }
+  const init = listen(element, 'layoutchange', () => {
+    init()
+    ready = true
+    if (pending) write()
+  })
   const off = [
+    init,
     listen(element, 'input', event => {
       const data = detail(event)
+      revision++
+      pending = false
       value = data.value
       onInput?.(value, data)
     }),
@@ -56,13 +75,6 @@ export function createInput(options = {}) {
     listen(element, 'blur', () => onBlur?.(value)),
     listen(element, 'confirm', () => onConfirm?.(value)),
   ]
-  if (value) {
-    const init = listen(element, 'layoutchange', () => {
-      init()
-      invoke('setValue', { value })
-    })
-    off.push(init)
-  }
   return {
     element,
     setValue,
