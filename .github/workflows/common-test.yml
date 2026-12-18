@@ -3,6 +3,10 @@ name: Common Test
 on:
   workflow_call:
     inputs:
+      artifact-name:
+        type: string
+      cache-backend:
+        type: string
       runs-on:
         required: true
         type: string
@@ -44,10 +48,18 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - name: Download Turbo build cache
+        if: inputs.cache-backend != 'lynx'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: turbo-build-cache
+          name: ${{ inputs.artifact-name || 'turbo-build-cache' }}
           path: .turbo/cache
+      - name: Restore Lynx Turbo build cache
+        if: inputs.cache-backend == 'lynx'
+        uses: lynx-infra/cache/restore@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
+        with:
+          path: .turbo/cache
+          key: ci-runner-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
       - name: Install
         run: |
           npm install -g corepack@latest
@@ -60,6 +72,6 @@ jobs:
         id: test
         env:
           NODE_OPTIONS: --max-old-space-size=16384
-          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ${{ inputs.run }}

@@ -1,10 +1,22 @@
-name: Test
+name: Test runner variant
 on:
-  pull_request:
-    branches:
-      - main
-  merge_group:
-    types: [checks_requested]
+  workflow_call:
+    inputs:
+      runner:
+        required: true
+        type: string
+      build-runner:
+        required: true
+        type: string
+      cache-backend:
+        required: true
+        type: string
+      variant:
+        required: true
+        type: string
+      base-sha:
+        required: true
+        type: string
 permissions:
   repository-projects: read
   contents: read
@@ -14,22 +26,25 @@ permissions:
 env:
   CI: 1
   TURBO_TELEMETRY_DISABLED: 1
-concurrency:
-  group: ${{ github.event_name }}-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
 jobs:
   build:
     name: Build
     uses: ./.github/workflows/build.yml
     with:
       upload-turbo-cache: true
+      runner: ${{ inputs.build-runner }}
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
   bundle-analysis:
     name: Bundle Analysis
     needs: build
     uses: ./.github/workflows/workflow-bundle-analysis.yml
+    with:
+      runner: ${{ inputs.runner }}
+      artifact-name: examples-relative-ci-artifacts-${{ inputs.variant }}
   code-style-check:
     name: Code Style Check
-    runs-on: lynx-ubuntu-26.04-medium
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,12 +84,12 @@ jobs:
         run: pnpm check:changesets-coverage --ref "$SOURCE_SHA" --release-ref "$RELEASE_SHA"
       - name: New Publishable Package Check
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE_SHA: ${{ inputs.base-sha }}
         run: pnpm check:new-packages --base "$BASE_SHA"
 
   check-skills:
     name: Check Skills
-    runs-on: lynx-ubuntu-26.04-medium
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,7 +114,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       run: pnpm check:luna-vars
 
   rslint:
@@ -107,7 +124,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       run: pnpm run lint
 
   check-exports:
@@ -115,7 +134,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       run: pnpm check:exports
 
   check-package-types:
@@ -123,7 +144,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       run: pnpm check:package-types
 
   generated-documentation:
@@ -131,7 +154,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       run: |
         pnpm genDoc
 
@@ -154,7 +179,9 @@ jobs:
     uses: ./.github/workflows/common-test.yml
     secrets: inherit
     with:
-      runs-on: lynx-ubuntu-26.04-medium
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
+      runs-on: ${{ inputs.runner }}
       needs-history: true
       run: |
         # Start Verdaccio
@@ -200,7 +227,7 @@ jobs:
 
   test-typos:
     name: Test Typos
-    runs-on: lynx-ubuntu-26.04-medium
+    runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -217,8 +244,10 @@ jobs:
       matrix:
         runs-on:
           - name: Ubuntu
-            label: lynx-ubuntu-26.04-medium
+            label: ${{ inputs.runner }}
     with:
+      cache-backend: ${{ inputs.cache-backend }}
+      artifact-name: turbo-build-cache-${{ inputs.variant }}
       runs-on: ${{ matrix.runs-on.label }}
       run: >
         pnpm run test

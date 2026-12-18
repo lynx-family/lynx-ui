@@ -3,6 +3,13 @@ name: Build
 on:
   workflow_call:
     inputs:
+      runner:
+        type: string
+        default: lynx-ubuntu-26.04-xlarge
+      artifact-name:
+        type: string
+      cache-backend:
+        type: string
       upload-turbo-cache:
         default: false
         type: boolean
@@ -23,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          - label: lynx-ubuntu-26.04-xlarge
+          - label: ${{ inputs.runner }}
             name: Ubuntu
     timeout-minutes: 30
     steps:
@@ -47,16 +54,22 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=32768
       - name: Upload Turbo build cache
-        if: inputs.upload-turbo-cache
+        if: inputs.upload-turbo-cache && inputs.cache-backend != 'lynx'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-build-cache
+          name: ${{ inputs.artifact-name || 'turbo-build-cache' }}
           path: .turbo/cache
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
           overwrite: true
+      - name: Save Lynx Turbo build cache
+        if: inputs.upload-turbo-cache && inputs.cache-backend == 'lynx'
+        uses: lynx-infra/cache/save@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
+        with:
+          path: .turbo/cache
+          key: ci-runner-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Pack Package Artifacts
         if: inputs.upload-package-artifacts
         run: |

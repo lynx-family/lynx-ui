@@ -1,0 +1,38 @@
+name: Runner and cache benchmark
+on:
+  push:
+    branches:
+      - feat/ci-runner-cache-benchmark
+permissions:
+  repository-projects: read
+  contents: read
+  statuses: read
+  pull-requests: read
+jobs:
+  github-artifact:
+    name: GitHub with artifacts
+    uses: ./.github/workflows/ci.yml
+    with:
+      runner: ubuntu-latest
+      build-runner: ubuntu-latest
+      cache-backend: artifact
+      variant: github-artifact
+      base-sha: ff4ce23047deb2964afbba27d30bf8ca4253ba23
+  lynx-artifact:
+    name: Lynx with artifacts
+    uses: ./.github/workflows/ci.yml
+    with:
+      runner: lynx-ubuntu-26.04-medium
+      build-runner: lynx-ubuntu-26.04-xlarge
+      cache-backend: artifact
+      variant: lynx-artifact
+      base-sha: ff4ce23047deb2964afbba27d30bf8ca4253ba23
+  lynx-cache:
+    name: Lynx with Lynx cache
+    uses: ./.github/workflows/ci.yml
+    with:
+      runner: lynx-ubuntu-26.04-medium
+      build-runner: lynx-ubuntu-26.04-xlarge
+      cache-backend: lynx
+      variant: lynx-cache
+      base-sha: ff4ce23047deb2964afbba27d30bf8ca4253ba23
