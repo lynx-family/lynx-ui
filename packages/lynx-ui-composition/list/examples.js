@@ -29,6 +29,12 @@ export function List(p) {
   }
   const gesture = p['main-thread:gesture']?.current
   if (gesture) {
+    // Android can throttle away the final scroll sample. The edge
+    // event still reports the exact point at which the sheet can pull.
+    options.upperThreshold = 1
+    options.onScrollToUpper = () => {
+      gesture.offset = 0
+    }
     options.onScroll = detail => {
       gesture.offset = detail.scrollTop ?? 0
     }

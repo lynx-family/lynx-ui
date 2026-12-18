@@ -76,7 +76,11 @@ export function createSheet(parent, options) {
     setBackdropOpacity?.(
       clamp((1 - offset) * (largest ? extent / largest : 1), 0, 1),
     )
-    options.onVisibleSize?.(extent * (1 - offset), extent, largest, viewport)
+    const visible = extent * (1 - offset)
+    options.onVisibleSize?.(visible, extent, viewport)
+    options.onScrollEnabled?.(
+      visible >= largest - 0.5 && remaining === undefined,
+    )
     const fit = size === 'fit'
     const translate = typeof size === 'number'
       ? sign * size * offset + 'px'
@@ -224,6 +228,14 @@ export function createSheet(parent, options) {
     else slide.set([0], 0, undefined, completeSnap)
     flush()
   }
+  // Until release the same pointer drives scrollBy. Letting native
+  // scrolling take it as well would apply the remaining drag twice.
+  function releaseScroll() {
+    if (remaining === undefined) return
+    remaining = undefined
+    options.onScrollEnabled?.(true)
+    flush()
+  }
   const stop = pan(panel, {
     start() {
       scrollStart = Math.max(0, options.scrollOffset?.() ?? 0)
@@ -272,6 +284,7 @@ export function createSheet(parent, options) {
       flush()
     },
     end(point) {
+      releaseScroll()
       if (!dragging || !sheet.isOpen()) return
       const dy = options.scrollOffset?.() > 0
         ? 0
@@ -281,6 +294,7 @@ export function createSheet(parent, options) {
       else snapTo(index + (Math.abs(dy) > 48 ? -Math.sign(dy) : 0))
     },
     cancel() {
+      releaseScroll()
       if (!dragging) return
       dragging = false
       paint(slide.read()[0])

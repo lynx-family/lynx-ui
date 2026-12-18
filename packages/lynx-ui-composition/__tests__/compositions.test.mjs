@@ -1693,12 +1693,17 @@ test('sheet gestures respect the scroll position of both native scroll container
     t.fire(panel, 'touchmove', { x: 0, y: 150 })
     assert.equal(panel.style, before)
     t.fire(panel, 'touchend', { x: 0, y: 150 })
-    t.fire(scroll, 'scroll', { scrollTop: 0 })
+    t.fire(scroll, kind === 'list' ? 'scrolltoupper' : 'scroll', {
+      scrollTop: 0,
+    })
     t.fire(panel, 'touchstart', { x: 0, y: 660 })
     t.fire(panel, 'touchmove', { x: 0, y: 10 })
     assert.ok(
       t.calls.some(call => call.name === 'scrollBy' && call.params.offset > 0),
     )
+    assert.equal(scroll.attrs['enable-scroll'], false)
+    t.fire(panel, 'touchend', { x: 0, y: 10 })
+    assert.equal(scroll.attrs['enable-scroll'], true)
     t.destroy()
   }
 })

@@ -218,9 +218,8 @@ export function SheetRoot(p) {
           : positioner?.height,
         viewportStyle: localBackdrop ? viewport : '',
         positionerStyle: localBackdrop ? '' : viewport,
-        onVisibleSize: (size, extent, largest, viewportSize) => {
+        onScrollEnabled: canScroll => {
           const scroll = gesture.current
-          const canScroll = size >= largest - 0.5
           if (scroll.element && scroll.enabled !== canScroll) {
             scroll.enabled = canScroll
             __SetAttribute(scroll.element, 'block-native-event', !canScroll)
@@ -229,6 +228,8 @@ export function SheetRoot(p) {
               __SetAttribute(scroll.element, 'scroll-y', canScroll)
             }
           }
+        },
+        onVisibleSize: (size, extent, viewportSize) => {
           layout.extent = extent
           const height = surface?.viewport?.height ?? positioner?.height
             ?? viewportSize
