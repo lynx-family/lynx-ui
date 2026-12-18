@@ -4,6 +4,14 @@
 
 import { attributes, flush, listen } from './elements.js'
 
+export function listenTrigger(element, open) {
+  return listen(element, 'tap', () => {
+    if (__GetAttributeByName(element, 'user-interaction-enabled') !== false) {
+      open()
+    }
+  })
+}
+
 export function press(
   element,
   { disabled, role = 'button', label, onClick },
@@ -11,6 +19,7 @@ export function press(
 ) {
   attributes(element, {
     accessible: true,
+    'user-interaction-enabled': disabled ? false : undefined,
     'accessibility-traits': role,
     'accessibility-label': label,
     'event-through': false,

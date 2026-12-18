@@ -84,4 +84,5 @@ example(root => {
     ),
   )
   toggle()
+  return { destroy: () => controls.forEach(control => control.destroy()) }
 })

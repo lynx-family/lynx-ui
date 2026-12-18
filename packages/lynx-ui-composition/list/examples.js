@@ -27,7 +27,14 @@ export function List(p) {
   if (p.listMaxSize) {
     options.style = (options.style ?? '') + ';height:' + p.listMaxSize + 'px'
   }
+  const gesture = p['main-thread:gesture']?.current
+  if (gesture) {
+    options.onScroll = detail => {
+      gesture.offset = detail.scrollTop ?? 0
+    }
+  }
   const list = useControl(() => createList(options), [], p.ref)
+  if (gesture) gesture.element = list.element
   if (p.listId) __SetID(list.element, p.listId)
 
   return raw(list.element)

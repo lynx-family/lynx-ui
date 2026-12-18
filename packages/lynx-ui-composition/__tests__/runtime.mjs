@@ -84,6 +84,7 @@ export function runtime(...names) {
     __CreateList: (_, render, dispose, options, batch) => ({
       ...node('list'),
       render,
+      enqueue: dispose,
       batch,
     }),
     __UpdateListCallbacks: (list, render) => {
@@ -112,6 +113,14 @@ export function runtime(...names) {
     },
     __SetAttribute(el, key, value) {
       el.attrs[key] = value
+    },
+    __GetAttributeByName: (el, key) => el.attrs[key],
+    __GetClasses: el => el.classes?.split(/\s+/) ?? [],
+    __AddInlineStyle(el, key, value) {
+      const rules = (el.style ?? '').split(';').filter(rule =>
+        rule && !rule.startsWith(key + ':')
+      )
+      el.style = [...rules, key + ':' + value].join(';')
     },
     __SetClasses(el, value) {
       el.classes = value

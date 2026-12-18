@@ -51,7 +51,7 @@ export function toggle(options, role, parts) {
     paint()
     if (commit) flush()
   }
-  const destroy = press(element, {
+  const stop = press(element, {
     ...options,
     role,
     onClick() {
@@ -63,5 +63,13 @@ export function toggle(options, role, parts) {
     active = pressed
     paint()
   })
+  function destroy() {
+    stop()
+    for (const part of parts) {
+      if (part.mark && __GetChildren(part.element).length > 0) {
+        __RemoveElement(part.element, part.mark)
+      }
+    }
+  }
   return { element, setChecked, isChecked: () => value, destroy }
 }

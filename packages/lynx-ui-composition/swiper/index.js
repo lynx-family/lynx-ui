@@ -30,6 +30,7 @@ export function createSwiper(
     mode = 'normal',
     trackStyle,
     blockNativeEvent = false,
+    bounceConfig,
     onChange,
   },
 ) {
@@ -62,15 +63,66 @@ export function createSwiper(
     })
     append(element, append(row, ...stack.map(entry => entry.node)))
   } else append(element, append(row, ...items))
+  const bounce = !loop && bounceConfig?.enable ? bounceConfig : undefined
+  const startSlot = bounce?.startBounceItem && view('', bounce.startBounceItem)
+  const endSlot = bounce?.endBounceItem && view('', bounce.endBounceItem)
+  append(element, startSlot, endSlot)
   let width = 0
   const direction = rtl ? -1 : 1
   const normalize = i =>
     loop && items.length > 0
       ? ((i % items.length) + items.length) % items.length
       : clamp(i, 0, Math.max(0, items.length - 1))
-  let index = normalize(initialIndex)
+  let index = normalize(
+    Number.isFinite(initialIndex) ? Math.trunc(initialIndex) : 0,
+  )
+  function edge(dx) {
+    if (loop) return { delta: dx }
+    const distance = itemWidth + spaceBetween
+    const raw = direction * dx - index * distance
+    const excess = raw
+      - clamp(raw, -Math.max(0, items.length - 1) * distance, 0)
+    if (!excess) return { delta: dx }
+    const start = excess > 0
+    const size = bounce
+      ? (start ? bounce.startBounceItemWidth : bounce.endBounceItemWidth) ?? 50
+      : 0
+    // Match ReactLynx's resistance curve. Two slot widths of pull reveal
+    // the full slot and a disabled edge stops at the last card.
+    const pull = Math.min(Math.abs(excess), 2 * size)
+    const offset = size > 0 ? 1.5 * pull / (1 + pull / size) : 0
+    const shift = (start ? 1 : -1) * offset
+    return { delta: dx + direction * (shift - excess), shift, offset, start }
+  }
+  function paintSlot(node, size, left, offset, animate) {
+    if (!node) return
+    styled(
+      node,
+      'position:absolute;top:0;height:100%;width:' + size + 'px;'
+        + (left ? 'right' : 'left') + ':100%;transform:translateX(' + offset
+        + 'px);transition:transform ' + (animate ? duration : 0)
+        + 'ms ease-out',
+    )
+  }
   const lastPositions = []
-  function paint(delta = 0, animate = false) {
+  function paint(dx = 0, animate = false) {
+    const { delta, shift = 0 } = edge(dx)
+    if (bounce) {
+      paintSlot(
+        startSlot,
+        bounce.startBounceItemWidth ?? 50,
+        !rtl,
+        direction * Math.max(shift, 0),
+        animate,
+      )
+      paintSlot(
+        endSlot,
+        bounce.endBounceItemWidth ?? 50,
+        rtl,
+        direction * Math.min(shift, 0),
+        animate,
+      )
+    }
     const anchor = align === 'center' ? 0.5 : (align === 'end' ? 1 : 0)
     const distance = itemWidth + spaceBetween
     const start = (width - itemWidth) * (rtl ? 1 - anchor : anchor)
@@ -130,8 +182,9 @@ export function createSwiper(
     paint()
   }
   function swipeTo(next) {
+    if (!Number.isFinite(next)) return
     const before = index
-    index = normalize(next)
+    index = normalize(Math.trunc(next))
     if (before !== index) onChange?.(index)
     paint(0, true)
   }
@@ -162,6 +215,13 @@ export function createSwiper(
     },
     end({ dx }) {
       if (axis !== 'x') return
+      const { offset, start } = edge(dx)
+      if (offset) {
+        const notify = start
+          ? bounce.onStartBounceItemBounce
+          : bounce.onEndBounceItemBounce
+        notify?.({ type: start ? 'start' : 'end', offset })
+      }
       const first = samples[0]
       const last = samples[samples.length - 1]
       const speed =

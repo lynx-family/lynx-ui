@@ -47,15 +47,23 @@ export function createFeedList(options) {
     pending = true
     if (!refresh) list.update(rows())
     const request = refresh ? onRefresh : onLoadMore
-    request((next, hasMore = true) => {
+    function finish(next, hasMore = true) {
       if (revision !== token) return
       revision++
       pending = false
-      more = hasMore
-      items = refresh ? next : items.concat(next)
+      if (next != null) {
+        more = hasMore
+        items = refresh ? next : items.concat(next)
+      }
       list.update(rows())
       if (refresh) __InvokeUIMethod(element, 'finishRefresh', {}, () => {})
-    }, triggeredBy)
+    }
+    try {
+      request(finish, triggeredBy)
+    } catch (error) {
+      finish()
+      throw error
+    }
   }
   const list = createList({
     ...options,
@@ -66,7 +74,7 @@ export function createFeedList(options) {
     getKey: (item, i) =>
       item === loading || item === end
         ? 'footer'
-        : options.getKey?.(item, i) ?? String(i),
+        : 'item:' + (options.getKey?.(item, i) ?? String(i)),
     renderItem(item, i) {
       if (item === loading) return loadingFooter
       if (item === end) return endFooter

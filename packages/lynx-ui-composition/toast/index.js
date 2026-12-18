@@ -3,7 +3,14 @@
 // LICENSE file in the root directory of this source tree.
 
 import { createPresence } from '../presence/index.js'
-import { attributes, flush, listen, styled, view } from '../shared/elements.js'
+import {
+  attributes,
+  flush,
+  listen,
+  styled,
+  variants,
+  view,
+} from '../shared/elements.js'
 import { afterPaint, motion } from '../shared/motion.js'
 import { pan } from '../shared/pan.js'
 
@@ -15,6 +22,7 @@ export function createToast(parent, options) {
     enterDelayFrames = 16,
     autoCloseDelay = 0,
     draggable = false,
+    useDefaultAnimation = true,
     swipeDirection = 'top',
   } = options
   // Transform the wrapper so the card's background and text move together.
@@ -23,6 +31,9 @@ export function createToast(parent, options) {
     view(className, layer),
     'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none',
   )
+  const contentClass = useDefaultAnimation
+    ? ''
+    : __GetClasses(content).join(' ')
   let inset = 0
   const sign = swipeDirection === 'top' ? -1 : 1
   let timer
@@ -78,6 +89,10 @@ export function createToast(parent, options) {
     duration,
     prepare(transition) {
       const token = ++generation
+      if (!useDefaultAnimation) {
+        cancelPaint = afterPaint(transition)
+        return
+      }
       // Match Presence's DelayedEntering phase. Measurement and the frame
       // wait run concurrently, so either can complete first.
       let remaining = enterDelayFrames
@@ -106,6 +121,16 @@ export function createToast(parent, options) {
       })
     },
     render(phase) {
+      if (!useDefaultAnimation) {
+        const open = phase === 'entering' || phase === 'entered'
+        variants(content, contentClass, { open, closed: !open })
+        styled(
+          layer,
+          'width:100%;pointer-events:' + (open ? 'auto' : 'none')
+            + (phase === 'left' ? ';opacity:0' : ''),
+        )
+        return
+      }
       if (phase === 'measuring' || phase === 'left') {
         slide.stop()
         started = false

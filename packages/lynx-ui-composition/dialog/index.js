@@ -4,6 +4,7 @@
 
 import { createOverlay } from '../overlay/index.js'
 import { attributes, listen, variants } from '../shared/elements.js'
+import { listenTrigger } from '../shared/press.js'
 
 export function createDialog(parent, options) {
   const { content, contentClass, trigger, close } = options
@@ -17,7 +18,7 @@ export function createDialog(parent, options) {
     },
   })
   const stop = []
-  if (trigger) stop.push(listen(trigger, 'tap', dialog.show))
+  if (trigger) stop.push(listenTrigger(trigger, dialog.show))
   if (close) stop.push(listen(close, 'tap', dialog.hide))
   return {
     ...dialog,

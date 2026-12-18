@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { List } from '../list/examples.js'
 import { append, flush, styled, view } from '../shared/elements.js'
 import {
   css,
@@ -32,16 +33,20 @@ export function SheetBody(p) {
   const insets = p.viewportInsets ?? {}
   const style = {
     ...(layout.nested
-      && { flexGrow: 1, flexShrink: 1, minHeight: 0, width: '100%' }),
+      && (layout.horizontal
+        ? { flexGrow: 1, flexShrink: 1, minWidth: 0, height: '100%' }
+        : { flexGrow: 1, flexShrink: 1, minHeight: 0, width: '100%' })),
     ...p.style,
   }
+  const start = layout.horizontal ? (insets.left ?? 0) : (insets.top ?? 0)
+  const end = layout.horizontal ? (insets.right ?? 0) : (insets.bottom ?? 0)
   layout.update = () => {
     if (!inner.current) return
     // Only the portion of the unsafe band that intersects the body counts.
     // Layout top can be in window coordinates on iOS. The space above the
     // flex slot follows from the panel and slot heights, independent of its
     // current translation. This also accounts for the handle and title.
-    const above = layout.nested && slot.height
+    const above = layout.nested && !layout.horizontal && slot.height
       ? Math.max(0, (layout.extent ?? 0) - slot.height)
       : 0
     const top = Math.max(0, (insets.top ?? 0) - layout.top - above)
@@ -55,8 +60,11 @@ export function SheetBody(p) {
     return true
   }
   slot.style = layout.nested
-    ? 'display:flex;flex-direction:column;flex:1;min-height:0;width:100%'
+    ? 'display:flex;flex-direction:column;flex:1;' + (layout.horizontal
+      ? 'min-width:0;height:100%'
+      : 'min-height:0;width:100%')
     : 'display:flex;flex-direction:column;width:100%'
+  if (start || end) slot.style += ';overflow:hidden'
   return jsx(
     'view',
     {
@@ -76,7 +84,7 @@ export function SheetBody(p) {
 }
 export const SheetFooter = 'view'
 export const SheetContent = 'sheet-content'
-export const SheetNestedScrollContent = SheetContent
+export const SheetNestedScrollContent = 'sheet-nested-content'
 export function useSheetSurface(options = {}) {
   const surface = useRef()
   if (!surface.current) {
@@ -104,12 +112,15 @@ export function useSheetSurface(options = {}) {
   return surface.current
 }
 export function useSheetScrollGesture() {
-  const state = useRef({ offset: 0 })
-  return state
+  const state = useRef({ offset: 0, List })
+  return bodyLayout.current?.gesture ?? state
 }
 function findContent(children) {
   for (const child of values(children)) {
     if (child.type === SheetContent) return child.props
+    if (child.type === SheetNestedScrollContent) {
+      return { ...child.props, nested: true }
+    }
     if (child.type === SheetBackdrop) continue
     const subtree = typeof child.type === 'function'
       ? child.type(child.props)
@@ -129,12 +140,14 @@ export function SheetRoot(p) {
   const body = findContent(p.children)
   state.currentStyle = body?.style
   const gesture = useSheetScrollGesture()
-  const nested = typeof body?.children === 'function'
+  const nested = body?.nested || typeof body?.children === 'function'
   const children = typeof body?.children === 'function'
     ? body.children({ scrollGesture: gesture })
     : body?.children
   const layout = useRef({ top: 0, left: 0, bottom: 0, right: 0 }).current
   layout.nested = nested
+  layout.gesture = gesture
+  layout.horizontal = ['left', 'right', 'start', 'end'].includes(p.side)
   const content = one(
     jsx('view', {
       className: body?.innerClassName,
@@ -205,16 +218,45 @@ export function SheetRoot(p) {
           : positioner?.height,
         viewportStyle: localBackdrop ? viewport : '',
         positionerStyle: localBackdrop ? '' : viewport,
-        onVisibleSize: (size, extent) => {
+        onVisibleSize: (size, extent, largest, viewportSize) => {
+          const scroll = gesture.current
+          const canScroll = size >= largest - 0.5
+          if (scroll.element && scroll.enabled !== canScroll) {
+            scroll.enabled = canScroll
+            __SetAttribute(scroll.element, 'block-native-event', !canScroll)
+            __SetAttribute(scroll.element, 'enable-scroll', canScroll)
+            if (__GetTag(scroll.element) === 'scroll-view') {
+              __SetAttribute(scroll.element, 'scroll-y', canScroll)
+            }
+          }
           layout.extent = extent
           const height = surface?.viewport?.height ?? positioner?.height
+            ?? viewportSize
             ?? demoSystem.pixelHeight / demoSystem.pixelRatio
-          layout.top = height - size - layout.bottom
+          if (layout.horizontal) {
+            const width = positioner?.width ?? viewportSize
+              ?? demoSystem.pixelWidth / demoSystem.pixelRatio
+            const fromLeft = p.side === 'left'
+              || p.side === (p.enableRTL ? 'end' : 'start')
+            layout.left = fromLeft ? 0 : width - size
+            layout.right = fromLeft ? width - size : 0
+          } else if (p.side === 'top') layout.bottom = height - size
+          else layout.top = height - size - layout.bottom
           layout.update?.()
         },
         surfaceStyle: frameStyle(),
         snapAnimation: body?.snapAnimation,
         scrollOffset: () => gesture.current.offset,
+        scrollBy: gesture.current.element
+          ? offset => {
+            __InvokeUIMethod(
+              gesture.current.element,
+              'scrollBy',
+              { offset },
+              () => {},
+            )
+          }
+          : undefined,
         onDragStart: () => state.current['main-thread:onDragStart']?.(),
         onSnapStart: (...args) =>
           state.current['main-thread:onSnapStart']?.(...args),

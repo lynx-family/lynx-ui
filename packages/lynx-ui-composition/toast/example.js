@@ -24,4 +24,5 @@ example(root => {
       onClick: toast.show,
     }),
   )
+  return toast
 })

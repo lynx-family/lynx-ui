@@ -52,4 +52,5 @@ example(root => {
     content: view('popover-positioner ui-open', view('popover-content', panel)),
     onTooltipClicked: () => popover.hide(),
   })
+  return popover
 })

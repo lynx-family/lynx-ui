@@ -4,13 +4,8 @@
 
 import { listOptions } from '../list/examples.js'
 import { createList } from '../list/index.js'
-import {
-  one,
-  raw,
-  useControl,
-  useLatest,
-  useRef,
-} from '../shared/fixtures/jsx.js'
+import { useBounce } from '../shared/fixtures/bounce.js'
+import { one, useControl, useLatest, useRef } from '../shared/fixtures/jsx.js'
 
 import { createFeedList } from './index.js'
 
@@ -22,6 +17,11 @@ export function FeedList(p) {
   const feed = useControl(
     () => {
       if (!p.refreshOptions) {
+        if (p.enableRTL && p.bounceableOptions?.enableBounces) {
+          for (const item of options.data) {
+            __AddInlineStyle(item.content, 'transform', 'scaleX(-1)')
+          }
+        }
         const list = createList({
           ...options,
           bounces: p.bounceableOptions?.enableBounces,
@@ -55,5 +55,5 @@ export function FeedList(p) {
     [],
     p.ref,
   )
-  return raw(feed.element)
+  return useBounce(feed.element, p)
 }

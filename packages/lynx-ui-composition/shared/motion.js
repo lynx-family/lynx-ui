@@ -27,11 +27,12 @@ export function motion(initial, paint) {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = undefined
   }
-  function set(next, duration = 0, ease = t => t) {
+  function set(next, duration = 0, ease = t => t, complete = undefined) {
     stop()
     if (!duration) {
       current = next
       paint(current)
+      complete?.()
       return
     }
     const start = current
@@ -41,9 +42,10 @@ export function motion(initial, paint) {
       const done = elapsed >= duration
       const amount = done ? 1 : ease(elapsed / duration)
       current = next.map((value, i) => start[i] + (value - start[i]) * amount)
+      frame = done ? undefined : requestAnimationFrame(update)
       paint(current)
       flush()
-      frame = done ? undefined : requestAnimationFrame(update)
+      if (done) complete?.()
     }
     frame = requestAnimationFrame(update)
   }

@@ -3,10 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 
 import { attributes } from '../shared/elements.js'
+import { useBounce } from '../shared/fixtures/bounce.js'
 import {
   css,
   nodes,
-  raw,
   sync,
   useControl,
   useLatest,
@@ -17,6 +17,14 @@ import { createScrollView } from './index.js'
 export function ScrollView(p) {
   const current = useLatest(p)
   const content = nodes(p.children)
+  if (p.enableRTL && p.bounceableOptions?.enableBounces) {
+    for (const row of content) {
+      __AddInlineStyle(row, 'direction', 'ltr')
+      for (const card of __GetChildren(row)) {
+        __AddInlineStyle(card, 'transform', 'scaleX(-1)')
+      }
+    }
+  }
   const scroll = useControl(
     () => {
       const control = createScrollView({
@@ -40,5 +48,5 @@ export function ScrollView(p) {
   )
   sync(scroll.element, scroll.content, content)
   scroll.content = content
-  return raw(scroll.element)
+  return useBounce(scroll.element, p)
 }

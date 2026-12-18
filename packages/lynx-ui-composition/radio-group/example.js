@@ -31,4 +31,5 @@ example(root => {
     },
   })
   append(canvas(root, 'rose'), group.element)
+  return group
 })

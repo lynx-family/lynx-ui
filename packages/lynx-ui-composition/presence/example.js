@@ -24,8 +24,16 @@ example(root => {
       variants(backdrop, parts.backdropClass, { open, closed: !open })
     },
   })
-  listen(parts.trigger, 'tap', presence.show)
-  listen(parts.close, 'tap', presence.hide)
-  listen(backdrop, 'tap', presence.hide)
+  const off = [
+    listen(parts.trigger, 'tap', presence.show),
+    listen(parts.close, 'tap', presence.hide),
+    listen(backdrop, 'tap', presence.hide),
+  ]
   presence.show()
+  return {
+    destroy() {
+      off.forEach(stop => stop())
+      presence.destroy()
+    },
+  }
 })

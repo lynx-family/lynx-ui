@@ -44,6 +44,11 @@ export const runOnBackground = fn => fn
 export const runOnMainThread = fn => fn
 
 export function jsx(type, props, ...children) {
+  // Route a nested sheet's lowercase list through the native cell
+  // callbacks instead of appending list-item views to an empty list.
+  if (type === 'list') {
+    type = props?.['main-thread:gesture']?.current?.List ?? type
+  }
   const attributes = { ...props }
   if (children.length > 0) {
     attributes.children = children.length === 1
@@ -73,7 +78,11 @@ export function useState(initial) {
   const ref = useRef()
   if (!ref.set) {
     ref.current = typeof initial === 'function' ? initial() : initial
+    ref.cleanup = () => {
+      ref.disposed = true
+    }
     ref.set = next => {
+      if (ref.disposed) return
       const value = typeof next === 'function' ? next(ref.current) : next
       if (Object.is(value, ref.current)) return
       ref.current = value
@@ -117,11 +126,11 @@ export function useLatest(props) {
   ref.current = props
   return ref
 }
-export function provide(key, value, children) {
+export function provide(key, value, children, slot = 'scope') {
   const previous = key.current
   key.current = value
   try {
-    return nodes(children, 'scope').map(element => raw(element))
+    return nodes(children, slot).map(element => raw(element))
   } finally {
     key.current = previous
   }
@@ -200,7 +209,15 @@ function Intrinsic(type, props) {
     else if (key === 'className' || key === 'class') {
       __SetClasses(node, value ?? '')
     } else if (key === 'id') __SetID(node, value)
-    else if (key === 'main-thread:ref') {
+    else if (key === 'main-thread:gesture' && value?.current) {
+      value.current.element = node
+      if (!prev[key]) {
+        listen(node, 'scroll', event => {
+          const target = state.props[key]?.current
+          if (target) target.offset = event.detail?.scrollTop ?? 0
+        })
+      }
+    } else if (key === 'main-thread:ref') {
       assign(value, {
         setStyleProperties: styles => __SetInlineStyles(node, css(styles)),
       })

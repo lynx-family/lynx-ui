@@ -35,6 +35,8 @@ export function createInput(options = {}) {
     placeholder,
     type,
     maxlength: maxLength,
+    'input-filter': options.inputFilter,
+    disabled,
     readonly: disabled,
     'ignore-focus': true,
   })
@@ -52,7 +54,10 @@ export function createInput(options = {}) {
     })
   }
   function setValue(next) {
-    if (next === value && !pending) return
+    if (next === value && !pending) {
+      revision++
+      return
+    }
     value = next
     pending = true
     if (ready) write()
@@ -68,8 +73,12 @@ export function createInput(options = {}) {
       const data = detail(event)
       revision++
       pending = false
+      const previous = value
       value = data.value
+      const token = revision
       onInput?.(value, data)
+      // A controlled caller accepts or transforms the edit through setValue.
+      if (options.value !== undefined && token === revision) setValue(previous)
     }),
     listen(element, 'focus', () => onFocus?.(value)),
     listen(element, 'blur', () => onBlur?.(value)),
@@ -79,7 +88,9 @@ export function createInput(options = {}) {
     element,
     setValue,
     getValue: () => value,
-    focus: () => invoke('focus'),
+    focus: () => {
+      if (!disabled) invoke('focus')
+    },
     blur: () => invoke('blur'),
     destroy: () => off.forEach(stop => stop()),
   }

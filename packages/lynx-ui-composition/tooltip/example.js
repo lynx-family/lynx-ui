@@ -26,4 +26,5 @@ example(root => {
     arrowSize: 7,
     arrowClass: 'tooltip-arrow',
   })
+  return tip
 })

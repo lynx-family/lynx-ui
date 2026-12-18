@@ -26,7 +26,12 @@ export function createViewPager(
     __CreateElement('viewpager', pageId()),
     'width:100%;display:flex;flex-direction:row',
   )
-  const normalize = index => clamp(index, 0, Math.max(0, data.length - 1))
+  const normalize = index =>
+    clamp(
+      Number.isFinite(index) ? Math.trunc(index) : 0,
+      0,
+      Math.max(0, data.length - 1),
+    )
   if (className) __SetClasses(element, className)
   attributes(element, {
     'initial-select-index': normalize(initialIndex),
@@ -47,7 +52,7 @@ export function createViewPager(
     element,
     destroy,
     scrollToPage(index, smooth = true) {
-      if (data.length > 0) {
+      if (data.length > 0 && Number.isFinite(index)) {
         __InvokeUIMethod(element, 'selectTab', {
           index: normalize(index),
           smooth,

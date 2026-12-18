@@ -16,6 +16,14 @@ example(root => {
       variants(parts.content, parts.contentClass, { open, closed: !open })
     },
   })
-  listen(parts.trigger, 'tap', overlay.show)
-  listen(parts.close, 'tap', overlay.hide)
+  const off = [
+    listen(parts.trigger, 'tap', overlay.show),
+    listen(parts.close, 'tap', overlay.hide),
+  ]
+  return {
+    destroy() {
+      off.forEach(stop => stop())
+      overlay.destroy()
+    },
+  }
 })

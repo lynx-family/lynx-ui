@@ -17,7 +17,8 @@ export function createSwitch(options) {
       }),
     },
     {
-      className: thumbClass,
+      className: thumbClass
+        ?? (options.thumb && __GetClasses(options.thumb).join(' ')),
       element: attributes(options.thumb ?? view(thumbClass), {
         flatten: false,
       }),

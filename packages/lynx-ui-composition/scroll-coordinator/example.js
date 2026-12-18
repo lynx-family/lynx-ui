@@ -107,4 +107,10 @@ example(root => {
     ),
     attributes(view('sc-frame', coordinator.element), { flatten: false }),
   )
+  return {
+    destroy() {
+      coordinator.destroy()
+      list.destroy()
+    },
+  }
 })

@@ -13,6 +13,7 @@ export function createDeferredComponent(
   let destroyed = false
   let client
   let frame
+  let timeout
   function mount() {
     if (destroyed) return
     client?.destroy()
@@ -30,14 +31,30 @@ export function createDeferredComponent(
     client = mountClient('deferred', mount)
     // Wait until the placeholder has had a layout pass before scheduling
     // additional frames. A parent can be reused without another layoutchange.
-    frame = requestAnimationFrame(() => {
+    function schedule() {
+      if (timeout === undefined) return
+      clearTimeout(timeout)
+      timeout = undefined
+      if (frame !== undefined) cancelAnimationFrame(frame)
       frame = undefined
-      measure(parent, () =>
-        client?.request({
-          kind: 'layout',
-          remaining: Math.floor(delayFrames) - 1,
-        }))
-    })
+      client?.request({
+        kind: 'layout',
+        remaining: Math.floor(delayFrames) - 1,
+      })
+    }
+    let retries = 2
+    function check() {
+      frame = undefined
+      // Bound the wait even when native never delivers a response.
+      timeout ??= setTimeout(schedule, 250)
+      measure(parent, schedule, () => {
+        if (!client || timeout === undefined) return
+        // A transient measurement failure must not strand the placeholder.
+        if (retries-- > 0) frame = requestAnimationFrame(check)
+        else schedule()
+      })
+    }
+    frame = requestAnimationFrame(check)
   } else mount()
   return {
     isPending: () => !!client,
@@ -46,6 +63,8 @@ export function createDeferredComponent(
       destroyed = true
       client?.destroy()
       client = undefined
+      if (timeout !== undefined) clearTimeout(timeout)
+      timeout = undefined
       if (frame !== undefined) cancelAnimationFrame(frame)
       frame = undefined
       if (child) __RemoveElement(parent, child)

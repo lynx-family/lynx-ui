@@ -12,8 +12,8 @@ import {
   styled,
 } from '../shared/elements.js'
 
-// Native requests cells on demand. Keep each cell's identity until its data is
-// removed, including when the native recycler requests a previously seen index.
+// Native owns a visible cell until it enqueues its sign. Only then can we
+// reuse the list-item for another index, including during batched layout.
 export function createList(options) {
   const {
     className,
@@ -26,14 +26,37 @@ export function createList(options) {
     onScroll,
   } = options
   const cells = new Map()
+  const owners = new Map()
+  const recycled = new Set()
+  let destroyed = false
   let data = []
+  function enqueue(_, listID, sign) {
+    if (owners.has(sign)) recycled.add(sign)
+  }
+  function release(item) {
+    for (const child of __GetChildren(item)) __RemoveElement(item, child)
+  }
   function cell(list, index) {
-    if (cells.has(index)) return cells.get(index)
-    const item = __CreateElement('list-item', pageId())
+    let item = cells.get(index)
+    if (item) {
+      recycled.delete(__GetElementUniqueID(item))
+      return item
+    }
+    const sign = recycled.values().next().value
+    if (sign === undefined) {
+      item = __CreateElement('list-item', pageId())
+      append(list, item)
+    } else {
+      recycled.delete(sign)
+      const previous = owners.get(sign)
+      item = cells.get(previous)
+      cells.delete(previous)
+      release(item)
+    }
     attributes(item, { 'item-key': getKey(data[index], index) })
     append(item, renderItem(data[index], index))
-    append(list, item)
     cells.set(index, item)
+    owners.set(__GetElementUniqueID(item), index)
     return item
   }
   // These two calls complete native list operations on a specific element.
@@ -50,6 +73,12 @@ export function createList(options) {
     return elementID
   }
   function batch(list, listID, indexes, operationIDs) {
+    // Reserve existing cells before filling the missing positions.
+    for (const index of indexes) {
+      if (cells.has(index)) {
+        recycled.delete(__GetElementUniqueID(cells.get(index)))
+      }
+    }
     const elementIDs = indexes.map(index =>
       __GetElementUniqueID(cell(list, index))
     )
@@ -60,7 +89,7 @@ export function createList(options) {
       elementIDs,
     })
   }
-  const element = __CreateList(pageId(), render, () => {}, {}, batch)
+  const element = __CreateList(pageId(), render, enqueue, {}, batch)
   if (className) __SetClasses(element, className)
   styled(element, options.enableRTL ? (style ?? '') + ';direction:rtl' : style)
   attributes(element, {
@@ -88,7 +117,10 @@ export function createList(options) {
       const item = cells.get(i)
       if (item) {
         // Release caller-owned nodes such as a loading footer before reuse.
-        for (const child of __GetChildren(item)) __RemoveElement(item, child)
+        const sign = __GetElementUniqueID(item)
+        recycled.delete(sign)
+        owners.delete(sign)
+        release(item)
         __RemoveElement(element, item)
         cells.delete(i)
       }
@@ -115,7 +147,10 @@ export function createList(options) {
   }
   if (onScroll) off.push(listen(element, 'scroll', e => onScroll(detail(e))))
   function invoke(method, params, callback) {
-    __InvokeUIMethod(element, method, params, res => callback?.(res.data))
+    if (destroyed) return
+    __InvokeUIMethod(element, method, params, res => {
+      if (!destroyed) callback?.(res.data)
+    })
   }
   return {
     element,
@@ -140,6 +175,9 @@ export function createList(options) {
       invoke('getVisibleCells', {}, callback)
     },
     destroy() {
+      destroyed = true
+      owners.clear()
+      recycled.clear()
       off.forEach(stop => stop())
       __UpdateListCallbacks(element, null, null, null)
       cells.clear()

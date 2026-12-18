@@ -26,31 +26,35 @@ export function createDraggable(
     styled(element, 'transform:translate(' + point.x + 'px,' + point.y + 'px)')
     flush()
   }
+  function position({ dx, dy }) {
+    const x = clamp(
+      origin.x + dx,
+      bounds.left ?? -Infinity,
+      bounds.right ?? Infinity,
+    )
+    const y = clamp(
+      origin.y + dy,
+      bounds.top ?? -Infinity,
+      bounds.bottom ?? Infinity,
+    )
+    return { x, y }
+  }
   const destroy = disabled ? () => {} : pan(handle ?? element, {
     start() {
       origin = current
       onDragStart?.(origin)
     },
-    move({ dx, dy }) {
-      const x = clamp(
-        origin.x + dx,
-        bounds.left ?? -Infinity,
-        bounds.right ?? Infinity,
-      )
-      const y = clamp(
-        origin.y + dy,
-        bounds.top ?? -Infinity,
-        bounds.bottom ?? Infinity,
-      )
-      paint({ x, y })
+    move(point) {
+      paint(position(point))
       onDrag?.(current)
     },
     cancel() {
       paint(origin)
     },
-    end() {
-      const result = current
+    end(point) {
+      const result = position(point)
       if (resetOnEnd) paint({ x: 0, y: 0 })
+      else if (current.x !== result.x || current.y !== result.y) paint(result)
       onDragEnd?.(result)
     },
   })

@@ -1184,3 +1184,609 @@ test('a closed force-mounted toast stays hidden across layout, exit and stale ge
   assert.equal(jobs.size, 0)
   toast.destroy()
 })
+
+test('OTP filters before truncation and completes only on a transition to full', () => {
+  const { api, fire, calls } = runtime('input-otp')
+  api.__CreatePage()
+  const completed = []
+  const otp = api.createInputOTP({
+    onChange: value => {
+      if (value === '987654') otp.clear()
+    },
+    onComplete: value => completed.push(value),
+  })
+  const input = otp.element.children.at(-1)
+  fire(input, 'input', { value: '1A3B5C' })
+  assert.equal(otp.getValue(), '135')
+  fire(input, 'input', { value: '1a2b3c4567' })
+  otp.setValue('123450')
+  otp.clear()
+  otp.setValue('987654')
+  assert.equal(otp.getValue(), '')
+  assert.deepEqual(completed, ['123456', '987654'])
+  const disabled = api.createInputOTP({
+    disabled: true,
+    autoFocus: true,
+    invalid: true,
+  })
+  disabled.focus()
+  assert.match(disabled.element.children[0].classes, /ui-invalid/)
+  assert.ok(!calls.some(call => call.name === 'focus'))
+  for (
+    const [inputType, expected] of [['alphabetic', 'abC'], [
+      'alphanumeric',
+      '1abC2',
+    ]]
+  ) {
+    const field = api.createInputOTP({ inputType, defaultValue: '1a b_C!2' })
+    assert.equal(field.getValue(), expected)
+  }
+})
+
+test('controlled inputs restore rejected edits and retain accepted edits', () => {
+  const { api, fire, calls } = runtime('input')
+  api.__CreatePage()
+  const input = api.createInput({
+    value: 'kept',
+    onInput: value => {
+      if (value === 'accept') input.setValue(value)
+    },
+  })
+  fire(input.element, 'layoutchange')
+  fire(input.element, 'input', { value: 'reject' })
+  assert.equal(input.getValue(), 'kept')
+  assert.equal(calls.at(-1).params.value, 'kept')
+  fire(input.element, 'input', { value: 'accept' })
+  assert.equal(input.getValue(), 'accept')
+})
+
+test('initial and synchronous tab selection center the last requested tab after layout', () => {
+  for (const initialIndex of [0, 2]) {
+    const { api, fire, calls, tick, node } = runtime('tab-group')
+    api.__CreatePage()
+    const tabs = api.createTabGroup({
+      data: ['a', 'b', 'c'],
+      initialIndex,
+      renderItem: node,
+    })
+    if (!initialIndex) tabs.select(2)
+    const selected = tabs.element.children[0].children[2]
+    fire(selected, 'layoutchange', { width: 100 })
+    calls.length = 0
+    tick()
+    assert.equal(calls[0].el, selected)
+    assert.equal(calls[0].params.scrollIntoViewOptions.behavior, 'instant')
+    fire(selected, 'layoutchange', { width: 128 })
+    tick()
+    assert.equal(calls.length, 1)
+  }
+})
+
+test('only enqueued cells are reused and a batch reserves existing cells first', () => {
+  const { api, node, calls } = runtime('list')
+  api.__CreatePage()
+  const list = api.createList({
+    data: Array.from({ length: 120 }, (_, i) => String(i)),
+    renderItem: node,
+  })
+  const el = list.element
+  const first = el.render(el, 1, 0, 1)
+  const second = el.render(el, 1, 1, 2)
+  el.enqueue(el, 1, first)
+  el.enqueue(el, 1, second)
+  el.batch(el, 1, [2, 0], [3, 4])
+  assert.equal(el.render(el, 1, 0, 5), first)
+  assert.equal(el.render(el, 1, 2, 6), second)
+  for (let i = 3; i < 112; i++) {
+    el.enqueue(el, 1, second)
+    assert.equal(el.render(el, 1, i, i + 4), second)
+    assert.equal(el.children[1].children[0].tag, String(i))
+  }
+  assert.equal(el.children.length, 2)
+  list.getVisibleCells(() => assert.fail('reply after destroy'))
+  list.destroy()
+  calls.at(-1).reply({ data: [] })
+})
+
+test('deferred content recovers from errors and missing measurement replies', () => {
+  for (const failure of ['error', 'timeout']) {
+    const { api, node, tick, calls, jobs } = runtime('deferred-component')
+    const page = api.__CreatePage()
+    const view = api.createDeferredComponent(page, {
+      render: () => node('mounted'),
+    })
+    tick(16)
+    if (failure === 'error') {
+      for (let i = 0; i < 3; i++) {
+        calls[i].reply({ code: 1 })
+        tick(16)
+      }
+    } else tick(250)
+    tick(16)
+    tick(16)
+    calls[0].reply({ code: 0, data: {} })
+    assert.equal(view.isPending(), false)
+    assert.equal(page.children.length, 1)
+    assert.equal(jobs.size, 0)
+  }
+})
+
+test('an old deferred example cannot render into the previous page on reload', () => {
+  const t = runtime()
+  t.example('deferred-component')
+  t.tick(16)
+  const pending = t.calls.splice(0)
+  assert.ok(pending.length)
+  t.api.updatePage({}, { reloadTemplate: true })
+  const count = t.nodes.length
+  for (const call of pending) {
+    call.reply({ code: 0, data: { width: 300, height: 300 } })
+  }
+  for (let i = 0; i < 4; i++) t.tick(16)
+  assert.equal(t.nodes.length, count)
+})
+
+test('lazy visibility handles an empty line and ignores an obsolete exit', () => {
+  const { api, node, tick, calls } = runtime('lazy-component')
+  api.__CreatePage()
+  const lazy = api.createLazyComponent({
+    render: () => node('body'),
+    unmountOnExit: true,
+  })
+  function layout(top) {
+    tick(16)
+    const data = { left: 0, top: 0, width: 200, height: 200 }
+    calls.shift().reply({ code: 0, data })
+    calls.shift().reply({ code: 0, data: { ...data, top, height: 0 } })
+    tick(16)
+  }
+  layout(0)
+  tick(16)
+  assert.equal(lazy.isMounted(), true)
+  lazy.check()
+  layout(300)
+  lazy.check()
+  tick(16)
+  assert.equal(lazy.isMounted(), true)
+  lazy.destroy()
+})
+
+test('presence can reopen during its final exit callback', () => {
+  const { api, node } = runtime('presence')
+  const page = api.__CreatePage()
+  const presence = api.createPresence(page, {
+    element: node('card'),
+    render: phase => {
+      if (phase === 'left') presence.show()
+    },
+  })
+  presence.show()
+  presence.hide()
+  assert.equal(presence.getPhase(), 'entered')
+  assert.equal(presence.isMounted(), true)
+})
+
+test('feed request failures restore loading and refresh state and reserve footer keys', () => {
+  const { api, node, calls } = runtime('feed-list')
+  api.__CreatePage()
+  const keys = []
+  function fail() {
+    throw new Error('failed request')
+  }
+  const feed = api.createFeedList({
+    data: ['footer'],
+    getKey: x => x,
+    renderItem: node,
+    loadingFooter: node('loading'),
+    onRefresh: fail,
+    onLoadMore() {
+      keys.push(list.attrs['update-list-info'].insertAction[0]['item-key'])
+      fail()
+    },
+  })
+  const list = feed.element.children[1]
+  const key = list.attrs['update-list-info'].insertAction[0]['item-key']
+  assert.throws(feed.loadMore, /failed request/)
+  assert.throws(feed.loadMore, /failed request/)
+  assert.notEqual(keys[0], key)
+  assert.equal(keys.length, 2)
+  assert.throws(feed.refresh, /failed request/)
+  assert.equal(calls.at(-1).name, 'finishRefresh')
+})
+
+test('disabled buttons cannot toggle an independently bound dialog or popover', () => {
+  const { api, fire, node } = runtime('dialog', 'popover', 'button')
+  const page = api.__CreatePage()
+  for (const create of [api.createDialog, api.createPopover]) {
+    const trigger = api.createButton({ disabled: true, content: node('label') })
+    const control = create(page, { trigger, content: node('body') })
+    fire(trigger, 'tap')
+    assert.equal(control.isOpen(), false)
+    control.destroy()
+  }
+})
+
+test('swipe actions lock the direction and respect a close inside onChange', () => {
+  const { api, node, fire } = runtime('swipe-action')
+  api.__CreatePage()
+  const events = []
+  const actionArea = node('action')
+  actionArea.style = 'width:100px'
+  const action = api.createSwipeAction({
+    displayArea: node('display'),
+    actionArea,
+    onChange: open => {
+      events.push(action.isOpen())
+      if (open) action.closeActionArea()
+    },
+  })
+  fire(actionArea, 'layoutchange', { width: 100 })
+  function drag(x, y, end) {
+    fire(actionArea.parent, 'touchstart', { x: 0, y: 0 })
+    fire(actionArea.parent, 'touchmove', { x, y })
+    fire(actionArea.parent, 'touchend', { x: end, y })
+  }
+  drag(-55, 300, -55)
+  assert.deepEqual(events, [])
+  drag(-40, 0, -60)
+  assert.deepEqual(events, [true, false])
+  assert.equal(action.isOpen(), false)
+  assert.match(actionArea.style, /width:100px/)
+})
+
+test('a drag follows its finger through secondary touches and changing Android identifiers', () => {
+  const { api, node } = runtime('draggable')
+  api.__CreatePage()
+  const drag = api.createDraggable({ content: node('child') })
+  const touch = (identifier, x) => ({ identifier, pageX: x, pageY: 20 })
+  function send(name, touches, changedTouches = touches) {
+    for (const handler of drag.element.events.get('touch' + name)) {
+      handler({ touches, changedTouches })
+    }
+  }
+  send('start', [touch(548931145432, 0)])
+  send('move', [touch(548931144888, 40)])
+  assert.equal(drag.getPosition().x, 40)
+  send('end', [touch(548931145480, 60)])
+  assert.equal(drag.getPosition().x, 60)
+  drag.reset()
+  send('start', [touch(0, 0)])
+  send('start', [touch(0, 30), touch(1, 70)], [touch(1, 70)])
+  send('move', [touch(1, 65), touch(0, 35)])
+  assert.equal(drag.getPosition().x, 35)
+  send('end', [touch(0, 35)], [touch(1, 65)])
+  send('end', [], [touch(0, 80)])
+  assert.equal(drag.getPosition().x, 80)
+})
+
+test('a late slider measurement cannot override a newer value or choose a different handle', () => {
+  const { api, fire, calls } = runtime('slider')
+  api.__CreatePage()
+  const commits = []
+  const slider = api.createSlider({
+    step: .1,
+    onValueCommit: v => commits.push(v),
+  })
+  const box = { code: 0, data: { width: 100, left: 0 } }
+  slider.setValue(.3)
+  assert.equal(slider.getValue(), .3)
+  assert.equal(slider.element.attrs['accessibility-value'], '0.3')
+  fire(slider.element, 'touchstart', { x: 10, y: 0 })
+  fire(slider.element, 'touchend', { x: 10, y: 0 })
+  slider.setValue(.8)
+  calls.shift().reply(box)
+  assert.equal(slider.getValue(), .8)
+  assert.deepEqual(commits, [])
+  fire(slider.element, 'touchstart', { x: 20, y: 0 })
+  fire(slider.element, 'touchcancel')
+  calls.shift().reply(box)
+  assert.deepEqual(commits, [.8])
+  const range = api.createSlider({ defaultValue: [.25, .75] })
+  fire(range.element, 'touchstart', { x: 25, y: 1 })
+  fire(range.element, 'touchmove', { x: 95, y: 1 })
+  calls.shift().reply(box)
+  assert.deepEqual([...range.getValue()], [.75, .75])
+})
+
+test('a separate popover trigger can close its menu and edge placement uses page coordinates', () => {
+  const { api, node, fire, tick, calls } = runtime('popover')
+  const page = api.__CreatePage()
+  const anchor = node('target')
+  api.__SetID(anchor, 'target')
+  const trigger = node('trigger')
+  const content = node('menu')
+  let outside = 0
+  const pop = api.createPopover(page, {
+    trigger,
+    content,
+    fixToId: 'target',
+    onOutsideClicked: () => {
+      outside++
+      pop.hide()
+    },
+  })
+  fire(trigger, 'tap')
+  tick()
+  while (calls.length > 0) {
+    calls.shift().reply({
+      code: 0,
+      data: { width: 100, height: 100, top: 0, left: 0 },
+    })
+  }
+  for (const handler of page.events.get('tap')) {
+    handler({ target: { uid: trigger.id } })
+  }
+  fire(trigger, 'tap')
+  assert.equal(outside, 0)
+  assert.equal(pop.isOpen(), false)
+  pop.destroy()
+  const menu = node('menu')
+  const edge = api.createPopover(page, {
+    trigger: node('button'),
+    content: menu,
+    defaultShow: true,
+  })
+  const data = { width: 48, height: 48, top: 100, left: 12 }
+  fire(edge.element, 'layoutchange', data)
+  fire(menu.parent, 'layoutchange', { width: 264, height: 120 })
+  calls.at(-1).reply({ code: 0, data })
+  assert.match(menu.parent.style, /translate\(-12px,53px\)/)
+})
+
+test('paging uses integer indexes and limits the drag to configured bounce widths', () => {
+  const { api, fire, node, calls } = runtime('swiper', 'view-pager')
+  api.__CreatePage()
+  const options = { data: ['a', 'b', 'c'], itemWidth: 250, renderItem: node }
+  const pager = api.createViewPager(options)
+  pager.scrollToPage(1.5)
+  assert.equal(calls[0].params.index, 1)
+  pager.scrollToPage(Number.NaN)
+  assert.equal(calls.length, 1)
+  const events = []
+  const swiper = api.createSwiper({
+    ...options,
+    bounceConfig: {
+      enable: true,
+      startBounceItemWidth: 0,
+      endBounceItemWidth: 80,
+      endBounceItem: node('more'),
+      onEndBounceItemBounce: ({ type, offset }) => events.push([type, offset]),
+    },
+  })
+  const el = swiper.element
+  fire(el, 'layoutchange', { width: 375 })
+  fire(el, 'touchstart', { x: 0, y: 0 })
+  fire(el, 'touchmove', { x: 330, y: 0 })
+  assert.match(el.children[0].style, /translateX\(62.5px\)/)
+  fire(el, 'touchend', { x: 330, y: 0 })
+  swiper.swipeTo(1.5)
+  assert.equal(swiper.getIndex(), 1)
+  swiper.swipeTo(2)
+  fire(el, 'touchstart', { x: 350, y: 0 })
+  fire(el, 'touchmove', { x: 20, y: 0 })
+  assert.match(el.children[1].style, /translateX\(-80px\)/)
+  fire(el, 'touchend', { x: 20, y: 0 })
+  assert.deepEqual(events, [['end', 80]])
+  assert.match(el.children[1].style, /translateX\(0px\)/)
+})
+
+test('sheet reports completed snaps, cancels superseded callbacks and stays closed on release', () => {
+  const { api, node, fire, tick } = runtime('sheet')
+  let now = 0
+  api.Date = { now: () => now }
+  const events = []
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('body'),
+    snapPoints: [200, 400],
+    snapAnimation: { type: 'tween', duration: 300 },
+    onSnapStart: i => events.push('start' + i),
+    onSnapChange: i => events.push('done' + i),
+  })
+  sheet.open()
+  tick()
+  tick()
+  now = 430
+  tick()
+  assert.deepEqual(events, ['done0'])
+  sheet.snapTo(1)
+  now += 140
+  tick()
+  assert.deepEqual(events, ['done0', 'start1'])
+  sheet.snapTo(0)
+  now += 310
+  tick()
+  assert.deepEqual(events, ['done0', 'start1', 'start0', 'done0'])
+  const panel = sheet.element.children[1]
+  fire(panel, 'layoutchange', { height: 200 })
+  fire(panel, 'touchstart', { x: 0, y: 0 })
+  fire(panel, 'touchmove', { x: 0, y: 9 })
+  sheet.close()
+  fire(panel, 'touchend', { x: 0, y: 9 })
+  assert.equal(sheet.isOpen(), false)
+})
+
+function fixture(name) {
+  const t = runtime()
+  t.example(name)
+  function render() {
+    t.tick()
+    t.tick()
+  }
+  render()
+  const page = t.api.__GetPageElement()
+  const all = node => [node, ...node.children.flatMap(child => all(child))]
+  const find = predicate => all(page).find(node => predicate(node))
+  const label = node =>
+    all(node).filter(n => n.tag === 'raw').map(n => n.attrs.text ?? n.text)
+      .join(' ')
+  function click(text) {
+    const button = find(n => n.events.has('tap') && label(n).includes(text))
+    assert.ok(button, text)
+    t.fire(button, 'tap')
+    render()
+  }
+  return { ...t, page, click, find, render, label }
+}
+
+test('controlled checkbox and OTP examples expose updated accessibility and invalid states', () => {
+  const box = fixture('checkbox')
+  const target = box.find(n => n.attrs['accessibility-label'] === 'Unchecked')
+  box.fire(target, 'tap')
+  box.render()
+  assert.equal(target.attrs['accessibility-label'], 'Checked')
+  assert.equal(target.attrs['accessibility-value'], 'true')
+  const otp = fixture('input-otp-capabilities')
+  assert.ok(otp.find(n => n.classes?.includes('ui-invalid')))
+})
+
+test('reconfiguring a radio group or a positioned sheet does not attach a child twice', () => {
+  const group = fixture('radio-group-disabled')
+  group.click('Disable group')
+  group.click('Enable group')
+  const sheet = fixture('sheet-positioner')
+  sheet.fire(sheet.page.children[0], 'layoutchange', {
+    width: 393,
+    height: 852,
+  })
+  sheet.render()
+  sheet.fire(sheet.find(n => n.classes === 'controls'), 'layoutchange', {
+    width: 393,
+    height: 70,
+  })
+  sheet.render()
+  sheet.click('Resize')
+  assert.match(sheet.label(sheet.page), /220 × 320/)
+})
+
+test('swiper size changes update the viewport and appends preserve the selected page', () => {
+  const t = fixture('swiper-basic-update-size')
+  const viewport = () =>
+    t.find(n => n.events.has('touchstart') && n.events.has('layoutchange'))
+  t.fire(viewport(), 'layoutchange', { width: 250 })
+  t.click('SwipeNext')
+  t.click('Add List Item')
+  t.fire(viewport(), 'layoutchange', { width: 250 })
+  assert.match(viewport().children[0].children[0].style, /translateX\(-266px\)/)
+  t.click('Update Container Width')
+  assert.match(viewport().style, /width:350px/)
+})
+
+test('sheet gestures respect the scroll position of both native scroll containers', () => {
+  for (const kind of ['scroll-view', 'list']) {
+    const t = fixture('sheet-gesture-' + kind)
+    let time = 0
+    t.api.Date = { now: () => time }
+    t.click('Open Sheet')
+    time = 500
+    t.render()
+    const scroll = t.find(n => n.tag === kind)
+    if (kind === 'list') {
+      assert.ok(scroll.attrs['update-list-info'].insertAction.length)
+    }
+    const panel = t.find(n =>
+      n.style?.includes('translateY(') && n.events.has('touchstart')
+    )
+    t.fire(panel, 'layoutchange', { height: 350 })
+    t.fire(scroll, 'scroll', { scrollTop: 180 })
+    const before = panel.style
+    t.fire(panel, 'touchstart', { x: 0, y: 100 })
+    t.fire(panel, 'touchmove', { x: 0, y: 150 })
+    assert.equal(panel.style, before)
+    t.fire(panel, 'touchend', { x: 0, y: 150 })
+    t.fire(scroll, 'scroll', { scrollTop: 0 })
+    t.fire(panel, 'touchstart', { x: 0, y: 660 })
+    t.fire(panel, 'touchmove', { x: 0, y: 10 })
+    assert.ok(
+      t.calls.some(call => call.name === 'scrollBy' && call.params.offset > 0),
+    )
+    t.destroy()
+  }
+})
+
+test('sorting uses the designated handle and scrolls at the edge until release', () => {
+  const t = fixture('sortable-performance')
+  const handle = t.find(n => n.classes === 'drag-handle')
+  assert.ok(handle.events.has('touchstart'))
+  assert.ok(!t.find(n => n.classes === 'order-card').events.has('touchstart'))
+  const { api, node, fire, tick, calls, jobs } = runtime('sortable')
+  api.__CreatePage()
+  const scroll = node('scroll-view')
+  const sort = api.createSortable({
+    data: ['a', 'b', 'c', 'd'],
+    itemHeight: 50,
+    scrollElement: () => scroll,
+    renderItem: key => ({ element: node(key) }),
+  })
+  const row = sort.element.children[0]
+  row.style = 'height:50px'
+  fire(row, 'touchstart', { x: 0, y: 70 })
+  fire(row, 'touchmove', { x: 0, y: 95 })
+  calls[0].reply({ code: 0, data: { top: 0, height: 100 } })
+  calls[1].reply({ code: 0, data: { top: 0, height: 200 } })
+  for (let i = 0; i < 8; i++) tick()
+  assert.equal(calls.at(-1).name, 'scrollBy')
+  fire(row, 'touchend', { x: 0, y: 95 })
+  assert.equal(jobs.size, 0)
+  assert.match(row.style, /height:50px/)
+  assert.deepEqual([...sort.getItems()], ['b', 'c', 'a', 'd'])
+})
+
+test('horizontal bounce examples reveal both slots and spring back after release', () => {
+  for (const name of ['scroll-view-bounces', 'feed-list-horizontal']) {
+    const t = fixture(name)
+    const root = t.find(n => n.events.has('touchmove'))
+    const track = root.children[0]
+    const scroll = track.children[0]
+    assert.match(t.label(root), /Start Bounce End Bounce/)
+    t.fire(root, 'layoutchange', { width: 350 })
+    for (const x of [200, -200]) {
+      if (x < 0) t.fire(scroll, 'scroll', { scrollLeft: 350, scrollWidth: 700 })
+      t.fire(root, 'touchstart', { x: 0, y: 0 })
+      t.fire(root, 'touchmove', { x, y: 0 })
+      assert.doesNotMatch(track.style, /translateX\(0px\)/)
+      t.fire(root, 'touchend', { x, y: 0 })
+      assert.match(track.style, /translateX\(0px\)/)
+    }
+  }
+  assert.ok(fixture('swiper-bounces').find(n => n.classes === 'bounce-loading'))
+})
+
+test('custom toast uses the card CSS states without the default slide', () => {
+  const t = fixture('toast-custom')
+  t.click('Show Toast')
+  t.render()
+  const card = t.find(n => n.classes?.includes('toast-item'))
+  assert.match(card.classes, /animation ui-open/)
+  assert.doesNotMatch(card.parent.style, /translateY/)
+})
+
+test('percentage sheets use the embedded viewport and reopen at the initial detent', () => {
+  const { api, fire, node } = runtime('sheet')
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('body'),
+    snapPoints: ['45%', '90%'],
+    duration: 0,
+  })
+  sheet.open()
+  fire(sheet.element, 'layoutchange', { height: 700 })
+  const panel = sheet.element.children[1]
+  assert.match(panel.style, /height:315px/)
+  sheet.snapTo(1)
+  assert.match(panel.style, /height:630px/)
+  sheet.close()
+  sheet.open()
+  assert.match(panel.style, /height:315px/)
+  sheet.destroy()
+})
+
+test('delayed data from a previous swiper example cannot update a reloaded page', () => {
+  const t = runtime()
+  t.example('swiper-basic-update-size')
+  const pending = [...t.jobs.values()]
+  assert.ok(pending.length > 0)
+  t.api.updatePage({}, { reloadTemplate: true })
+  const current = [...t.jobs.keys()]
+  for (const deliver of pending) deliver()
+  assert.deepEqual([...t.jobs.keys()], current)
+  t.destroy()
+})

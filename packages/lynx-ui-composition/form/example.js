@@ -48,6 +48,7 @@ example(root => {
       'input-container',
       createInput({
         className: 'form-input',
+        style: 'width:100%',
         defaultValue: initialValues[name],
         onInput: form.field(name),
       }).element,

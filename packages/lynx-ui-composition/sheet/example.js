@@ -42,4 +42,5 @@ example(root => {
       ),
     ),
   })
+  return sheet
 })
