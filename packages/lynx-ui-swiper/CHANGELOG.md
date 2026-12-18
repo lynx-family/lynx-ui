@@ -1,5 +1,11 @@
 # @lynx-js/lynx-ui-swiper
 
+## 3.146.0
+
+### Patch Changes
+
+- Fix invalid item spacing style property, skip redundant mount main-thread style updates, and skip idle snap animations when already at the target offset. ([#424](https://github.com/lynx-family/lynx-ui/pull/424))
+
 ## 3.145.0
 
 ### Patch Changes

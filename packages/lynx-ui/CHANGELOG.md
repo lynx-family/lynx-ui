@@ -1,5 +1,14 @@
 # @lynx-js/lynx-ui
 
+## 3.146.0
+
+### Patch Changes
+
+- Updated dependencies [[`2e16430`](https://github.com/lynx-family/lynx-ui/commit/2e16430ae4d1d3824d7afc29d5e97624b61d727c), [`f326d47`](https://github.com/lynx-family/lynx-ui/commit/f326d47f92cd241d3ceb43204e0ec99e2f94693a)]:
+  - @lynx-js/lynx-ui-popover@3.146.0
+  - @lynx-js/lynx-ui-tooltip@3.146.0
+  - @lynx-js/lynx-ui-swiper@3.146.0
+
 ## 3.145.0
 
 ### Minor Changes
