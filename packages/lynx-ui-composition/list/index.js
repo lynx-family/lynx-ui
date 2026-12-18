@@ -102,6 +102,7 @@ export function createList(options) {
     'column-count': 1,
     'enable-scroll': true,
     'enable-nested-scroll': true,
+    'upper-threshold': options.upperThreshold,
     'lower-threshold-item-count': 1,
     bounces: options.bounces ?? false,
   })
@@ -142,6 +143,9 @@ export function createList(options) {
   }
   setData(options.data)
   const off = []
+  if (options.onScrollToUpper) {
+    off.push(listen(element, 'scrolltoupper', options.onScrollToUpper))
+  }
   if (onScrollToLower) {
     off.push(listen(element, 'scrolltolower', onScrollToLower))
   }
