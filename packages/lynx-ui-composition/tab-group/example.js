@@ -35,4 +35,5 @@ example(root => {
     },
   })
   append(root, group.element, view('content-panel', panel))
+  return group
 })

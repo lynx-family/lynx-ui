@@ -10,6 +10,7 @@ import { canvas, example } from '../shared/example.js'
 import { createSlider } from './index.js'
 
 example(root => {
+  const controls = []
   function row(defaultValue, disabled = false, enableRTL = false) {
     const label = text(
       disabled ? 'slider-label disabled' : 'slider-label',
@@ -26,6 +27,7 @@ example(root => {
       thumb: view(disabled || enableRTL ? 'slider-thumb' : 'slider-thumb-pill'),
       onValueChange: value => setText(label, formatPercentage(value)),
     })
+    controls.push(slider)
     if (enableRTL) __SetInlineStyles(label, 'align-self:flex-end')
     return styled(
       view(enableRTL ? 'row rtl-card' : 'row', label, slider.element),
@@ -55,4 +57,5 @@ example(root => {
       row(0.4, false, true),
     ),
   )
+  return { destroy: () => controls.forEach(control => control.destroy()) }
 })

@@ -27,4 +27,5 @@ example(root => {
     },
   })
   append(root, list.element)
+  return list
 })

@@ -2,8 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { otpEditor, otpFormat } from './field.js'
 import { keyboardTrigger } from '../input/examples.js'
-import { createInput } from '../input/index.js'
 import { listen, variants, view } from '../shared/elements.js'
 import {
   jsx,
@@ -20,22 +20,35 @@ export function InputOTPSlot(p) {
   const state = field.current
   const char = state.value[p.index] ?? ''
   const focused = state.focused
-    && Math.min(state.value.length, state.length - 1) === p.index
-  const attrs = { index: p.index, char, filled: !!char, focused }
+    && !state.disabled && state.value.length === p.index
+  const { complete, disabled, invalid } = state
+  const attrs = {
+    index: p.index,
+    char,
+    filled: !!char,
+    focused,
+    complete,
+    disabled,
+    invalid,
+  }
   let content = null
   if (typeof p.children === 'function') content = p.children(attrs)
   else if (char) content = jsx('text', { className: 'slot-character' }, char)
   else if (focused) content = jsx('view', { className: 'caret' })
   return jsx('view', {
-    className: p.className + (focused ? ' ui-focused' : '')
-      + (char ? ' ui-filled' : ''),
+    className: (p.className ?? '') + (focused ? ' ui-focused' : '')
+      + (char ? ' ui-filled' : '') + (complete ? ' ui-complete' : '')
+      + (disabled ? ' ui-disabled' : '') + (invalid ? ' ui-invalid' : ''),
   }, content)
 }
 export function InputOTP(p) {
   const trigger = keyboardTrigger.current
   const [internal, change] = useState(p.defaultValue ?? '')
   const [focused, focus] = useState(false)
-  const { length = 6, inputType = 'numeric', value = internal } = p
+  const { inputType = 'numeric', invalid = false, disabled = false } = p
+  const format = otpFormat(p.length, inputType)
+  const { length } = format
+  const value = format.normalize(p.value ?? internal)
   const state = useLatest(p)
   const model = {
     value,
@@ -43,6 +56,8 @@ export function InputOTP(p) {
     length,
     inputType,
     complete: value.length === length,
+    disabled,
+    invalid,
   }
   const content = provide(
     field,
@@ -52,19 +67,15 @@ export function InputOTP(p) {
   const control = useControl(
     () => {
       const element = view(p.className)
-      const input = createInput({
-        maxLength: length,
-        disabled: p.disabled,
+      const input = otpEditor(format, {
         value,
-        type: inputType === 'numeric' ? 'number' : 'text',
-        style:
-          'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0',
-        onInput: next => {
-          const val = next.slice(0, length)
-          change(val)
-          state.current.onChange?.(val)
-          if (val.length === length) state.current.onComplete?.(val)
+        inputType,
+        disabled,
+        onChange(next) {
+          change(next)
+          state.current.onChange?.(next)
         },
+        onComplete: next => state.current.onComplete?.(next),
         onFocus: () => {
           focus(true)
           trigger?.focus()
@@ -77,7 +88,9 @@ export function InputOTP(p) {
       const off = listen(element, 'tap', () => {
         if (!p.disabled) input.focus()
       })
-      const timer = p.autoFocus ? setTimeout(input.focus, 32) : undefined
+      const timer = p.autoFocus && !disabled
+        ? setTimeout(input.focus, 32)
+        : undefined
       return {
         ...input,
         element,
@@ -93,8 +106,13 @@ export function InputOTP(p) {
     [length, p.disabled, inputType],
     p.ref,
   )
-  control.setValue(value)
-  variants(control.element, p.className, { focused, disabled: p.disabled })
+  control.sync(value)
+  variants(control.element, p.className, {
+    focused,
+    disabled,
+    invalid,
+    complete: model.complete,
+  })
   const children = [...content, control.input]
   sync(control.element, control.children, children)
   control.children = children

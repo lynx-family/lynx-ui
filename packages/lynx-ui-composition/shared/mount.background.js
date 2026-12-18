@@ -10,11 +10,14 @@ page.onMessage('lynx-ui.mount', data => {
   const result = { id, revision }
   if (kind === 'visibility') {
     const { inner, outer, margin } = data
-    result.visible = inner.width > 0 && inner.height > 0
+    // Before content mounts a placeholder may measure as a line. Test
+    // that line as a point, while ignoring a completely hidden node.
+    result.visible = (inner.width > 0 || inner.height > 0)
+      && outer.width > 0 && outer.height > 0
       && inner.top < outer.top + outer.height + margin
-      && inner.top + inner.height > outer.top - margin
+      && inner.top + Math.max(1, inner.height) > outer.top - margin
       && inner.left < outer.left + outer.width + margin
-      && inner.left + inner.width > outer.left - margin
+      && inner.left + Math.max(1, inner.width) > outer.left - margin
   } else if (kind === 'frame' || kind === 'layout') {
     if (data.remaining > 0) {
       result.nextFrame = true

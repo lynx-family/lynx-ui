@@ -40,6 +40,8 @@ export function createSheet(parent, options) {
       : point
   }
   let index = initialSnap
+  let openingIndex
+  let destroyed = false
   let height = 0
   // Move a single native container. On iOS painting the rounded surface
   // directly on the translating layer can leave it trailing its children.
@@ -53,7 +55,12 @@ export function createSheet(parent, options) {
     ? styled(view('', panel), 'position:absolute;' + options.positionerStyle)
     : panel
   let origin = 0
+  let scrollStart = 0
+  let remaining
   let dragging = false
+  let snapping = false
+  let revision = 0
+  let entering = false
   let cancelEntry
   let setBackdropOpacity
   let surfaceStyle = options.surfaceStyle ?? ''
@@ -69,7 +76,7 @@ export function createSheet(parent, options) {
     setBackdropOpacity?.(
       clamp((1 - offset) * (largest ? extent / largest : 1), 0, 1),
     )
-    options.onVisibleSize?.(extent * (1 - offset), extent)
+    options.onVisibleSize?.(extent * (1 - offset), extent, largest, viewport)
     const fit = size === 'fit'
     const translate = typeof size === 'number'
       ? sign * size * offset + 'px'
@@ -90,12 +97,17 @@ export function createSheet(parent, options) {
         + ';transform:' + transform + '(' + translate + ')',
     )
   }
-  function settle(offset, snap = false) {
+  function settle(offset, snap = false, complete = undefined) {
     // Entry/exit use the presence spring. Moving between detents uses the
     // more heavily damped snap spring and may outlast the presence phase.
     const config = snap ? options.snapAnimation : undefined
     if (snap && config?.type === 'tween') {
-      slide.set([offset], duration ? config.duration ?? 400 : 0, config.ease)
+      slide.set(
+        [offset],
+        duration ? config.duration ?? 400 : 0,
+        config.ease,
+        complete,
+      )
       return
     }
     const transition = snap
@@ -104,7 +116,12 @@ export function createSheet(parent, options) {
     // At 200/60 the residual displacement is below 0.25px for a 1,000px
     // sheet after 2.4s. A zero-duration sheet must still update immediately.
     const time = snap && duration ? 2400 : duration
-    slide.set([offset], time, t => spring(t * time / 1000, transition))
+    slide.set(
+      [offset],
+      time,
+      t => spring(t * time / 1000, transition),
+      complete,
+    )
   }
   const sheet = createOverlay(parent, {
     ...options,
@@ -124,19 +141,46 @@ export function createSheet(parent, options) {
       cancelEntry?.()
       cancelEntry = undefined
       setBackdropOpacity = setOpacity
+      if (phase === 'leaving' || phase === 'left') {
+        remaining = undefined
+        revision++
+        dragging = snapping = entering = false
+      }
+      if (phase === 'measuring') {
+        revision++
+        index = openingIndex ?? initialSnap
+        openingIndex = undefined
+        entering = true
+      }
+      const token = revision
       options.onPresenceChange?.(
         phase === 'left' ? 'exited' : (phase === 'leaving' ? 'exiting' : phase),
       )
-      if (phase === 'entering') notifySnap(duration > 0)
-      if (phase === 'entered' && dragging) return
+      if (revision !== token) return
+      if (open && (dragging || snapping || !entering)) return
       if (phase === 'entering' || phase === 'leaving') settle(open ? 0 : 1)
       else if (phase !== 'measuring' || slide.read()[0] === 1) {
         slide.set([open ? 0 : 1])
+        if (phase === 'entered') {
+          entering = false
+          completeSnap()
+        }
       }
     },
   })
   const off = listen(panel, 'layoutchange', event => {
     height = detail(event)[axis]
+  })
+  // A host can embed Lynx below a navigation bar. Use the actual
+  // overlay dimensions once available, unless a pane supplied its size.
+  const offViewport = listen(sheet.element, 'layoutchange', event => {
+    const length = detail(event)[axis]
+    if (options.viewportSize != null || !(length > 0) || viewport === length) {
+      return
+    }
+    viewport = length
+    paint(slide.read()[0])
+    flush()
   })
   function notifySnap(animated) {
     const size = sizeAt(index)
@@ -146,53 +190,92 @@ export function createSheet(parent, options) {
       animated,
     )
   }
+  function completeSnap() {
+    snapping = false
+    const size = sizeAt(index)
+    options.onSnapChange?.(index, typeof size === 'number' ? size : height)
+  }
   function snapTo(next, { animate = true } = {}) {
+    const token = ++revision
     const previous = sizeAt(index)
-    index = clamp(next, 0, snapPoints.length - 1)
-    if (sheet.isOpen()) {
-      notifySnap(animate)
-      // Keep the visible edge continuous when switching detents.
-      const size = sizeAt(index)
-      const visible = (1 - slide.read()[0])
-        * (typeof previous === 'number' ? previous : height)
-      if (animate && typeof size === 'number' && size > 0 && visible > 0) {
-        slide.set([1 - visible / size])
-      } else paint(slide.read()[0])
-      if (animate) settle(0, true)
-      else slide.set([0])
-      flush()
-    } else sheet.show()
-    options.onSnapChange?.(
-      index,
-      typeof sizeAt(index) === 'number' ? sizeAt(index) : height,
-    )
+    if (destroyed || !Number.isFinite(next)) return
+    index = clamp(Math.trunc(next), 0, snapPoints.length - 1)
+    if (!sheet.isOpen()) {
+      if (index !== initialSnap) notifySnap(animate)
+      if (token === revision) {
+        openingIndex = index
+        sheet.show()
+      }
+      return
+    }
+    entering = false
+    dragging = false
+    snapping = true
+    notifySnap(animate)
+    if (token !== revision) return
+    // Keep the visible edge continuous when switching detents.
+    const size = sizeAt(index)
+    const visible = (1 - slide.read()[0])
+      * (typeof previous === 'number' ? previous : height)
+    if (animate && typeof size === 'number' && size > 0 && visible > 0) {
+      slide.set([1 - visible / size])
+    } else paint(slide.read()[0])
+    if (animate) settle(0, true, completeSnap)
+    else slide.set([0], 0, undefined, completeSnap)
+    flush()
   }
   const stop = pan(panel, {
     start() {
+      scrollStart = Math.max(0, options.scrollOffset?.() ?? 0)
+      remaining = undefined
       dragging = false
     },
     move(point) {
-      const dy = movement(point)
+      if (!sheet.isOpen()) return
+      const dy = movement(point) - scrollStart
+      if (remaining !== undefined) {
+        options.scrollBy(remaining - dy)
+        remaining = dy
+        return
+      }
       if (options.scrollOffset?.() > 0) return
+      if (
+        options.scrollBy && index === snapPoints.length - 1 && dy <= 0
+        && !dragging
+      ) return
       if (height <= 0) return
       // A tap on a nested control must not stop or restart a running snap.
       if (!dragging) {
         if (Math.abs(dy) < 2) return
+        revision++
+        snapping = entering = false
         dragging = true
-        options.onDragStart?.()
         slide.stop()
         origin = slide.read()[0]
+        options.onDragStart?.()
+        if (!dragging) return
       }
       const largest = sizeAt(snapPoints.length - 1)
       const min = typeof largest === 'number'
         ? Math.min(0, 1 - largest / height)
         : 0
+      // Transfer the unconsumed part of a continuous drag to the inner
+      // scroller when the sheet reaches its largest detent.
+      if (options.scrollBy && min < 0 && origin + dy / height <= min) {
+        remaining = (min - origin) * height
+        snapTo(snapPoints.length - 1, { animate: false })
+        options.scrollBy(remaining - dy)
+        remaining = dy
+        return
+      }
       slide.set([clamp(origin + dy / height, min, 1)])
       flush()
     },
     end(point) {
-      if (!dragging) return
-      const dy = options.scrollOffset?.() > 0 ? 0 : movement(point)
+      if (!dragging || !sheet.isOpen()) return
+      const dy = options.scrollOffset?.() > 0
+        ? 0
+        : movement(point) - scrollStart
       dragging = false
       if (dy > Math.max(48, height / 4) && index === 0) sheet.hide()
       else snapTo(index + (Math.abs(dy) > 48 ? -Math.sign(dy) : 0))
@@ -223,11 +306,16 @@ export function createSheet(parent, options) {
     open: sheet.show,
     close: sheet.hide,
     destroy() {
+      if (destroyed) return
+      destroyed = true
+      offViewport()
       cancelEntry?.()
       slide.stop()
       off()
       stop()
+      revision++
       sheet.destroy()
+      __RemoveElement(surface, content)
     },
   }
 }

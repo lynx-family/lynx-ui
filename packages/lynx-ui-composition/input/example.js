@@ -14,10 +14,12 @@ example(root => {
       className: 'input',
       placeholder: label,
       ...options,
+      onInput: options.value === undefined
+        ? undefined
+        : next => input.setValue(next),
     })
     return view('field', text('label', label), input.element)
   }
-  let value = 'controlledValue'
   append(
     canvas(root, 'rose'),
     view(
@@ -25,12 +27,7 @@ example(root => {
       text('title', 'Input'),
       field('Basic', { placeholder: 'Type here' }),
       field('Uncontrolled', { defaultValue: 'demo-uncontrolledValue' }),
-      field('Controlled', {
-        value,
-        onInput: next => {
-          value = next
-        },
-      }),
+      field('Controlled', { value: 'controlledValue' }),
     ),
     view(
       'section',

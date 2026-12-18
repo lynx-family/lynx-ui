@@ -45,6 +45,7 @@ export function createTabGroup(
   const widths = []
   let slide
   let layoutFrame
+  let pendingCenter = selected > 0
   function position(animate) {
     if (!indicator) return
     let x = 0
@@ -79,9 +80,7 @@ export function createTabGroup(
         onClickItem?.(i)
         select(i)
       }),
-    )
-    if (indicator) {
-      off.push(listen(item, 'layoutchange', event => {
+      listen(item, 'layoutchange', event => {
         const width = detail(event).width
         if (widths[i] === width) return
         widths[i] = width
@@ -91,10 +90,14 @@ export function createTabGroup(
         layoutFrame = requestAnimationFrame(() => {
           layoutFrame = undefined
           position(false)
+          if (pendingCenter && widths[selected]) {
+            pendingCenter = false
+            center(selected, false)
+          }
           flush()
         })
-      }))
-    }
+      }),
+    )
     variants(item, itemClass, { selected: i === selected })
     append(bar, item)
     return item
@@ -107,8 +110,7 @@ export function createTabGroup(
       styled(indicator, 'position:absolute;bottom:0;left:0;width:0px'),
     )
   }
-  function select(i, smooth = !instant) {
-    if (!items[i]) return
+  function center(i, smooth) {
     __InvokeUIMethod(items[i], 'scrollIntoView', {
       scrollIntoViewOptions: {
         block: 'center',
@@ -116,6 +118,12 @@ export function createTabGroup(
         behavior: smooth ? 'smooth' : 'instant',
       },
     }, () => {})
+  }
+  function select(i, smooth = !instant) {
+    if (!items[i]) return
+    // A scroll requested before attachment has no native target yet.
+    pendingCenter = i > 0 && !widths[i]
+    center(i, smooth)
     if (selected === i) return
     variants(items[selected], itemClass, { selected: false })
     if (layoutFrame !== undefined) {

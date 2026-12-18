@@ -60,11 +60,12 @@ export function detail(event) {
   return event.detail ?? event.params ?? {}
 }
 
-export function measure(node, callback) {
+export function measure(node, callback, onError) {
   __InvokeUIMethod(node, 'boundingClientRect', {
     relativeTo: '',
     androidEnableTransformProps: true,
   }, result => {
-    if (result.code === 0 && result.data) callback(result.data)
+    if (result?.code === 0 && result.data) callback(result.data)
+    else onError?.()
   })
 }

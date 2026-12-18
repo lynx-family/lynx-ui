@@ -74,4 +74,5 @@ example(root => {
       }, alignLabel),
     ),
   )
+  return swiper
 })

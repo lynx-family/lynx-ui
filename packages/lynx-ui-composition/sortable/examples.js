@@ -5,7 +5,8 @@
 import { createScrollView } from '../scroll-view/index.js'
 import { styled, view } from '../shared/elements.js'
 import {
-  nodes,
+  jsx,
+  provide,
   raw,
   useControl,
   useLatest,
@@ -15,7 +16,10 @@ import {
 import { createSortable } from './index.js'
 
 export const SortableItem = 'view'
-export const SortableItemArea = 'view'
+const handleScope = {}
+export function SortableItemArea(p) {
+  return jsx('view', { ...p, ref: handleScope.current })
+}
 export function SortableRoot(p) {
   const data = useRef(p.data).current
   const state = useLatest(p)
@@ -23,8 +27,9 @@ export function SortableRoot(p) {
     let entry = p.children(item, i)
     if (typeof entry.type === 'function') entry = entry.type(entry.props)
     const parts = entry.props
-    const content = nodes(parts.children, 'item' + i)
-    return { parts, content }
+    const handle = {}
+    const content = provide(handleScope, handle, parts.children, 'item' + i)
+    return { parts, handle, content: content.map(item => item.element) }
   })
   const sort = useControl(() => {
     let scroll
@@ -36,10 +41,20 @@ export function SortableRoot(p) {
       data,
       className: p.scrollableContentClassName ?? p.className,
       itemHeight: p.itemHeight,
+      scrollElement: () =>
+        scroll?.element ?? (p.scrollableBoundaryId
+          ? __QuerySelector(
+            __GetPageElement(),
+            '#' + p.scrollableBoundaryId,
+            {},
+          )
+          : undefined),
+      scrollableStickyUpperOffset: p.scrollableStickyUpperOffset,
+      scrollableStickyLowerOffset: p.scrollableStickyLowerOffset,
       renderItem: (_, i) => {
         const { parts, content } = rows[i]
         const element = view(parts.className, ...content)
-        const handle = __QuerySelector(element, '.sortable-item-area', {})
+        const handle = rows[i].handle.current
         return {
           element,
           handle,

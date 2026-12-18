@@ -50,10 +50,12 @@ export function createPresence(
     function transition() {
       if (token !== revision || (show && phase !== 'measuring')) return
       paint(show ? 'entering' : 'leaving')
+      if (token !== revision) return
       flush()
       function finish() {
         if (token !== revision) return
         paint(show ? 'entered' : 'left')
+        if (token !== revision) return
         if (!show && !forceMount) attach(false)
         flush()
         if (show) onOpen?.()
@@ -65,6 +67,7 @@ export function createPresence(
     if (show) {
       attach(true)
       paint('measuring')
+      if (token !== revision) return
       flush()
       if (prepare) prepare(transition)
       else transition()

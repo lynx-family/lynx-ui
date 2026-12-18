@@ -33,6 +33,7 @@ function spinner(className) {
 
 example(root => {
   let refreshed = false
+  let timer
   const header = { key: 'header' }
   const feed = createFeedList({
     className: 'feed-list',
@@ -46,12 +47,15 @@ example(root => {
     endFooter: text('no-more-data-footer', 'That\'s everything!'),
     onRefresh(done) {
       refreshed = !refreshed
-      setTimeout(
+      if (timer !== undefined) clearTimeout(timer)
+      timer = setTimeout(
         () => done([header, ...(refreshed ? FEED_REFRESH : FEED_INITIAL)]),
         2000,
       )
     },
-    onLoadMore: done => setTimeout(() => done(FEED_MORE, false), 2000),
+    onLoadMore(done) {
+      timer = setTimeout(() => done(FEED_MORE, false), 2000)
+    },
     renderItem(item) {
       if (item === header) return view('demo-header')
       return styled(
@@ -72,4 +76,10 @@ example(root => {
     },
   })
   append(root, feed.element)
+  return {
+    destroy() {
+      if (timer !== undefined) clearTimeout(timer)
+      feed.destroy()
+    },
+  }
 })

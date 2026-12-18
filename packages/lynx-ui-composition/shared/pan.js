@@ -4,8 +4,8 @@
 
 import { detail, listen } from './elements.js'
 
-function point(event) {
-  const touch = event.touches?.[0] ?? event.changedTouches?.[0] ?? detail(event)
+function point(touch) {
+  if (!touch) return
   const x = touch.pageX ?? touch.clientX ?? touch.x
   const y = touch.pageY ?? touch.clientY ?? touch.y
   if (Number.isFinite(x) && Number.isFinite(y)) return { x, y }
@@ -15,22 +15,51 @@ function point(event) {
 export function pan(node, { start, move, end, cancel }) {
   let origin
   let last
+  let identifier
+  // Some Android hosts allocate a fresh identifier for every event,
+  // even within one continuous single-finger drag.
+  let multiple
+  function matching(touches) {
+    if (!multiple || identifier == null) return touches?.[0]
+    return touches?.find(t => t.identifier === identifier)
+  }
+  function anotherFinger(event) {
+    if (!multiple || identifier == null) return false
+    if (event.changedTouches?.length) return !matching(event.changedTouches)
+    return !!matching(event.touches)
+  }
   const off = [
     listen(node, 'touchstart', event => {
-      origin = point(event)
+      if (origin) {
+        multiple = true
+        return
+      }
+      multiple = event.touches?.length > 1
+      const touch = event.changedTouches?.[0] ?? event.touches?.[0]
+        ?? detail(event)
+      origin = point(touch)
+      identifier = touch.identifier
       if (!origin) return
       last = { dx: 0, dy: 0, ...origin }
       start?.(origin)
     }),
     listen(node, 'touchmove', event => {
-      const current = point(event)
-      if (!origin || !current) return
+      if (!origin) return
+      if (event.touches?.length > 1) multiple = true
+      const current = point(
+        matching(event.touches) ?? matching(event.changedTouches)
+          ?? (!multiple || identifier == null ? detail(event) : undefined),
+      )
+      if (!current) return
       last = { ...current, dx: current.x - origin.x, dy: current.y - origin.y }
       move?.(last)
     }),
     listen(node, 'touchend', event => {
-      if (!origin) return
-      const current = point(event)
+      if (!origin || anotherFinger(event)) return
+      const current = point(
+        matching(event.changedTouches) ?? matching(event.touches)
+          ?? detail(event),
+      )
       if (current) {
         last = {
           ...current,
@@ -41,8 +70,8 @@ export function pan(node, { start, move, end, cancel }) {
       origin = null
       end?.(last)
     }),
-    listen(node, 'touchcancel', () => {
-      if (!origin) return
+    listen(node, 'touchcancel', event => {
+      if (!origin || anotherFinger(event)) return
       origin = null
       cancel?.()
     }),

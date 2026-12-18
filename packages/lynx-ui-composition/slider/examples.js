@@ -2,7 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { view } from '../shared/elements.js'
+import { styled, view } from '../shared/elements.js'
 import {
   nodes,
   part,
@@ -33,13 +33,13 @@ export function SliderRoot(p) {
         indicatorClass: fill?.className,
         thumbClass: thumbs[0]?.props.className,
         thumb: children[0]?.length > 1
-          ? view('', ...children[0])
+          ? styled(view('', ...children[0]), 'width:100%;height:100%')
           : children[0]?.[0],
         endThumbClass: thumbs[1]?.props.className,
         endThumb: children[1]?.length > 1
-          ? view('', ...children[1])
+          ? styled(view('', ...children[1]), 'width:100%;height:100%')
           : children[1]?.[0],
-        onDragging: () => state.current.onDragging?.(),
+        onDragging: value => state.current.onDragging?.(value),
         defaultValue: p.value ?? p.defaultValue,
         onValueChange: value => state.current.onValueChange?.(value),
         onValueCommit: value => state.current.onValueCommit?.(value),
@@ -50,6 +50,12 @@ export function SliderRoot(p) {
     [p.disabled],
     p.ref,
   )
-  if (p.value !== undefined) api.setValue(p.value)
+  // Do not invalidate an in-flight measurement on a render of its own value.
+  const current = api.getValue()
+  if (
+    p.value !== undefined && (Array.isArray(current)
+      ? current.some((value, i) => value !== p.value[i])
+      : current !== p.value)
+  ) api.setValue(p.value)
   return raw(api.element)
 }

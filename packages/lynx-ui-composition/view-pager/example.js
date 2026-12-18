@@ -37,4 +37,5 @@ example(root => {
     },
   })
   append(root, pager.element, status)
+  return pager
 })

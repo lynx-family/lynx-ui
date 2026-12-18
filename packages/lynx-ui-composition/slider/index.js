@@ -54,13 +54,16 @@ export function createSlider(
   variants(element, className, { disabled })
   let value
   let generation = 0
+  let startX
   let latest
   let rect
   let ended = false
   let active
   function normalize(next) {
     return clamp(
-      step > 0 ? min + Math.round((next - min) / step) * step : next,
+      step > 0
+        ? Number((min + Math.round((next - min) / step) * step).toPrecision(15))
+        : next,
       min,
       max,
     )
@@ -93,13 +96,16 @@ export function createSlider(
   setValue(defaultValue)
   function apply() {
     if (!rect?.width) return
+    const token = generation
     const fraction = (latest - rect.left) / rect.width
     const target = min + (enableRTL ? 1 - fraction : fraction) * (max - min)
     const before = value
     if (range) {
       // Lock to the nearest handle for the whole gesture, including crossing.
       if (active === undefined) {
-        active = target < (value[0] + value[1]) / 2
+        const start = (startX - rect.left) / rect.width
+        const initial = min + (enableRTL ? 1 - start : start) * (max - min)
+        active = initial < (value[0] + value[1]) / 2
           ? 0
           : 1
       }
@@ -113,16 +119,23 @@ export function createSlider(
       onValueChange?.(value)
     }
     flush()
-    if (ended) onValueCommit?.(value)
+    if (ended && token === generation) finish()
+  }
+  function finish() {
+    const token = ++generation
+    rect = null
+    onDragging?.(value)
+    if (generation === token) onValueCommit?.(value)
   }
   const stop = disabled ? () => {} : pan(element, {
     start({ x }) {
-      latest = x
+      startX = latest = x
       ended = false
       active = undefined
-      onDragging?.()
       rect = null
       const token = ++generation
+      onDragging?.(value)
+      if (generation !== token) return
       measure(element, bounds => {
         if (generation !== token) return
         rect = bounds
@@ -138,14 +151,14 @@ export function createSlider(
       ended = true
       apply()
     },
-    cancel() {
-      generation++
-    },
+    cancel: finish,
   })
   return {
     element,
     getValue: () => value,
     setValue(next) {
+      generation++
+      rect = null
       setValue(next)
       flush()
     },

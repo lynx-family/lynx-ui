@@ -7,6 +7,7 @@ import { toggle } from '../shared/toggle.js'
 
 export function createCheckbox(options) {
   const { indicatorClass, mark } = options
+  if (options.indeterminate) options = { ...options, checked: 'indeterminate' }
   return toggle(options, 'checkbox', [{
     element: view(indicatorClass, mark),
     className: indicatorClass,

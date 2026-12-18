@@ -3,16 +3,17 @@
 // LICENSE file in the root directory of this source tree.
 
 import { anchor } from '../shared/anchor.js'
-import { listen } from '../shared/elements.js'
+import { listenTrigger } from '../shared/press.js'
 
 export function createPopover(parent, options) {
   const popover = anchor(parent, {
+    autoAdjust: 'shift',
     show: options.defaultShow ?? false,
     ...options,
   })
   let destroyed = false
   let trigger = options.trigger
-  let stop = listen(trigger, 'tap', popover.toggle)
+  let stop = listenTrigger(trigger, popover.toggle)
   return {
     ...popover,
     update(changes) {
@@ -20,7 +21,7 @@ export function createPopover(parent, options) {
       if (changes.trigger && trigger !== changes.trigger) {
         stop()
         trigger = changes.trigger
-        stop = listen(trigger, 'tap', popover.toggle)
+        stop = listenTrigger(trigger, popover.toggle)
       }
       popover.update(changes)
     },

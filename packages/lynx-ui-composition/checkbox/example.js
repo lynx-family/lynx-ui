@@ -25,7 +25,9 @@ example(root => {
       ...props,
       onChange(checked) {
         if (props.checked !== undefined) {
-          setText(caption, checked ? 'Checked' : 'Unchecked')
+          const name = checked ? 'Checked' : 'Unchecked'
+          setText(caption, name)
+          __SetAttribute(control.element, 'accessibility-label', name)
           control.setChecked(checked)
         }
       },

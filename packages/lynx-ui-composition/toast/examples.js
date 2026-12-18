@@ -35,7 +35,10 @@ export function ToastRoot(p) {
     createToast(holder, {
       content,
       className: position.className,
-      duration: body.duration ?? 200,
+      duration: body.duration
+        ?? (body.useDefaultAnimation === false ? 300 : 200),
+      forceMount: p.forceMount ?? position.forceMount,
+      useDefaultAnimation: body.useDefaultAnimation,
       swipeDirection: body.swipeDirection,
       draggable: card.type === ToastDraggableContent,
       autoCloseDelay: p.autoCloseDelay ?? 0,

@@ -27,9 +27,12 @@ export function createLazyComponent(
     unmountOnExit = false,
   },
 ) {
-  const element = attributes(styled(view(''), estimatedStyle), {
-    flatten: false,
-  })
+  const element = attributes(
+    styled(view(''), 'min-width:1px;min-height:1px;' + (estimatedStyle ?? '')),
+    {
+      flatten: false,
+    },
+  )
   let content
   let revision = 0
   let frame

@@ -12,6 +12,7 @@ import {
   useLatest,
   useMemo,
   useRef,
+  useState,
 } from '../shared/fixtures/jsx.js'
 
 import { createInput } from './index.js'
@@ -92,13 +93,22 @@ export function KeyboardAwareTrigger({ offset = 0, children, ...rest }) {
 }
 export function Input(p) {
   const state = useLatest(p)
+  const [, markEdit] = useState(0)
   const trigger = keyboardTrigger.current
   const api = useControl(
     () =>
       createInput({
         ...p,
         style: css(p.style),
-        onInput: v => state.current.onInput?.(v),
+        onInput: v => {
+          // Reconcile against the parent's value on the next render,
+          // even when it declines the edit and schedules no update.
+          if (state.current.value !== undefined) {
+            api.setValue(v)
+            markEdit(n => n + 1)
+          }
+          state.current.onInput?.(v)
+        },
         onFocus: value => {
           state.current.onFocus?.(value)
           trigger?.focus()

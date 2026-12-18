@@ -21,14 +21,13 @@ export function createSwipeAction(
     view('', displayArea, actionArea),
     'height:100%;width:max-content;display:flex;flex-direction:row;flex-shrink:0',
   )
-  styled(displayArea, 'flex-shrink:0')
-  styled(actionArea, 'flex-shrink:0')
+  __AddInlineStyle(displayArea, 'flex-shrink', 0)
+  __AddInlineStyle(actionArea, 'flex-shrink', 0)
   const element = styled(view(className, row), 'overflow:hidden')
   let width = 0
   let open = false
-  let offset = 0
+  let axis
   function paint(value, animate = true) {
-    offset = value
     styled(
       row,
       'height:100%;width:max-content;display:flex;flex-direction:row;flex-shrink:0;transform:translateX('
@@ -38,9 +37,20 @@ export function createSwipeAction(
     flush()
   }
   function setOpen(value) {
-    if (value !== open) onChange?.(value)
+    const changed = value !== open
     open = value
     paint(open ? -width : 0)
+    if (changed) onChange?.(value)
+  }
+  function horizontal({ dx, dy }) {
+    if (!axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 3) {
+      axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      if (axis === 'x') onSwipeStart?.()
+    }
+    return axis === 'x'
+  }
+  function offset(dx) {
+    return clamp((open ? -width : 0) + dx, -width, 0)
   }
   const off = [
     listen(actionArea, 'layoutchange', event => {
@@ -52,15 +62,18 @@ export function createSwipeAction(
   ]
   if (enableSwipe) {
     off.push(pan(row, {
-      start: onSwipeStart,
-      move({ dx }) {
-        paint(clamp((open ? -width : 0) + dx, -width, 0), false)
+      start() {
+        axis = undefined
+      },
+      move(point) {
+        if (horizontal(point)) paint(offset(point.dx), false)
       },
       cancel() {
-        setOpen(open)
+        if (axis === 'x') setOpen(open)
       },
-      end() {
-        setOpen(offset < -width / 2)
+      end(point) {
+        if (!horizontal(point)) return
+        setOpen(offset(point.dx) < -width / 2)
         onSwipeEnd?.(open)
       },
     }))

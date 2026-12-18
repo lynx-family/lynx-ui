@@ -36,4 +36,5 @@ example(root => {
       }),
     ),
   )
+  return action
 })

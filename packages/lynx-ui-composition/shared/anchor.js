@@ -57,7 +57,7 @@ export function anchor(parent, options) {
   const bubble = attributes(view('', arrow), { flatten: false })
   append(parent, root)
   let props = { show: false }
-  let bounds, size, timer
+  let bounds, size, timer, origin
   let revision = 0
   let destroyed = false
   let placed = false
@@ -90,16 +90,24 @@ export function anchor(parent, options) {
       gap + arrowSize,
       props.alignment,
     )
-    if (props.fixed) {
+    if (props.fixed || props.autoAdjust === 'shift') {
       const screen = LynxRuntime.getSystemInfo()
       if (screen?.pixelRatio) {
+        const left = props.fixed ? 0 : origin?.left ?? 0
+        const top = props.fixed ? 0 : origin?.top ?? 0
         x = Math.max(
-          0,
-          Math.min(x, screen.pixelWidth / screen.pixelRatio - size.width),
+          -left,
+          Math.min(
+            x,
+            -left + screen.pixelWidth / screen.pixelRatio - size.width,
+          ),
         )
         y = Math.max(
-          0,
-          Math.min(y, screen.pixelHeight / screen.pixelRatio - size.height),
+          -top,
+          Math.min(
+            y,
+            -top + screen.pixelHeight / screen.pixelRatio - size.height,
+          ),
         )
       }
     }
@@ -129,6 +137,7 @@ export function anchor(parent, options) {
     if (!props.fixToId) {
       measure(root, rect => {
         if (token !== revision || bounds || !rect.width) return
+        origin = rect
         bounds = props.fixed ? rect : { ...rect, left: 0, top: 0 }
         place()
       })
@@ -140,8 +149,9 @@ export function anchor(parent, options) {
       {},
     )
     if (!target) return
-    measure(root, origin => {
+    measure(root, rootRect => {
       if (token !== revision) return
+      origin = rootRect
       measure(target, rect => {
         if (token !== revision || !rect.width) return
         bounds = {
@@ -153,6 +163,16 @@ export function anchor(parent, options) {
       })
     })
   }
+  // layoutchange positions are parent-relative. Correct the initial
+  // placement with viewport coordinates, including after a scroll.
+  function measureOrigin() {
+    const current = bounds
+    measure(root, rect => {
+      if (destroyed || current !== bounds || !props.show || !rect.width) return
+      origin = rect
+      place()
+    })
+  }
   const off = [
     listen(root, 'layoutchange', event => {
       if (props.fixToId || !detail(event).width) return
@@ -161,8 +181,10 @@ export function anchor(parent, options) {
         if (props.show) readMissing()
         return
       }
-      bounds = { ...detail(event), top: 0, left: 0 }
+      origin = detail(event)
+      bounds = { ...origin, top: 0, left: 0 }
       place()
+      if (props.show && props.autoAdjust === 'shift') measureOrigin()
     }),
     listen(bubble, 'layoutchange', event => {
       if (!props.show) return
@@ -197,6 +219,7 @@ export function anchor(parent, options) {
         }
         if (
           id === __GetElementUniqueID(root)
+          || (props.trigger && id === __GetElementUniqueID(props.trigger))
           || (props.fixToId
             && __GetID(node) === props.fixToId.replace(/^#/, ''))
         ) return
@@ -240,6 +263,7 @@ export function anchor(parent, options) {
     size = null
     if (props.show) {
       if (props.fixToId || props.fixed) bounds = null
+      else if (bounds && props.autoAdjust === 'shift') measureOrigin()
       styled(
         bubble,
         'position:absolute;top:0;left:0;width:max-content;visibility:hidden;overflow:visible',

@@ -57,4 +57,5 @@ example(root => {
       ),
     ),
   )
+  return list
 })

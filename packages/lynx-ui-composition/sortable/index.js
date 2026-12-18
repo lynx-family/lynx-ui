@@ -7,14 +7,24 @@ import {
   detail,
   flush,
   listen,
-  styled,
+  measure,
   view,
 } from '../shared/elements.js'
-import { pan } from '../shared/pan.js'
+import { clamp, pan } from '../shared/pan.js'
 
 // Keep the original child order while dragging so the handle retains touch ownership.
 export function createSortable(
-  { className, data, renderItem, itemHeight, onSortEnd, onDragChange },
+  {
+    className,
+    data,
+    renderItem,
+    itemHeight,
+    onSortEnd,
+    onDragChange,
+    scrollElement,
+    scrollableStickyUpperOffset = 24,
+    scrollableStickyLowerOffset = 24,
+  },
 ) {
   const element = view(className)
   const rows = data.map((item, index) => ({
@@ -48,11 +58,13 @@ export function createSortable(
     if (row.distance === distance && row.active === active) return
     row.distance = distance
     row.active = active
-    styled(
+    __AddInlineStyle(row.element, 'z-index', active ? 1 : 0)
+    __AddInlineStyle(
       row.element,
-      'z-index:' + (active ? 1 : 0) + ';transform:translateY(' + distance
-        + 'px);transition:transform ' + (dragging ? 0 : 160) + 'ms ease-out',
+      'transition',
+      'transform ' + (dragging ? 0 : 160) + 'ms ease-out',
     )
+    __AddInlineStyle(row.element, 'transform', 'translateY(' + distance + 'px)')
   }
   function paint(next) {
     const original = positions(rows)
@@ -61,6 +73,45 @@ export function createSortable(
       moveRow(row, target[i] - original[row.index], false)
     })
     flush()
+  }
+  // The pointer can be stationary while a scrollable boundary moves.
+  // Measure once per drag, then include the scroll delta in the drop slot.
+  let frame
+  let session
+  function stopScroll() {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = session = undefined
+  }
+  function autoScroll() {
+    frame = undefined
+    if (!session?.viewport || !session.content || !session.pointer) return
+    const { viewport, content, pointer, scroll, update } = session
+    const direction = pointer.y < viewport.top + scrollableStickyUpperOffset
+      ? -1
+      : (pointer.y
+          > viewport.top + viewport.height - scrollableStickyLowerOffset
+        ? 1
+        : 0)
+    if (!direction) return
+    const min = Math.min(0, content.top - viewport.top)
+    const max = Math.max(
+      0,
+      content.top + content.height - viewport.top - viewport.height,
+    )
+    const delta = clamp(session.delta + direction * 8, min, max)
+    if (delta === session.delta) return
+    __InvokeUIMethod(
+      scroll,
+      'scrollBy',
+      { offset: delta - session.delta },
+      () => {},
+    )
+    session.delta = delta
+    update(pointer.dy + delta)
+    frame = requestAnimationFrame(autoScroll)
+  }
+  function scheduleScroll() {
+    if (frame === undefined) frame = requestAnimationFrame(autoScroll)
   }
   const off = []
   for (const row of rows) {
@@ -77,6 +128,23 @@ export function createSortable(
     let start
     let previous
     let original
+    function update(dy) {
+      // Keep the touched row under the finger. Its neighbors slide into
+      // the vacated space continuously, even before the drop slot changes.
+      moveRow(row, start + dy, true)
+      for (let i = 0; i < order.length; i++) {
+        const other = order[i]
+        if (i === from || other.disabled) continue
+        const base = previous[i] - original[other.index]
+        const sign = i > from ? 1 : -1
+        const distance = sign > 0
+          ? previous[i] - previous[from] - row.height
+          : previous[from] - previous[i] - other.height
+        const shift = Math.min(row.height, Math.max(0, sign * dy - distance))
+        moveRow(other, base - sign * shift, false)
+      }
+      flush()
+    }
     off.push(pan(row.handle ?? row.element, {
       start() {
         if (dragging) return
@@ -86,33 +154,40 @@ export function createSortable(
         previous = positions(order)
         original = positions(rows)
         start = previous[from] - original[row.index]
+        const scroll = scrollElement?.()
+        if (!scroll) return
+        const current = { scroll, update, delta: 0 }
+        session = current
+        measure(scroll, rect => {
+          if (session !== current) return
+          current.viewport = rect
+          scheduleScroll()
+        })
+        measure(element, rect => {
+          if (session !== current) return
+          current.content = rect
+          scheduleScroll()
+        })
       },
-      move({ dy }) {
+      move(point) {
         if (dragging !== row) return
-        // Keep the touched row under the finger. Its neighbors slide into
-        // the vacated space continuously, even before the drop slot changes.
-        moveRow(row, start + dy, true)
-        for (let i = 0; i < order.length; i++) {
-          const other = order[i]
-          if (i === from || other.disabled) continue
-          const base = previous[i] - original[other.index]
-          const sign = i > from ? 1 : -1
-          const distance = sign > 0
-            ? previous[i] - previous[from] - row.height
-            : previous[from] - previous[i] - other.height
-          const shift = Math.min(row.height, Math.max(0, sign * dy - distance))
-          moveRow(other, base - sign * shift, false)
+        if (session) {
+          session.pointer = point
+          scheduleScroll()
         }
-        flush()
+        update(point.dy + (session?.delta ?? 0))
       },
       cancel() {
         if (dragging !== row) return
+        stopScroll()
         dragging = undefined
         onDragChange?.(false)
         paint(order)
       },
       end({ dy }) {
         if (dragging !== row) return
+        dy += session?.delta ?? 0
+        stopScroll()
         dragging = undefined
         onDragChange?.(false)
         // Cross the midpoint of each neighbor in the direction of travel.
@@ -143,6 +218,9 @@ export function createSortable(
   return {
     element,
     getItems: () => order.map(row => row.item),
-    destroy: () => off.forEach(stop => stop()),
+    destroy() {
+      stopScroll()
+      off.forEach(stop => stop())
+    },
   }
 }

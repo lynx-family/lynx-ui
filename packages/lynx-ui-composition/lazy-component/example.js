@@ -42,15 +42,20 @@ function panel(lazy) {
       flush()
     },
   })
-  return view('panel', button, preview)
+  return {
+    element: view('panel', button, preview),
+    destroy: () => control?.destroy(),
+  }
 }
 example(root => {
+  const lazy = panel(true)
   append(
     canvas(root, 'berry'),
     text(
       'description',
       'Click the button. With \'Lazy\', the solid block appears after the border. With \'Non-lazy\', both appear at the same time.',
     ),
-    view('panels', panel(true), panel(false)),
+    view('panels', lazy.element, panel(false).element),
   )
+  return lazy
 })
