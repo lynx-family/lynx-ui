@@ -24,5 +24,6 @@ jobs:
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8 # v3
         with:
           artifactName: examples-relative-ci-artifacts
+          compress: true
           key: ${{ env.RELATIVE_CI_PROJECT_EXAMPLES_KEY }}
           token: ${{ secrets.GITHUB_TOKEN }}
