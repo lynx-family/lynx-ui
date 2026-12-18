@@ -160,10 +160,18 @@ The required `Done` check from the `Test` workflow must be reported for every pu
 `main`, including documentation-only and changeset-only pull requests. Do not add pull request path
 filters that can skip the entire workflow.
 
-The `Test` build uploads `.turbo/cache` as a GitHub Actions artifact. Jobs using
-`common-test.yml` must depend on that build so they can download its task outputs
-from the same workflow run. Bundle analysis builds with `RSPEEDY_BUNDLE_ANALYSIS=1`,
-which changes the task hashes, so it does not download the standard build cache.
+Use shallow checkouts for CI checks that only read the current revision. PR checks
+that compare commits or tags can use `filter: blob:none` to fetch older files on
+demand. Keep a full checkout for stable release versioning so changelog generation
+has the historical files locally.
+
+Build jobs in the shared build workflow use `lynx-ubuntu-26.04-xlarge`.
+The checks that consume those build outputs use `lynx-ubuntu-26.04-medium`.
+
+The `Test` build saves `.turbo/cache` with `lynx-infra/cache`. Jobs using
+`common-test.yml` pass the key returned by the build so they can restore its outputs
+when only failed jobs are rerun. Checks build locally on a cache miss. Bundle
+analysis builds independently because `RSPEEDY_BUNDLE_ANALYSIS=1` changes the task hashes.
 
 ```bash
 # Build all packages

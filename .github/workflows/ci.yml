@@ -22,19 +22,20 @@ jobs:
     name: Build
     uses: ./.github/workflows/build.yml
     with:
-      upload-turbo-cache: true
+      save-turbo-cache: true
   bundle-analysis:
     name: Bundle Analysis
     needs: build
     uses: ./.github/workflows/workflow-bundle-analysis.yml
   code-style-check:
     name: Code Style Check
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -73,12 +74,11 @@ jobs:
 
   check-skills:
     name: Check Skills
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -99,7 +99,8 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:luna-vars
 
   rslint:
@@ -107,7 +108,8 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm run lint
 
   check-exports:
@@ -115,7 +117,8 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:exports
 
   check-package-types:
@@ -123,7 +126,8 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:package-types
 
   generated-documentation:
@@ -131,7 +135,8 @@ jobs:
     needs: build
     uses: ./.github/workflows/common-test.yml
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
       run: |
         pnpm genDoc
 
@@ -154,7 +159,9 @@ jobs:
     uses: ./.github/workflows/common-test.yml
     secrets: inherit
     with:
-      runs-on: ubuntu-latest
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
+      needs-history: true
       run: |
         # Start Verdaccio
         pnpm dlx verdaccio@5 -c tools/verdaccio/config.yaml &
@@ -199,7 +206,7 @@ jobs:
 
   test-typos:
     name: Test Typos
-    runs-on: ubuntu-latest
+    runs-on: lynx-ubuntu-26.04-medium
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -216,8 +223,9 @@ jobs:
       matrix:
         runs-on:
           - name: Ubuntu
-            label: ubuntu-latest
+            label: lynx-ubuntu-26.04-medium
     with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
       runs-on: ${{ matrix.runs-on.label }}
       run: >
         pnpm run test

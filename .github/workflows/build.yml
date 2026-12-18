@@ -3,73 +3,20 @@ name: Build
 on:
   workflow_call:
     inputs:
-      upload-turbo-cache:
+      save-turbo-cache:
         default: false
         type: boolean
       upload-package-artifacts:
         default: false
         required: false
         type: boolean
+    outputs:
+      turbo-cache-key:
+        value: ${{ jobs.build-all.outputs.turbo-cache-key }}
 env:
   CI: 1
   TURBO_TELEMETRY_DISABLED: 1
 jobs:
-  get-merge-base:
-    name: Get Merge Base
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      # We have 2 cases:
-      #   1. Pull request
-      #   2. Merge group
-      BASE_REF: ${{ github.base_ref || github.event.merge_group.base_ref }}
-      HEAD_REF: ${{ github.head_ref || github.event.merge_group.head_ref }}
-    outputs:
-      merge-base: ${{ steps.merge-base.outputs.merge-base }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.HEAD_REF }}
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-      # Set up common variables for git operations
-      - name: Setup Git Refs
-        id: git-refs
-        run: |
-          # Strip refs/heads/ prefix if it exists
-          BASE_REF_CLEAN=${BASE_REF#refs/heads/}
-          HEAD_REF_CLEAN=${HEAD_REF#refs/heads/}
-          echo "base-ref=$BASE_REF_CLEAN" >> $GITHUB_OUTPUT
-          echo "head-ref=$HEAD_REF_CLEAN" >> $GITHUB_OUTPUT
-      # Modified from https://github.com/rmacklin/fetch-through-merge-base
-      - name: Fetch
-        if: github.event_name != 'push'
-        env:
-          CLEAN_BASE_REF: ${{ steps.git-refs.outputs.base-ref }}
-          CLEAN_HEAD_REF: ${{ steps.git-refs.outputs.head-ref }}
-          UPSTREAM_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-        run: |
-          git remote add upstream $UPSTREAM_REMOTE
-          git fetch --progress --depth=1 upstream "+refs/heads/$CLEAN_BASE_REF:refs/remotes/upstream/$CLEAN_BASE_REF"
-          MAX_ATTEMPTS=10
-          ATTEMPT=0
-          while [ -z "$( git merge-base "refs/remotes/upstream/$CLEAN_BASE_REF" "$CLEAN_HEAD_REF" )" ] && [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]; do
-            git fetch -q --deepen=10 upstream "refs/heads/$CLEAN_BASE_REF:refs/remotes/upstream/$CLEAN_BASE_REF"
-            git fetch -q --deepen=10 origin "$CLEAN_HEAD_REF"
-            ATTEMPT=$((ATTEMPT + 1))
-          done
-          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
-            echo "Failed to determine merge base after $MAX_ATTEMPTS attempts." >&2
-            exit 1
-          fi
-      - name: Get Merge Base
-        id: merge-base
-        env:
-          CLEAN_BASE_REF: ${{ format('upstream/{0}', steps.git-refs.outputs.base-ref) || github.event.base }}
-          CLEAN_HEAD_REF: ${{ steps.git-refs.outputs.head-ref }}
-        run: |
-          echo "merge-base=$(git merge-base "$CLEAN_BASE_REF" "$CLEAN_HEAD_REF" || git rev-parse "$CLEAN_BASE_REF")" >> $GITHUB_OUTPUT
   build-all:
     permissions:
       contents: read
@@ -79,10 +26,13 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          - label: ubuntu-latest
+          - label: lynx-ubuntu-26.04-xlarge
             name: Ubuntu
     timeout-minutes: 30
-    needs: get-merge-base
+    env:
+      TURBO_CACHE_KEY: turbo-build-v1-${{ github.run_id }}-${{ github.run_attempt }}
+    outputs:
+      turbo-cache-key: ${{ inputs.save-turbo-cache && env.TURBO_CACHE_KEY || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,17 +53,12 @@ jobs:
           pnpm turbo build --summarize
         env:
           NODE_OPTIONS: --max-old-space-size=32768
-      - name: Upload Turbo build cache
-        if: inputs.upload-turbo-cache
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Save Turbo build cache
+        if: inputs.save-turbo-cache
+        uses: lynx-infra/cache/save@5c6160a6a4c7fca80a2f3057bb9dfc9513fcb732
         with:
-          name: turbo-build-cache
           path: .turbo/cache
-          include-hidden-files: true
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-          overwrite: true
+          key: ${{ env.TURBO_CACHE_KEY }}
       - name: Pack Package Artifacts
         if: inputs.upload-package-artifacts
         run: |
