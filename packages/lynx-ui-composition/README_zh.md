@@ -37,6 +37,10 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 用 `footer` 传入[固定底栏](sheet/examples/gesture-fixed-footer.js)，通过 `onFooterHeightChange` 为底栏预留空间。[安全区示例](sheet/examples/safe-area.js)用 `createSheetBody({ content, viewportInsets })` 创建内容区，将它的 `element` 放进面板，并把控制器作为 `body` 传给 Sheet。组件会根据面板位置和 `surfaceInsets` 计算需要避让的距离。用完后调用 `body.destroy()`。
 
+Popover 和 Tooltip 支持 `placement`（如 `'bottom-start'`），也可以分别传 `position` 和 `alignment`。弹层打开时调用 `update({ enableRTL: true })`，水平对齐和偏移会随之反转。文字方向仍由 CSS 控制。用 `autoAdjust: 'size'` 可将弹层尺寸限制在可用空间内。
+
+Swiper 支持用 `update({ RTL: true, spaceBetween: 16 })` 原地调整方向和间距，也兼容已有的 `rtl`。拖动恰好落在新页时只触发一次索引变更，跳过吸附动画。
+
 构建时会检查组件是否独立于示例模块，以及每个组件的页面是否使用了该组件的组合函数。
 
 ## 运行时

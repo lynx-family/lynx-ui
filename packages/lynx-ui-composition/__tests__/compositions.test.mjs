@@ -3097,3 +3097,172 @@ test('sheet body insets account for header height, surface gaps and the current 
   fire(body.element, 'layoutchange', { height: 500 })
   assert.match(body.element.style, /padding:24px 28px 16px 0px/)
 })
+
+for (const name of ['Popover', 'Tooltip']) {
+  test(
+    name
+      + ' mirrors logical alignment and horizontal offsets without reopening',
+    () => {
+      const { api, fire, node } = runtime(name.toLowerCase())
+      const content = node('content')
+      const trigger = node('trigger')
+      let opened = 0
+      const pop = api['create' + name](api.__CreatePage(), {
+        trigger,
+        content,
+        show: true,
+        gap: 0,
+        arrowSize: 0,
+        autoAdjust: 'none',
+        placement: 'top-start',
+        crossAxisOffset: 5,
+        onOpen: () => opened++,
+      })
+      const bubble = content.parent
+      fire(pop.element, 'layoutchange', { width: 40, height: 40 })
+      fire(bubble, 'layoutchange', { width: 120, height: 48 })
+      assert.match(bubble.style, /translate\(5px,-48px\)/)
+      pop.update({ enableRTL: true })
+      assert.match(bubble.style, /translate\(-85px,-48px\)/)
+      fire(bubble, 'layoutchange', { width: 120, height: 80 })
+      assert.match(bubble.style, /translate\(-85px,-80px\)/)
+      pop.update({ placement: 'bottom-end' })
+      assert.match(bubble.style, /translate\(-5px,40px\)/)
+      pop.update({ placement: 'right-start' })
+      assert.match(bubble.style, /translate\(40px,5px\)/)
+      pop.update({ position: 'left', alignment: 'end' })
+      assert.match(bubble.style, /translate\(-120px,-35px\)/)
+      pop.update({ enableRTL: false })
+      assert.match(bubble.style, /translate\(-120px,-35px\)/)
+      assert.doesNotMatch(bubble.style, /direction:/)
+      assert.equal(opened, 1)
+      pop.destroy()
+    },
+  )
+}
+
+test('an open popover can grow again after RTL changes its available width', () => {
+  const { api, node, fire, calls, flushes } = runtime('popover')
+  api.SystemInfo.pixelWidth = 320 * api.SystemInfo.pixelRatio
+  const content = node('content')
+  const menu = api.createPopover(api.__CreatePage(), {
+    content,
+    trigger: node('trigger'),
+    defaultShow: true,
+    autoAdjust: 'size',
+    placement: 'bottom-start',
+    gap: 0,
+  })
+  const bounds = { width: 40, height: 40, left: 260, top: 100 }
+  const bubble = content.parent
+  const measure = width => fire(bubble, 'layoutchange', { width, height: 32 })
+  fire(menu.element, 'layoutchange', bounds)
+  measure(200)
+  calls.at(-1).reply({ code: 0, data: bounds })
+  assert.match(bubble.style, /max-width:60px/)
+  measure(60)
+  menu.update({ enableRTL: true })
+  assert.match(bubble.style, /max-width:300px/)
+  assert.match(bubble.style, /translate\(-20px,40px\)/)
+  measure(200)
+  assert.match(bubble.style, /translate\(-160px,40px\)/)
+  const count = flushes.length
+  measure(200)
+  assert.equal(flushes.length, count)
+  menu.destroy()
+})
+
+test('swiper preserves mounted cards through spacing, size, direction and mode changes', () => {
+  const { api, node, fire } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: ['a', 'b', 'c'],
+    renderItem: node,
+    itemWidth: 100,
+    itemHeight: 60,
+    spaceBetween: 12,
+    align: 'start',
+    RTL: true,
+  })
+  fire(swiper.element, 'layoutchange', { width: 320 })
+  const track = swiper.element.children[0]
+  const [first, second] = track.children
+  assert.match(first.style, /translateX\(220px\)/)
+  assert.match(second.style, /translateX\(8px\)/)
+  assert.doesNotMatch(track.style, /gap:/)
+  swiper.update({ RTL: false, spaceBetween: 18, itemHeight: 70 })
+  assert.match(track.style, /gap:18px/)
+  assert.match(first.style, /height:70px/)
+  assert.doesNotMatch(first.style, /transform:/)
+  const writes = []
+  const write = api.__SetInlineStyles
+  api.__SetInlineStyles = (el, css) => {
+    writes.push(el)
+    write(el, css)
+  }
+  swiper.update({ spaceBetween: 20 })
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0], track)
+  swiper.update({ rtl: true, itemWidth: 110 })
+  assert.match(second.style, /translateX\(-30px\)/)
+  swiper.update({ rtl: false, mode: 'custom' })
+  assert.doesNotMatch(track.style, /gap:/)
+  assert.match(second.style, /translateX\(-110px\)/)
+  writes.length = 0
+  swiper.update({ spaceBetween: 24 })
+  assert.equal(writes.length, 0)
+  swiper.update({ mode: 'normal' })
+  assert.equal(track.children[0], first)
+  assert.match(track.style, /gap:24px/)
+  assert.doesNotMatch(second.style, /transform:/)
+  swiper.destroy()
+})
+
+test('swiper skips settled transitions and commits exact landings once, including loop wraps', () => {
+  const { api, node, fire, flushes } = runtime('swiper')
+  api.__CreatePage()
+  for (const loop of [false, true]) {
+    const changes = []
+    const swiper = api.createSwiper({
+      data: ['a', 'b', 'c'],
+      renderItem: node,
+      itemWidth: 100,
+      spaceBetween: 12,
+      align: 'start',
+      loop,
+      onChange: i => changes.push(i),
+    })
+    const el = swiper.element
+    const target = loop ? el.children[0].children[0] : el.children[0]
+    const touch = (type, x, y = 0) => fire(el, 'touch' + type, { x, y })
+    const idle = flushes.length
+    touch('start', 0)
+    touch('move', 1, 80)
+    touch('end', 1, 80)
+    swiper.swipeTo(0)
+    assert.equal(flushes.length, idle)
+    touch('start', 0)
+    touch('move', -112)
+    const aligned = flushes.length
+    touch('end', -112)
+    swiper.swipeTo(1)
+    assert.equal(flushes.length, aligned)
+    assert.match(target.style, /transition:transform 0ms/)
+    assert.deepEqual(changes, [1])
+    touch('start', 0)
+    touch('move', -65)
+    touch('end', -65)
+    assert.match(target.style, /transition:transform 300ms/)
+    swiper.swipeTo(2)
+    assert.match(target.style, /transition:transform 0ms/)
+    if (loop) {
+      touch('start', 0)
+      touch('move', -112)
+      touch('end', -112)
+      assert.equal(swiper.getIndex(), 0)
+      assert.match(target.style, /transition:transform 0ms/)
+      assert.deepEqual(changes, [1, 2, 0])
+    }
+    swiper.destroy()
+  }
+})

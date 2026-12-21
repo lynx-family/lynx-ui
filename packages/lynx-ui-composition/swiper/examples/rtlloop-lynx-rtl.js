@@ -12,7 +12,7 @@ import { example } from '../../shared/example.js'
 example(root => {
   return carousel(root, {
     count: 7,
-    rtl: true,
+    RTL: 'lynx-rtl',
     loop: true,
     align: 'start',
     itemHeight: 250,

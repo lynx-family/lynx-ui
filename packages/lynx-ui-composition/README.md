@@ -37,11 +37,15 @@ The entries call composition factories directly and reuse styles, data and plain
 
 Pass a [fixed footer](sheet/examples/gesture-fixed-footer.js) as `footer` and reserve its measured height with `onFooterHeightChange`. For [safe areas](sheet/examples/safe-area.js), create a body with `createSheetBody({ content, viewportInsets })`, mount its `element` inside the sheet content, and pass the controller as `body`. The sheet accounts for the current snap point and any `surfaceInsets`. Call `body.destroy()` when done.
 
+Popover and Tooltip accept `placement` (for example, `'bottom-start'`) or separate `position` and `alignment` options. Call `update({ enableRTL: true })` to mirror horizontal alignment and offsets while open. CSS still controls text direction. Use `autoAdjust: 'size'` to constrain the bubble to the available space.
+
+Swiper accepts `update({ RTL: true, spaceBetween: 16 })` without recreating its cards. The existing `rtl` option also works. An exact page landing reports a changed index once and skips the snap animation.
+
 The build checks that each component runs independently of example modules and each component page uses its own factory.
 
 ## Runtime
 
-The build embeds the published `@lynx-js/lynx-runtime` IIFEs into each LynXML page. The main thread uses `onRenderPage`, `onReload`, `onUpdateData`, and `onGlobalPropsChanged` to own page inputs. Return a controller with a `destroy` method from the example to release resources on reload and destruction. The background script uses `bindPage()` for page-scoped messages. Runtime handles page flushes. Native lists still require targeted commits with operation and cell IDs.
+The build embeds the published `@lynx-js/lynx-runtime` IIFE bundles into each LynXML page. The main thread uses `onRenderPage`, `onReload`, `onUpdateData`, and `onGlobalPropsChanged` to own page inputs. Return a controller with a `destroy` method from the example to release resources on reload and destruction. The background script uses `bindPage()` for page-scoped messages. Runtime handles page flushes. Native lists still require targeted commits with operation and cell IDs.
 
 ## Compose a page
 

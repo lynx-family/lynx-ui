@@ -14,9 +14,8 @@ import {
 } from './elements.js'
 import { motion, spring } from './motion.js'
 
-function position(anchor, size, side, gap, alignment) {
+function position(anchor, size, side, gap, fraction) {
   const { left, top, width, height } = anchor
-  const fraction = alignment === 'start' ? 0 : (alignment === 'end' ? 1 : 0.5)
   const centerX = left + (width - size.width) * fraction
   const centerY = top + (height - size.height) * fraction
   switch (side) {
@@ -29,6 +28,16 @@ function position(anchor, size, side, gap, alignment) {
     default:
       return [centerX, top + height + gap]
   }
+}
+
+// The aligned edge stays fixed when content is remeasured. A centered
+// position can grow by twice the distance to the nearer viewport edge.
+function available(start, length, limit, fraction) {
+  const fixed = start + fraction * length
+  const span = fraction === 0 ? limit - fixed : (fraction === 1
+    ? fixed
+    : 2 * Math.min(fixed, limit - fixed))
+  return Math.max(0, Math.min(limit, span))
 }
 
 function paintArrow(arrow, side, size, color) {
@@ -109,40 +118,59 @@ export function anchor(parent, options) {
   function place() {
     if (!props.show || !bounds?.width || !size?.width || !size.height) return
     cancel()
-    const { position: side = 'bottom', gap = 5, arrowSize = 0 } = props
+    const {
+      position: side = 'bottom',
+      gap = 5,
+      arrowSize = 0,
+      alignment,
+      crossAxisOffset = 0,
+    } = props
+    const vertical = side === 'top' || side === 'bottom'
+    const mirror = vertical && props.enableRTL
+    const fraction = alignment === 'start' ? 0 : (alignment === 'end' ? 1 : .5)
+    const aligned = mirror ? 1 - fraction : fraction
     let [x, y] = position(
       bounds,
       size,
       side,
       gap + arrowSize,
-      props.alignment,
+      aligned,
     )
-    if (side === 'left' || side === 'right') y += props.crossAxisOffset ?? 0
-    else x += props.crossAxisOffset ?? 0
-    if (props.fixed || props.autoAdjust === 'shift') {
+    if (vertical) x += mirror ? -crossAxisOffset : crossAxisOffset
+    else y += crossAxisOffset
+    let limits = ''
+    if (
+      props.fixed || props.autoAdjust === 'shift' || props.autoAdjust === 'size'
+    ) {
       const screen = LynxRuntime.getSystemInfo()
       if (screen?.pixelRatio) {
         const left = props.fixed ? 0 : origin?.left ?? 0
         const top = props.fixed ? 0 : origin?.top ?? 0
-        x = Math.max(
-          -left,
-          Math.min(
-            x,
-            -left + screen.pixelWidth / screen.pixelRatio - size.width,
-          ),
-        )
-        y = Math.max(
-          -top,
-          Math.min(
-            y,
-            -top + screen.pixelHeight / screen.pixelRatio - size.height,
-          ),
-        )
+        const width = screen.pixelWidth / screen.pixelRatio
+        const height = screen.pixelHeight / screen.pixelRatio
+        if (props.autoAdjust === 'size') {
+          const maxWidth = available(
+            left + x,
+            size.width,
+            width,
+            vertical ? aligned : Number(side === 'left'),
+          )
+          const maxHeight = available(
+            top + y,
+            size.height,
+            height,
+            vertical ? Number(side === 'top') : aligned,
+          )
+          limits = 'max-width:' + maxWidth + 'px;max-height:' + maxHeight
+            + 'px;'
+        }
+        x = Math.max(-left, Math.min(x, -left + width - size.width))
+        y = Math.max(-top, Math.min(y, -top + height - size.height))
       }
     }
     styled(
       bubble,
-      bubbleStyle() + 'transform:translate('
+      bubbleStyle() + limits + 'transform:translate('
         + x + 'px,' + y + 'px)',
     )
     placed = true
@@ -212,7 +240,10 @@ export function anchor(parent, options) {
       origin = detail(event)
       bounds = { ...origin, top: 0, left: 0 }
       place()
-      if (props.show && props.autoAdjust === 'shift') measureOrigin()
+      if (
+        props.show
+        && (props.autoAdjust === 'shift' || props.autoAdjust === 'size')
+      ) measureOrigin()
     }),
     listen(bubble, 'layoutchange', event => {
       if (!props.show) return
@@ -260,6 +291,11 @@ export function anchor(parent, options) {
     if (destroyed) return
     const prev = props
     props = { ...props, ...changes }
+    if (changes.placement) {
+      const [side, alignment] = changes.placement.split('-')
+      props.position = side
+      props.alignment = alignment
+    }
     styleArrow()
     // A distinct anchor participates in layout. Its trigger stays in the
     // caller's tree and only handles the toggle gesture.
@@ -295,7 +331,9 @@ export function anchor(parent, options) {
     size = null
     if (props.show) {
       if (props.fixToId || props.fixed) bounds = null
-      else if (bounds && props.autoAdjust === 'shift') measureOrigin()
+      else if (
+        bounds && (props.autoAdjust === 'shift' || props.autoAdjust === 'size')
+      ) measureOrigin()
       styled(
         bubble,
         bubbleStyle() + 'visibility:hidden',

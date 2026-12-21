@@ -23,7 +23,8 @@ export function createSwiper(
     spaceBetween = 0,
     align = 'center',
     duration = 300,
-    rtl = false,
+    RTL,
+    rtl = RTL ?? false,
     loop = false,
     autoPlay = false,
     autoPlayInterval = 2000,
@@ -43,7 +44,7 @@ export function createSwiper(
   })
   // Percentage-height placeholders need a definite track before they can
   // measure visibility. Leave variable-height tracks sized by their children.
-  const height = itemHeight > 0 ? ';height:' + itemHeight + 'px' : ''
+  let height
   const row = attributes(view(''), { flatten: false })
   const items = data.map((item, i) => {
     const card = view('', renderItem(item, i))
@@ -70,7 +71,12 @@ export function createSwiper(
   const endSlot = bounce?.endBounceItem && view('', bounce.endBounceItem)
   append(element, startSlot, endSlot)
   let width = 0
-  const direction = rtl ? -1 : 1
+  let direction = rtl ? -1 : 1
+  // Either place the gap on the flex track or include it in each card's
+  // translation. Never combine both when switching direction in place.
+  function usesCardTransforms() {
+    return !!(loop || rtl || customAnimation || mode === 'custom')
+  }
   const normalize = i =>
     loop && items.length > 0
       ? ((i % items.length) + items.length) % items.length
@@ -107,8 +113,14 @@ export function createSwiper(
     )
   }
   const lastPositions = []
+  let paintedOffset = 0
+  let transitionEnd = 0
+  let rowStyle
   function paint(dx = 0, animate = false) {
     const { delta, shift = 0 } = edge(dx)
+    const distance = itemWidth + spaceBetween
+    paintedOffset = index * distance - delta * direction
+    transitionEnd = animate ? Date.now() + duration : 0
     if (bounce) {
       paintSlot(
         startSlot,
@@ -126,19 +138,20 @@ export function createSwiper(
       )
     }
     const anchor = align === 'center' ? 0.5 : (align === 'end' ? 1 : 0)
-    const distance = itemWidth + spaceBetween
     const start = (width - itemWidth) * (rtl ? 1 - anchor : anchor)
     const alignment = trackStyle?.alignItems
       ? ';align-items:' + trackStyle.alignItems
       : ''
-    if (loop || rtl || customAnimation) {
+    if (usesCardTransforms()) {
       // Keep the row in flow to measure variable heights. Each card paints
       // independently so a wrap can move a distant card without crossing the viewport.
-      styled(
-        row,
+      const nextStyle =
         'display:flex;flex-direction:row;direction:ltr;overflow:visible;flex-shrink:0'
-          + alignment + height,
-      )
+        + alignment + height
+      if (nextStyle !== rowStyle) {
+        styled(row, nextStyle)
+        rowStyle = nextStyle
+      }
       items.forEach((node, i) => {
         let progress = i - index + delta * direction / distance
         if (loop) progress -= Math.round(progress / items.length) * items.length
@@ -165,22 +178,25 @@ export function createSwiper(
       flush()
       return
     }
-    const offset = (width - itemWidth) * anchor
-      - index * (itemWidth + spaceBetween) + delta
+    rowStyle = undefined
+    const offset = start - paintedOffset
     styled(
       row,
-      'display:flex;flex-direction:row;width:'
-        + Math.max(0, items.length * (itemWidth + spaceBetween) - spaceBetween)
+      'display:flex;flex-direction:row;direction:ltr;width:'
+        + Math.max(0, items.length * distance - spaceBetween)
         + 'px;flex-shrink:0;overflow:visible;gap:' + spaceBetween
         + 'px;transform:translateX(' + offset + 'px);transition:transform '
         + (animate ? duration : 0) + 'ms ease-out' + alignment + height,
     )
     flush()
   }
-  function layout() {
-    items.forEach(node =>
-      styled(node, 'width:' + itemWidth + 'px;flex-shrink:0' + height)
-    )
+  function layout(resize = true) {
+    height = itemHeight > 0 ? ';height:' + itemHeight + 'px' : ''
+    if (!usesCardTransforms() && resize) {
+      items.forEach(node =>
+        styled(node, 'width:' + itemWidth + 'px;flex-shrink:0' + height)
+      )
+    }
     paint()
   }
   let destroyed = false
@@ -201,12 +217,19 @@ export function createSwiper(
       swipeTo(index + 1)
     }, autoPlayInterval + duration)
   }
-  function swipeTo(next) {
+  function swipeTo(next, { animate = true } = {}) {
     if (destroyed || !Number.isFinite(next)) return
     axis = 'interrupted'
     const before = index
     index = normalize(Math.trunc(next))
-    paint(0, true)
+    // A drag can land exactly on a different page, including across the
+    // loop boundary. Commit the index without starting another transition.
+    const distance = itemWidth + spaceBetween
+    const period = items.length * distance
+    let remaining = index * distance - paintedOffset
+    if (loop && period) remaining -= Math.round(remaining / period) * period
+    if (Math.abs(remaining) >= 1e-10) paint(0, animate)
+    else if (transitionEnd > Date.now()) paint()
     schedule()
     if (before !== index) onChange?.(index)
   }
@@ -277,18 +300,43 @@ export function createSwiper(
       paused = false
       schedule()
     },
-    swipeNext: () => swipeTo(index + 1),
-    swipePrev: () => swipeTo(index - 1),
+    swipeNext: options => swipeTo(index + 1, options),
+    swipePrev: options => swipeTo(index - 1, options),
     getIndex: () => index,
     update(options) {
       if (destroyed) return
-      axis = 'interrupted'
-      itemWidth = options.itemWidth ?? itemWidth
-      align = options.align ?? align
       autoPlay = options.autoPlay ?? autoPlay
       autoPlayInterval = options.autoPlayInterval ?? autoPlayInterval
       schedule()
-      layout()
+      const nextRTL = options.rtl ?? options.RTL ?? rtl
+      const nextWidth = options.itemWidth ?? itemWidth
+      const nextHeight = options.itemHeight ?? itemHeight
+      const nextMode = options.mode ?? mode
+      const nextAlign = options.align ?? align
+      const nextGap = options.spaceBetween ?? spaceBetween
+      const resize = nextWidth !== itemWidth || nextHeight !== itemHeight
+      if (
+        !resize && nextRTL === rtl && nextMode === mode && nextAlign === align
+      ) {
+        if (nextGap === spaceBetween) return
+        // Custom layouts own card placement. A new step only changes the
+        // mapping from drag distance to progress on the next gesture.
+        if (mode === 'custom' && !touching) {
+          spaceBetween = nextGap
+          paintedOffset = index * (itemWidth + spaceBetween)
+          return
+        }
+      }
+      axis = 'interrupted'
+      const resetCards = resize || usesCardTransforms()
+      rtl = nextRTL
+      direction = rtl ? -1 : 1
+      itemWidth = nextWidth
+      itemHeight = nextHeight
+      mode = nextMode
+      align = nextAlign
+      spaceBetween = nextGap
+      layout(resetCards)
     },
     destroy() {
       destroyed = true
