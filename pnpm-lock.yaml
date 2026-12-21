@@ -13,8 +13,8 @@ catalogs:
       specifier: 0.1.4
       version: 0.1.4
     '@lynx-js/motion':
-      specifier: 0.0.8
-      version: 0.0.8
+      specifier: 0.0.10
+      version: 0.0.10
     '@lynx-js/qrcode-rsbuild-plugin':
       specifier: 0.6.0
       version: 0.6.0
@@ -705,7 +705,7 @@ importers:
         version: link:../../../packages/lynx-ui
       '@lynx-js/motion':
         specifier: 'catalog:'
-        version: 0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
+        version: 0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
       '@lynx-js/react':
         specifier: 'catalog:'
         version: 0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28)
@@ -2005,7 +2005,7 @@ importers:
         version: link:../lynx-ui-presence
       '@lynx-js/motion':
         specifier: 'catalog:'
-        version: 0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
+        version: 0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -2157,7 +2157,7 @@ importers:
         version: link:../lynx-ui-presence
       '@lynx-js/motion':
         specifier: 'catalog:'
-        version: 0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
+        version: 0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -2319,7 +2319,7 @@ importers:
         version: link:../lynx-ui-view-pager
       '@lynx-js/motion':
         specifier: 'catalog:'
-        version: 0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
+        version: 0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -3502,8 +3502,8 @@ packages:
   '@lynx-js/lynx-core@0.1.4':
     resolution: {integrity: sha512-JxpAoDhpR8dJ6PFR2KOsFQyWt6SKiU+Bp701/miy5exqZHd+SlCd3UCfMtJy3nRlz3gy1O1xsObK7+x+jArdAQ==}
 
-  '@lynx-js/motion@0.0.8':
-    resolution: {integrity: sha512-QuKghKDiJ5SXZq1s64nsLulnFuAp0IjYV+4pZNTicVBNYwtB2J/FDs4w07zhd8uNlSPXeILGCo5oR5n0G24Pwg==}
+  '@lynx-js/motion@0.0.10':
+    resolution: {integrity: sha512-8JO3koIbvGugdx4R9sSLXNjKz7VT+0yiQSjTxcCZkzCf7CIO8IEkOuh0uGNHK59dHyMLWFTn+sCWzno/jPGcfA==}
     peerDependencies:
       '@lynx-js/react': '*'
       '@lynx-js/types': '*'
@@ -8904,7 +8904,7 @@ snapshots:
 
   '@lynx-js/lynx-core@0.1.4': {}
 
-  '@lynx-js/motion@0.0.8(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)':
+  '@lynx-js/motion@0.0.10(@lynx-js/react@0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28))(@lynx-js/types@4.1.0)':
     dependencies:
       '@lynx-js/react': 0.123.1(@lynx-js/types@4.1.0)(@types/react@18.3.28)
     optionalDependencies:
