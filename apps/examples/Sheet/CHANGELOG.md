@@ -1,5 +1,13 @@
 # @lynx-example/lynx-ui-sheet
 
+## 0.0.28
+
+### Patch Changes
+
+- Upgrade `@lynx-js/motion` to 0.0.10 so Motion listeners can subscribe when their values initialize late. ([#431](https://github.com/lynx-family/lynx-ui/pull/431))
+- Updated dependencies []:
+  - @lynx-js/lynx-ui@3.146.0
+
 ## 0.0.27
 
 ### Patch Changes

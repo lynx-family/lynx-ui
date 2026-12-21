@@ -1,5 +1,15 @@
 # @lynx-js/lynx-ui-popover
 
+## 3.146.0
+
+### Minor Changes
+
+- Add `enableRTL` to `PopoverRoot` and `TooltipRoot` to mirror horizontal start/end alignment and cross-axis offsets. ([#423](https://github.com/lynx-family/lynx-ui/pull/423))
+
+### Patch Changes
+
+- Upgrade `@lynx-js/motion` to 0.0.10 so Motion listeners can subscribe when their values initialize late. ([#431](https://github.com/lynx-family/lynx-ui/pull/431))
+
 ## 3.144.0
 
 ### Patch Changes
