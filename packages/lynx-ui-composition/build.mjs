@@ -4,7 +4,7 @@
 
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 
 import { build } from 'esbuild'
 import postcss from 'postcss'
@@ -35,9 +35,6 @@ const mount = await readFile('shared/mount.background.js', 'utf8')
 const keyboard = await readFile('input/keyboard.background.js', 'utf8')
 await mkdir('dist', { recursive: true })
 await writeFile('dist/mount.background.js', background + mount)
-const pages = {}
-const layoutDefaults = new Map()
-const tailwindConfigs = new Map()
 for (const name of names) {
   // A standalone script exposes just this module's named factories on the main thread.
   await build({
@@ -56,30 +53,35 @@ ${main}
     },
     outfile: `dist/${name}.js`,
   })
-  pages[name] = `./${name}/example.js`
-}
-function kebab(value) {
-  return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
-// Preserve the public case names while building independent composition pages.
+const pages = {}
 for (const name of [...names, 'shared']) {
-  const path = `${name}/examples.json`
-  if (!existsSync(path)) continue
-  const { component, cases, layout = {}, linear = [] } = JSON.parse(
-    await readFile(path, 'utf8'),
-  )
-  for (const entry of cases) {
-    const id = kebab(component) + '-' + kebab(entry)
+  const folder = name + '/examples'
+  const files = await readdir(folder, { withFileTypes: true })
+  const prefix = name === 'shared' ? 'common' : name
+  for (const file of files) {
+    if (!file.isFile() || !file.name.endsWith('.js')) continue
+    const entry = basename(file.name, '.js')
+    const id = entry === 'basic' ? prefix : prefix + '-' + entry
     if (pages[id]) throw new Error('Duplicate example ' + id)
-    tailwindConfigs.set(
-      id,
-      resolve('../../apps/examples', component, 'tailwind.config.ts'),
-    )
-    layoutDefaults.set(id, { direction: layout[entry] ?? 'column', linear })
-    pages[id] = `./${name}/examples/${kebab(entry)}.js`
+    pages[id] = './' + folder + '/' + file.name
+  }
+  if (name !== 'shared' && !pages[name]) {
+    throw new Error('Missing primary example in ' + folder)
   }
 }
+
+const examplesRoot = resolve('../../apps/examples')
+const tailwindConfigs = new Map()
+for (const component of await readdir(examplesRoot)) {
+  const name = component.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  tailwindConfigs.set(
+    name,
+    resolve(examplesRoot, component, 'tailwind.config.ts'),
+  )
+}
+
 const { outputFiles, metafile } = await build({
   entryPoints: pages,
   bundle: true,
@@ -96,14 +98,18 @@ for (const source of Object.keys(metafile.inputs)) {
   }
 }
 const sources = new Map(outputFiles.map(file => [file.path, file.text]))
-for (const name of Object.keys(pages)) {
+for (const [name, entry] of Object.entries(pages)) {
   const source = ext => sources.get(resolve('dist', name + ext)) ?? ''
   let styles = source('.css')
+  const folder = resolve(entry, '..', '..')
+  const component = basename(folder)
   if (styles.includes('@tailwind ')) {
-    const config = loadConfig(tailwindConfigs.get(name))
-    const folder = resolve(pages[name], '..', '..')
+    const config = loadConfig(tailwindConfigs.get(component))
+    // Basic pages use their own CSS. Keep their class names out of the
+    // Tailwind utility scan for the other pages.
     config.content = [
       resolve(folder, 'examples/*.js'),
+      '!' + resolve(folder, 'examples/basic.js'),
       resolve(folder, 'demo.js'),
     ]
     const compiled = await postcss([tailwind(config)]).process(styles, {
@@ -111,16 +117,17 @@ for (const name of Object.keys(pages)) {
     })
     styles = compiled.css
   }
-  // Match the flex direction of the corresponding public examples.
-  // Type selectors keep explicit class/inline directions authoritative.
-  const layout = layoutDefaults.get(name)
-  if (layout) {
-    const linear = layout.linear.length > 0
-      ? layout.linear.join(',')
-        + ' { display:linear; linear-orientation:vertical; }\n'
+  // The primary pages define their own layout. Other pages inherit the
+  // defaults of the corresponding ReactLynx examples.
+  if (basename(entry) !== 'basic.js') {
+    const horizontal = name === 'feed-list-horizontal'
+      || name === 'feed-list-horizontal-rtl'
+    const linear = component === 'sheet'
+      ? '.surface-row,.launcher { display:linear; linear-orientation:vertical; }\n'
       : ''
-    styles = 'view { flex-direction: ' + layout.direction + '; }\n' + linear
-      + styles
+    styles = 'view { flex-direction: ' + (horizontal ? 'row' : 'column')
+      + '; }\n'
+      + linear + styles
   }
   const script = source('.js')
   if (!script) throw new Error('No script for ' + name)

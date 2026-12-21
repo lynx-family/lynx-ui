@@ -1,7 +1,0 @@
-{
-  "component": "Dialog",
-  "cases": [
-    "BasicTailwind",
-    "TimingRace"
-  ]
-}

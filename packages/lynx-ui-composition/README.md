@@ -2,7 +2,7 @@
 
 [简体中文](README_zh.md)
 
-This private workspace pairs each lynx-ui component with a LynXML composition and a runnable example. Each directory contains a main-thread factory in `index.js` and a page in `example.js`. Pages reuse the styles and sample data from [apps/examples](../../apps/examples) where applicable.
+This private workspace pairs each lynx-ui component with a LynXML composition. Each component directory contains a main-thread factory in `index.js` and runnable pages under `examples/`. The primary page is `examples/basic.js`. Pages reuse the styles and sample data from [apps/examples](../../apps/examples) where applicable.
 
 ## Run an example
 
@@ -17,13 +17,13 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 Open `http://127.0.0.1:18771/tooltip.lynxml` in an Android host with LynXML support. Replace `tooltip` with any composition directory name. The generated pages target engine version 4.2 and require the native elements used by each example.
 
-Compare each primary page with its corresponding `Basic` example. [ScrollCoordinator](scroll-coordinator/example.js) follows [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List). [Overlay](overlay/example.js) and [Presence](presence/example.js) demonstrate the [Dialog/Basic](../../apps/examples/Dialog/Basic) interaction independently.
+Compare each primary page with its corresponding `Basic` example. [ScrollCoordinator](scroll-coordinator/examples/basic.js) follows [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List). [Overlay](overlay/examples/basic.js) and [Presence](presence/examples/basic.js) demonstrate the [Dialog/Basic](../../apps/examples/Dialog/Basic) interaction independently.
 
-## Additional examples
+## Example discovery
 
-The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the manifests with the enabled entries in each example configuration.
+The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the JavaScript entry files with the enabled entries in each example configuration.
 
-Each additional page has its own JavaScript entry under the component’s `examples/` directory. [Slider’s manifest](slider/examples.json) maps [PriceRange](slider/examples/price-range.js) to `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) follows the same convention.
+The build discovers each `.js` file directly under `examples/`. Keep shared helpers outside that directory. [Slider Basic](slider/examples/basic.js) produces `dist/slider.lynxml`, and [PriceRange](slider/examples/price-range.js) produces `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) keeps the public name `dist/common-pre-commit-hook.lynxml`.
 
 The entries call composition factories directly and reuse styles, data and plain utilities from `apps/examples`. The build rejects JSX, TSX and React imports. The resulting LynXML contains the page script and styles. Keyboard avoidance and deferred mounting also use the background runtime. Check gestures, animations and list recycling against the ReactLynx examples in a native host.
 
@@ -33,16 +33,16 @@ The build embeds the published `@lynx-js/lynx-runtime` IIFEs into each LynXML pa
 
 ## Compose a page
 
-Import the factories you need in your example. These imports are relative to [tooltip/example.js](tooltip/example.js).
+Import the factories you need in your example. These imports are relative to [tooltip/examples/basic.js](tooltip/examples/basic.js).
 
 ```js
-import { createButton } from '../button/index.js'
-import { createTooltip } from './index.js'
+import { createButton } from '../../button/index.js'
+import { createTooltip } from '../index.js'
 ```
 
 The build bundles each page into a single inline `<script thread="main">` so it runs on hosts that lack support for external scripts. To assemble a page without a bundler, inline the contents of the needed `dist/<name>.js` files before the page code in that same script. They expose named factories on the main thread.
 
-Call the factories inside `renderPage`. For example, the [Tooltip page](tooltip/example.js) passes the node returned by [createButton](button/index.js) as its trigger. The page supplies the content, styles and callbacks. The tooltip mounts itself on its parent and returns controls such as `show()`, `hide()` and `toggle()`. Call `destroy()` when removing an instance that owns timers or page listeners.
+Call the factories inside `renderPage`. For example, the [Tooltip page](tooltip/examples/basic.js) passes the node returned by [createButton](button/index.js) as its trigger. The page supplies the content, styles and callbacks. The tooltip mounts itself on its parent and returns controls such as `show()`, `hide()` and `toggle()`. Call `destroy()` when removing an instance that owns timers or page listeners.
 
 Use the public XElement tags in standalone pages. Set `config='{"syncXElementRegistry":true}'` on `<lynx>` to also use hosts that register legacy tag names. The example build enables this setting. Pass the actual scroll node as `viewport` when creating a lazy item inside an existing scroll view. Otherwise it looks for the nearest scroll view or list when the placeholder is attached.
 

@@ -1,9 +1,0 @@
-{
-  "component": "FeedList",
-  "layout": { "Horizontal": "row", "HorizontalRTL": "row" },
-  "cases": [
-    "Horizontal",
-    "HorizontalRTL",
-    "Refresh"
-  ]
-}

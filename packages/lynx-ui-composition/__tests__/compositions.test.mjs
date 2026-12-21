@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs'
 import process from 'node:process'
 
 import { beforeAll, test } from 'vitest'
@@ -712,31 +712,26 @@ function registeredExamples() {
   }
   return pages.sort()
 }
-const variants = []
-const directory = new URL('../', import.meta.url)
-for (const folder of readdirSync(directory)) {
-  const manifest = new URL(folder + '/examples.json', directory)
-  if (!existsSync(manifest)) continue
-  const { component, cases } = JSON.parse(readFileSync(manifest, 'utf8'))
-  for (const variant of cases) variants.push(component + '/' + variant)
-}
 function slug(name) {
   return name.replace('/', '-').replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .toLowerCase()
 }
+const registered = registeredExamples()
+const variants = registered.filter(page =>
+  !page.endsWith('/Basic') && page !== 'ScrollCoordinator/List'
+)
 test('all public examples have distinct composition entries', () => {
-  const implementations = [...variants]
-  const registered = registeredExamples()
-  for (const page of registered) {
-    if (page.endsWith('/Basic') || page === 'ScrollCoordinator/List') {
-      assert.ok(packages.includes('lynx-ui-' + slug(page.split('/')[0])), page)
-      implementations.push(page)
-    }
-  }
-  assert.deepEqual(implementations.sort(), registered)
-  assert.equal(
-    new Set(implementations.map(name => slug(name))).size,
-    registered.length,
+  const directory = new URL('../', import.meta.url)
+  const expected = registered.map(page => {
+    const [component, entry] = page.split('/')
+    const folder = component === 'Common' ? 'shared' : slug(component)
+    const file = page === 'ScrollCoordinator/List' ? 'basic' : slug(entry)
+    return folder + '/examples/' + file + '.js'
+  })
+  expected.push('overlay/examples/basic.js', 'presence/examples/basic.js')
+  assert.deepEqual(
+    globSync('*/examples/*.js', { cwd: directory }).sort(),
+    expected.sort(),
   )
 })
 for (const variant of variants) {

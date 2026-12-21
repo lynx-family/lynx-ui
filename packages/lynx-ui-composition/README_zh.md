@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-这个私有工作区为 lynx-ui 的每个组件提供一个 LynXML 组合函数和一个可运行的示例。每个目录中的 `index.js` 实现主线程上的组合函数，`example.js` 负责搭建示例页面。示例尽量复用 [apps/examples](../../apps/examples) 中的样式和数据。
+这个私有工作区为 lynx-ui 的每个组件提供 LynXML 组合函数和可运行的示例。每个组件目录中的 `index.js` 实现主线程上的组合函数，`examples/` 存放所有示例，默认页面为 `examples/basic.js`。示例尽量复用 [apps/examples](../../apps/examples) 中的样式和数据。
 
 ## 运行示例
 
@@ -17,13 +17,13 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 在支持 LynXML 的 Android 宿主中打开 `http://127.0.0.1:18771/tooltip.lynxml`。把 `tooltip` 换成其他组件目录名即可切换示例。页面声明的引擎版本为 4.2，宿主还需支持示例用到的原生元素。
 
-默认页面通常与同名组件的 `Basic` 示例对照。[ScrollCoordinator](scroll-coordinator/example.js) 对应 [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List)。[Overlay](overlay/example.js) 和 [Presence](presence/example.js) 分别用 [Dialog/Basic](../../apps/examples/Dialog/Basic) 的交互展示各自的能力。
+默认页面通常与同名组件的 `Basic` 示例对照。[ScrollCoordinator](scroll-coordinator/examples/basic.js) 对应 [ScrollCoordinator/List](../../apps/examples/ScrollCoordinator/List)。[Overlay](overlay/examples/basic.js) 和 [Presence](presence/examples/basic.js) 分别用 [Dialog/Basic](../../apps/examples/Dialog/Basic) 的交互展示各自的能力。
 
-## 更多示例
+## 示例构建规则
 
-27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将清单与每个示例配置中启用的入口逐项核对。
+27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
 
-每个扩展示例都有独立的 JavaScript 入口，放在所属组件的 `examples/` 目录下。例如 [Slider 清单](slider/examples.json) 中的 [PriceRange](slider/examples/price-range.js) 会生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 也采用相同的结构。
+构建脚本自动扫描 `examples/` 目录下的每个 `.js` 文件。共用辅助函数放在该目录之外。[Slider 基础示例](slider/examples/basic.js) 生成 `dist/slider.lynxml`，[PriceRange](slider/examples/price-range.js) 生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 保留原有的 `dist/common-pre-commit-hook.lynxml` 路径。
 
 页面直接调用组合函数，复用 `apps/examples` 的样式、数据和工具函数。构建时会拒绝 JSX、TSX 和 React 依赖。生成的 LynXML 内嵌页面脚本和样式，键盘避让和延迟挂载还会使用后台运行时。请在原生宿主中对照 ReactLynx 示例检查手势、动画和列表回收。
 
@@ -33,16 +33,16 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 ## 组合页面
 
-在示例中按需导入组合函数。以下路径相对于 [tooltip/example.js](tooltip/example.js)。
+在示例中按需导入组合函数。以下路径相对于 [tooltip/examples/basic.js](tooltip/examples/basic.js)。
 
 ```js
-import { createButton } from '../button/index.js'
-import { createTooltip } from './index.js'
+import { createButton } from '../../button/index.js'
+import { createTooltip } from '../index.js'
 ```
 
 构建时，每个页面的代码会打包到一个内联的 `<script thread="main">` 中，兼容不支持外链脚本的宿主。如果不使用打包工具，可以把所需的 `dist/<name>.js` 内容放在同一个主线程脚本的页面代码之前。每个文件都会在主线程上提供相应的具名函数。
 
-在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/example.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
+在 `renderPage` 中调用组合函数。以 [Tooltip 示例](tooltip/examples/basic.js) 为例，页面把 [createButton](button/index.js) 返回的节点传给 Tooltip 作为锚点，并提供内容、样式和事件回调。Tooltip 自行挂载到父节点，返回 `show()`、`hide()` 和 `toggle()` 等操作。移除持有定时器或页面监听器的实例时，调用 `destroy()` 释放资源。
 
 独立页面使用开源 XElement 标签。在 `<lynx>` 上设置 `config='{"syncXElementRegistry":true}'` 可兼容注册旧标签的宿主。示例构建已启用该设置。在现有滚动容器中创建延迟挂载项时，建议用 `viewport` 传入实际滚动节点。省略时，组件在占位节点挂载后查找最近的滚动视图或列表。
 

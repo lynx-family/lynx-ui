@@ -1,7 +1,0 @@
-{
-  "component": "Switch",
-  "cases": [
-    "BasicTailwind",
-    "Themed"
-  ]
-}

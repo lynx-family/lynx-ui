@@ -1,7 +1,0 @@
-{
-  "component": "Tooltip",
-  "cases": [
-    "Collision",
-    "Motion"
-  ]
-}
