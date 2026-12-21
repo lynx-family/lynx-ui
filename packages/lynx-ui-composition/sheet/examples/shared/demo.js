@@ -4,14 +4,7 @@
 
 import { action } from '../../../examples/shared/demo.js'
 import { createScrollView } from '../../../scroll-view/index.js'
-import {
-  append,
-  attributes,
-  detail,
-  listen,
-  styled,
-  view,
-} from '../../../shared/elements.js'
+import { append, styled, view } from '../../../shared/elements.js'
 import { createSheet } from '../../index.js'
 
 export function trigger(label, open) {
@@ -41,63 +34,17 @@ export function panel(
     + (nested ? 'height:100%' : 'flex-shrink:0;height:max-content') + ';'
     + innerStyle
   const content = styled(view(innerClass, ...nodes), style)
-  let offset = 0
-  let fromScroll = true
-  let enabled
-  const listeners = []
-  if (scroll) {
-    listeners.push(
-      // A scrolled list must not block dragging the handle or header.
-      listen(content, 'touchstart', () => {
-        fromScroll = false
-      }, { capture: true }),
-      listen(scroll.element, 'touchstart', () => {
-        fromScroll = true
-      }),
-      listen(scroll.element, 'scroll', event => {
-        const data = detail(event)
-        offset = data.scrollTop ?? data.scrollLeft ?? 0
-      }),
-      listen(scroll.element, 'scrolltoupper', () => {
-        offset = 0
-      }),
-    )
-  }
   const controller = createSheet(holder, {
     className: 'sheet-viewport',
     backdropClass: 'sheet-overlay',
     contentClass: 'sheet-content',
     content,
     ...options,
-    scrollOffset: () => fromScroll ? offset : 0,
-    scrollBy: scroll
-      ? amount =>
-        __InvokeUIMethod(
-          scroll.element,
-          'scrollBy',
-          { offset: amount },
-          () => {},
-        )
-      : undefined,
-    onScrollEnabled(active) {
-      if (!scroll || active === enabled) return
-      enabled = active
-      // Retain the scroll axis for the remainder of the drag.
-      attributes(scroll.element, {
-        'block-native-event': !active,
-        'enable-scroll': active,
-        // Keep this touch on the panel when a list recycles the row that
-        // was under the finger. Other scrollers can contain live controls.
-        'user-interaction-enabled': __GetTag(scroll.element) === 'list'
-          ? active
-          : undefined,
-      })
-    },
+    scroll,
   })
   return {
     ...controller,
     destroy() {
-      for (const off of listeners) off()
       controller.destroy()
       scroll?.destroy()
       __RemoveElement(root, holder)
@@ -114,8 +61,8 @@ export function scrollArea(className, content, scrollOrientation = 'vertical') {
     className,
     content,
     scrollOrientation,
+    bounces: true,
   })
-  __SetAttribute(scroll.element, 'bounces', true)
   return scroll
 }
 export function gestureControls(

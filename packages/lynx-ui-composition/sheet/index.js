@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { attachFooter } from './layout.js'
 import { createOverlay } from '../overlay/index.js'
 import {
   attributes,
@@ -13,6 +14,8 @@ import {
 } from '../shared/elements.js'
 import { afterPaint, motion, spring } from '../shared/motion.js'
 import { clamp, pan } from '../shared/pan.js'
+
+export { createSheetBody } from './layout.js'
 
 // Match the Sheet release policy in useSnapTouches and useSheetGestures.
 // A closing fling may select zero. An opening fling can recover below the
@@ -84,6 +87,62 @@ function scrollMomentum(scrollBy) {
   return { sample, release, stop }
 }
 
+// A scrolled list must not intercept a drag that began on the sheet handle.
+// Listen on the native node even when a refresh or bounce wrapper is mounted.
+function bindScroll(content, scroll, horizontal) {
+  const node = scroll.scrollElement ?? scroll.element
+  const list = __GetTag(node) === 'list'
+  const original = {
+    'enable-scroll': __GetAttributeByName(node, 'enable-scroll') ?? true,
+    'block-native-event': __GetAttributeByName(node, 'block-native-event')
+      ?? false,
+    'user-interaction-enabled': list
+      ? __GetAttributeByName(node, 'user-interaction-enabled') ?? true
+      : undefined,
+  }
+  let fromScroll = true
+  let enabled
+  let offset = 0
+  const off = [
+    listen(content, 'touchstart', () => {
+      fromScroll = false
+    }, { capture: true }),
+    listen(node, 'touchstart', () => {
+      fromScroll = true
+    }),
+    listen(node, 'scroll', event => {
+      const data = detail(event)
+      offset = (horizontal ? data.scrollLeft : data.scrollTop) ?? 0
+    }),
+    listen(node, 'scrolltoupper', () => {
+      offset = 0
+    }),
+  ]
+  return {
+    offset: () => fromScroll ? offset : 0,
+    by: amount =>
+      __InvokeUIMethod(node, 'scrollBy', { offset: amount }, () => {}),
+    enable(active) {
+      if (active === enabled) return
+      enabled = active
+      // Retain the scroll axis. A recycled list cell may disappear under
+      // the finger, so keep the active touch on the sheet during handoff.
+      attributes(
+        node,
+        active ? original : {
+          'enable-scroll': false,
+          'block-native-event': true,
+          'user-interaction-enabled': list ? false : undefined,
+        },
+      )
+    },
+    destroy() {
+      off.forEach(remove => remove())
+      if (enabled === false) attributes(node, original)
+    },
+  }
+}
+
 export function createSheet(parent, options) {
   const {
     content,
@@ -97,6 +156,10 @@ export function createSheet(parent, options) {
   if (side === 'start') side = options.enableRTL ? 'right' : 'left'
   if (side === 'end') side = options.enableRTL ? 'left' : 'right'
   const horizontal = side === 'left' || side === 'right'
+  const nested = options.scroll
+    && bindScroll(content, options.scroll, horizontal)
+  const scrollOffset = options.scrollOffset ?? nested?.offset
+  const scrollBy = options.scrollBy ?? nested?.by
   const sign = side === 'top' || side === 'left' ? -1 : 1
   const axis = horizontal ? 'width' : 'height'
   const pixels = horizontal ? info?.pixelWidth : info?.pixelHeight
@@ -125,6 +188,11 @@ export function createSheet(parent, options) {
   // Move a single native container. On iOS painting the rounded surface
   // directly on the translating layer can leave it trailing its children.
   const surface = attributes(view(contentClass, content), { flatten: false })
+  const footer = options.footer && attachFooter(
+    surface,
+    options.footer,
+    options.onFooterHeightChange,
+  )
   const fixed = horizontal ? 'top:0;height:100%' : 'left:0;width:100%'
   const transform = horizontal ? 'translateX' : 'translateY'
   const panel = attributes(view('', surface), { flatten: false })
@@ -135,8 +203,8 @@ export function createSheet(parent, options) {
     : panel
   // Android handles release in the native scroller. A second deceleration
   // would consume the next downward drag before it can reach the panel.
-  const momentum = options.scrollBy && info?.platform !== 'Android'
-    ? scrollMomentum(options.scrollBy)
+  const momentum = scrollBy && info?.platform !== 'Android'
+    ? scrollMomentum(scrollBy)
     : undefined
   let manualScroll = 0
   let dragging = false
@@ -154,10 +222,17 @@ export function createSheet(parent, options) {
     const largest = largestExtent()
     const visible = extent * (1 - offset)
     setBackdropOpacity?.(clamp(largest ? visible / largest : 1 - offset, 0, 1))
+    footer?.position(visible)
+    if (options.body) {
+      const insets = typeof options.surfaceInsets === 'function'
+        ? options.surfaceInsets()
+        : options.surfaceInsets
+      options.body.update(side, visible, extent, viewport, insets)
+    }
     options.onVisibleSize?.(visible, extent, viewport)
-    options.onScrollEnabled?.(
-      visible >= largest - 0.5 && !dragging,
-    )
+    const enabled = visible >= largest - 0.5 && !dragging
+    nested?.enable(enabled)
+    options.onScrollEnabled?.(enabled)
     // Keep the outer edge covered while dragging beyond a small detent or
     // snapping down to it. Translate a full-size layer until it fits again.
     const extended = offset < 0 && largest > extent
@@ -353,7 +428,7 @@ export function createSheet(parent, options) {
       momentum?.stop()
       mainAxis = undefined
       lastDistance = 0
-      scrollStart = Math.max(0, options.scrollOffset?.() ?? 0)
+      scrollStart = Math.max(0, scrollOffset?.() ?? 0)
       sampleTime = Date.now()
       velocity = 0
     },
@@ -373,13 +448,13 @@ export function createSheet(parent, options) {
       let delta = lastDistance - distance
       lastDistance = distance
       if (!dragging) {
-        const scroll = Math.max(0, options.scrollOffset?.() ?? 0)
+        const scroll = Math.max(0, scrollOffset?.() ?? 0)
         if (scroll > 0) {
           scrollStart = scroll
           return
         }
         if (scrollStart > 0) delta = Math.min(0, delta + scrollStart)
-        if (!delta || (options.scrollBy && current >= largest && delta > 0)) {
+        if (!delta || (scrollBy && current >= largest && delta > 0)) {
           scrollStart = 0
           return
         }
@@ -394,11 +469,11 @@ export function createSheet(parent, options) {
       // for pending scrollBy commands even before their scroll events arrive.
       const desired = current + delta + manualScroll
       const visible = clamp(desired, 0, largest)
-      if (options.scrollBy) {
+      if (scrollBy) {
         const before = manualScroll
         manualScroll = Math.max(0, desired - largest)
         const amount = manualScroll - before
-        if (Math.abs(amount) > 1e-6) options.scrollBy(amount)
+        if (Math.abs(amount) > 1e-6) scrollBy(amount)
       }
       const now = Date.now()
       momentum?.sample(manualScroll, now)
@@ -440,6 +515,8 @@ export function createSheet(parent, options) {
       off()
       stop()
       revision++
+      nested?.destroy()
+      footer?.destroy()
       sheet.destroy()
       __RemoveElement(surface, content)
     },

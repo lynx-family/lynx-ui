@@ -48,17 +48,10 @@ example(root => {
         append(viewport, item.element)
         controls.push(item)
       }
-      return viewport
+      return scroll
     })
     const timer = setTimeout(() => {
-      for (const node of scrollers) {
-        __InvokeUIMethod(
-          node,
-          'autoScroll',
-          { rate: 3000, start: true },
-          () => {},
-        )
-      }
+      for (const scroll of scrollers) scroll.autoScroll(3000, true)
     }, 1000)
     current = disposeTogether(() => clearTimeout(timer), ...controls)
     flush()

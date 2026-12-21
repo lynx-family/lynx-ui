@@ -67,7 +67,6 @@ export function carousel(
     resize = false,
     appendItems = false,
     fit = false,
-    autoPlay = false,
     contentClass = 'content-area',
     clip = false,
     ...options
@@ -183,16 +182,10 @@ export function carousel(
     append(root, view('demo-status', text('demo-status-text', caption)))
   }
   if (appendItems) timer = setTimeout(() => mount(4), 1000)
-  const play = autoPlay
-    ? setInterval(() => {
-      if (!closed && count > 1) current.swipeNext()
-    }, 3000)
-    : undefined
   return {
     destroy() {
       closed = true
       if (timer != null) clearTimeout(timer)
-      if (play != null) clearInterval(play)
       current.destroy()
     },
   }

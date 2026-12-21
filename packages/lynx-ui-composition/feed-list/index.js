@@ -3,31 +3,24 @@
 // LICENSE file in the root directory of this source tree.
 
 import { createList } from '../list/index.js'
-import {
-  append,
-  attributes,
-  detail,
-  listen,
-  pageId,
-  styled,
-} from '../shared/elements.js'
+import { attachBounce, bounceOptions } from '../shared/bounce.js'
+import { view } from '../shared/elements.js'
+import { attachRefresh } from '../shared/refresh.js'
 
 export function createFeedList(options) {
-  const { onRefresh, onLoadMore, refreshHeader, loadingFooter, endFooter } =
-    options
-  const element = styled(
-    __CreateElement('refresh', pageId()),
-    'display:flex;flex-direction:column;width:100%;height:100%',
-  )
-  attributes(element, {
-    'enable-refresh': !!onRefresh,
-    'enable-loadmore': false,
-  })
-  const header = styled(
-    __CreateElement('refresh-header', pageId()),
-    'position:absolute;width:100%;height:max-content;overflow:visible',
-  )
-  append(element, append(header, refreshHeader))
+  const {
+    onRefresh,
+    onLoadMore,
+    refreshHeader,
+    loadingFooter,
+    endFooter,
+    refreshOptions,
+  } = options
+  let refreshEnabled = refreshOptions?.enableRefresh ?? !!onRefresh
+  const horizontal = options.scrollOrientation === 'horizontal'
+  const bounce = bounceOptions(options.bounceableOptions)
+  const native = bounce?.singleSidedBounce === 'iOSBounces'
+  const rtl = horizontal && options.enableRTL
   let items = options.data
   let destroyed = false
   let pending = false
@@ -56,7 +49,7 @@ export function createFeedList(options) {
         items = refresh ? next : items.concat(next)
       }
       list.update(rows())
-      if (refresh) __InvokeUIMethod(element, 'finishRefresh', {}, () => {})
+      if (refresh) refreshControl.finishRefresh()
     }
     try {
       request(finish, triggeredBy)
@@ -68,34 +61,78 @@ export function createFeedList(options) {
   const list = createList({
     ...options,
     // On iOS the native refresh header is driven by the list's top overscroll.
-    bounces: options.bounces ?? !!onRefresh,
+    bounces: options.bounces ?? (refreshEnabled || native),
+    // A fling can replace the estimated extent before the next throttled
+    // event. Use current offsets only for the opt-in bounce gesture.
+    scrollEventThrottle: options.scrollEventThrottle
+      ?? (bounce && !native ? 0 : undefined),
+    enableRTL: !rtl && options.enableRTL,
     data: rows(),
-    onScrollToLower: () => load(false),
+    onScrollToLower(event) {
+      options.onScrollToLower?.(event)
+      load(false)
+    },
     getKey: (item, i) =>
       item === loading || item === end
         ? 'footer'
         : 'item:' + (options.getKey?.(item, i) ?? String(i)),
     renderItem(item, i) {
-      if (item === loading) return loadingFooter
-      if (item === end) return endFooter
-      return options.renderItem(item, i)
+      const child = item === loading
+        ? loadingFooter
+        : (item === end ? endFooter : options.renderItem(item, i))
+      if (!rtl) return child
+      const cell = view('', child)
+      __AddInlineStyle(cell, 'transform', 'scaleX(-1)')
+      return cell
     },
   })
-  append(element, list.element)
-  const stop = listen(
-    element,
-    'startrefresh',
-    e => load(true, detail(e)?.isManual ? 'drag' : 'startRefresh'),
-  )
+  // Native lists have no row to reverse. Mirror the viewport and each
+  // recycled cell, leaving the content's own transforms intact.
+  if (rtl) {
+    __AddInlineStyle(list.element, 'direction', 'ltr')
+    __AddInlineStyle(list.element, 'transform', 'scaleX(-1)')
+  }
+  if (options.listId) __SetID(list.element, options.listId)
+  // Do not put an inactive vertical refresh recognizer between a horizontal
+  // list and its bounce gesture.
+  const refreshControl = horizontal && bounce && !refreshOptions && !onRefresh
+    ? undefined
+    : attachRefresh(list.element, {
+      headerContent: refreshHeader,
+      ...refreshOptions,
+      enableRefresh: refreshEnabled,
+      onStartRefresh(info) {
+        if (onRefresh) load(true, info.triggeredBy)
+        else refreshOptions?.onStartRefresh?.(info)
+      },
+    }, enabled => {
+      refreshEnabled = enabled
+      __SetAttribute(
+        list.element,
+        'bounces',
+        options.bounces ?? (enabled || native),
+      )
+    })
+  const edges = bounce && attachBounce(list.element, bounce, {
+    horizontal,
+    rtl,
+    native,
+    isRefreshEnabled: () => refreshEnabled,
+    style: options.style,
+    content: refreshControl?.element,
+  })
   return {
-    element,
-    refresh: () => load(true),
+    ...refreshControl,
+    element: edges?.element ?? refreshControl?.element ?? list.element,
+    scrollElement: list.element,
+    refresh: () => onRefresh ? load(true) : refreshControl?.startRefresh(),
     loadMore: () => load(false),
     scrollTo: list.scrollTo,
     destroy() {
       destroyed = true
       revision++
-      stop()
+      edges?.destroy()
+      refreshControl?.destroy()
       list.destroy()
     },
   }

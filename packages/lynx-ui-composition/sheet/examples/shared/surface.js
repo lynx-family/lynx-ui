@@ -8,17 +8,10 @@ import {
   disposeTogether,
   screenSize,
 } from '../../../examples/shared/demo.js'
-import {
-  append,
-  detail,
-  flush,
-  listen,
-  styled,
-  text,
-  view,
-} from '../../../shared/elements.js'
+import { append, detail, listen, text, view } from '../../../shared/elements.js'
 import { motion, spring } from '../../../shared/motion.js'
 import { clamp } from '../../../shared/pan.js'
+import { createSheetBody } from '../../index.js'
 
 export function surfaceAction(label, fn) {
   return action('surface-action', 'surface-action-text', label, fn)
@@ -50,49 +43,8 @@ export function chapters() {
   )
 }
 
-// Measure the space already occupied by the handle and header. Only pad
-// the part of the body that still intersects the host's unsafe area.
-export function insetBody(
-  className,
-  children,
-  insets,
-  { nested = true, horizontal = false } = {},
-) {
-  const axis = horizontal
-    ? 'min-width:0;height:100%'
-    : 'min-height:0;width:100%'
-  const style = 'display:flex;flex-direction:column;overflow:hidden;'
-    + (nested ? 'flex:1;' + axis : 'width:100%')
-  const body = styled(
-    view(className, ...children),
-    nested ? 'flex-grow:1;flex-shrink:1;' + axis : '',
-  )
-  const element = styled(view('', body), style)
-  let padding
-  let height
-  let bounds
-  function update(next) {
-    bounds = next
-    const { top, right, bottom, left, extent } = next
-    const above = nested && !horizontal && height
-      ? Math.max(0, extent - height)
-      : 0
-    const value = [
-      (insets.top ?? 0) - top - above,
-      (insets.right ?? 0) - right,
-      (insets.bottom ?? 0) - bottom,
-      (insets.left ?? 0) - left,
-    ].map(n => Math.max(0, n) + 'px').join(' ')
-    if (padding === value) return false
-    padding = value
-    styled(element, style + ';padding:' + value)
-    return true
-  }
-  const destroy = listen(element, 'layoutchange', event => {
-    height = detail(event).height
-    if (bounds && update(bounds)) flush()
-  })
-  return { body, element, update, destroy }
+export function insetBody(className, content, viewportInsets, options) {
+  return createSheetBody({ className, content, viewportInsets, ...options })
 }
 
 // Width and corner animation are independent of the panel's snap spring.
@@ -137,10 +89,8 @@ export function surfacePanel(
     innerClass: 'surface-layout',
     ...options,
     surfaceStyle: style(0),
-    onVisibleSize(size, extent, viewportSize) {
-      const height = options.positionerStyle ? viewport.height : viewportSize
-      body?.update({ ...bounds, top: height - size - bounds.bottom, extent })
-    },
+    body,
+    surfaceInsets: () => bounds,
     onDragStart: widthMotion.stop,
     onPresenceChange(phase) {
       if (phase === 'exiting' || phase === 'exited') widthMotion.stop()

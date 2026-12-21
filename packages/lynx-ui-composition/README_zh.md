@@ -29,6 +29,16 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 页面直接调用组合函数，复用 `apps/examples` 的样式、数据和工具函数。构建时会拒绝 JSX、TSX 和 React 依赖。生成的 LynXML 内嵌页面脚本和样式，键盘避让和延迟挂载还会使用后台运行时。请在原生宿主中对照 ReactLynx 示例检查手势、动画和列表回收。
 
+## 独立使用组件
+
+`createScrollView` 和 `createFeedList` 的 `bounceableOptions` 接受布尔值或对象。设置 `enableBounces` 后，用 `upperBounceItem` 和 `lowerBounceItem` 传入两端的内容节点。通过 `startBounceTriggerDistance` 和 `endBounceTriggerDistance` 分别控制两端触发 `onScrollToBounces({ direction })` 的距离。挂载时用 `element`，需要直接操作原生滚动节点时用 `scrollElement`。可参考[原生回弹事件](scroll-view/examples/native-use-bounces.js)和[横向列表](feed-list/examples/shared/demo.js)。
+
+[ScrollCoordinator](scroll-coordinator/examples/refresh-coordinator.js) 和 [FeedList](scroll-coordinator/examples/refresh-page.js) 支持 `refreshOptions`，提供 `startRefresh()` 和 `finishRefresh()`。开启下拉刷新时，刷新头优先于顶部回弹内容。[Sheet 嵌套滚动](sheet/examples/gesture-list.js)通过 `scroll` 接收列表或滚动控制器，控制器由创建方负责销毁。
+
+用 `footer` 传入[固定底栏](sheet/examples/gesture-fixed-footer.js)，通过 `onFooterHeightChange` 为底栏预留空间。[安全区示例](sheet/examples/safe-area.js)用 `createSheetBody({ content, viewportInsets })` 创建内容区，将它的 `element` 放进面板，并把控制器作为 `body` 传给 Sheet。组件会根据面板位置和 `surfaceInsets` 计算需要避让的距离。用完后调用 `body.destroy()`。
+
+构建时会检查组件是否独立于示例模块，以及每个组件的页面是否使用了该组件的组合函数。
+
 ## 运行时
 
 构建时会把 `@lynx-js/lynx-runtime` 发布的 IIFE 内联到 LynXML。主线程用 `onRenderPage`、`onReload`、`onUpdateData` 和 `onGlobalPropsChanged` 接收页面事件。示例可以返回带 `destroy` 的控制器，在重新加载和销毁时释放资源。后台脚本使用 `bindPage()` 收发当前页面的消息。页面刷新由 runtime 处理，原生列表仍需携带操作与节点 ID 定向提交。

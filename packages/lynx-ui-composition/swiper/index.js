@@ -25,6 +25,8 @@ export function createSwiper(
     duration = 300,
     rtl = false,
     loop = false,
+    autoPlay = false,
+    autoPlayInterval = 2000,
     customAnimation,
     customAnimationFirstScreen,
     mode = 'normal',
@@ -183,12 +185,29 @@ export function createSwiper(
   }
   let destroyed = false
   let axis
+  let timer
+  let touching = false
+  let paused = false
+  function clearPlay() {
+    if (timer != null) clearTimeout(timer)
+    timer = undefined
+  }
+  function schedule() {
+    clearPlay()
+    if (!autoPlay || destroyed || paused || touching || items.length < 2) return
+    if (!loop && index === items.length - 1) return
+    timer = setTimeout(() => {
+      timer = undefined
+      swipeTo(index + 1)
+    }, autoPlayInterval + duration)
+  }
   function swipeTo(next) {
     if (destroyed || !Number.isFinite(next)) return
     axis = 'interrupted'
     const before = index
     index = normalize(Math.trunc(next))
     paint(0, true)
+    schedule()
     if (before !== index) onChange?.(index)
   }
   const off = listen(element, 'layoutchange', event => {
@@ -202,6 +221,8 @@ export function createSwiper(
   const samples = []
   const stop = pan(element, {
     start() {
+      touching = true
+      clearPlay()
       axis = undefined
       samples.length = 0
     },
@@ -216,7 +237,8 @@ export function createSwiper(
       paint(dx)
     },
     end({ dx }) {
-      if (axis !== 'x') return
+      touching = false
+      if (axis !== 'x') return schedule()
       const { offset, start } = edge(dx)
       if (offset) {
         const notify = start
@@ -237,13 +259,24 @@ export function createSwiper(
       else swipeTo(Math.round(position))
     },
     cancel() {
+      touching = false
+      schedule()
       if (axis === 'x') paint(0, true)
     },
   })
   layout()
+  schedule()
   return {
     element,
     swipeTo,
+    pause() {
+      paused = true
+      clearPlay()
+    },
+    start() {
+      paused = false
+      schedule()
+    },
     swipeNext: () => swipeTo(index + 1),
     swipePrev: () => swipeTo(index - 1),
     getIndex: () => index,
@@ -252,10 +285,14 @@ export function createSwiper(
       axis = 'interrupted'
       itemWidth = options.itemWidth ?? itemWidth
       align = options.align ?? align
+      autoPlay = options.autoPlay ?? autoPlay
+      autoPlayInterval = options.autoPlayInterval ?? autoPlayInterval
+      schedule()
       layout()
     },
     destroy() {
       destroyed = true
+      clearPlay()
       stop()
       off()
     },

@@ -3,8 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 // cspell:words LYNXLTRBOUNCE LYNXRTLBOUNCE
 
-import { bounceEdges, bounceTag } from '../../../examples/shared/bounce.js'
-import { disposeTogether } from '../../../examples/shared/demo.js'
+import { bounceTag } from '../../../examples/shared/bounce.js'
 import { append, text, view } from '../../../shared/elements.js'
 import { createScrollView } from '../../index.js'
 
@@ -30,13 +29,14 @@ export function bouncingCards(root, rtl) {
   const scroll = createScrollView({
     className: 'scroll-view',
     scrollOrientation: 'horizontal',
+    enableRTL: rtl,
+    bounceableOptions: {
+      enableBounces: true,
+      upperBounceItem: bounceTag('bounce-tag', true),
+      lowerBounceItem: bounceTag('bounce-tag', false),
+    },
     content: row,
   })
-  const edges = bounceEdges(scroll.element, {
-    rtl,
-    upper: bounceTag('bounce-tag', true),
-    lower: bounceTag('bounce-tag', false),
-  })
-  append(root, view('demo-scroll-region', edges.element))
-  return disposeTogether(edges, scroll)
+  append(root, view('demo-scroll-region', scroll.element))
+  return scroll
 }

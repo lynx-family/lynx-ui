@@ -1,21 +1,19 @@
 // Copyright 2026 The Lynx Authors. All rights reserved.
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
-// cspell:words headeroffset scrollchild
 
 import { stories } from '../../../../../apps/examples/ScrollCoordinator/shared/data.ts'
 import { createButton } from '../../../button/index.js'
 import { action, disposeTogether } from '../../../examples/shared/demo.js'
+import { createFeedList } from '../../../feed-list/index.js'
 import { createList } from '../../../list/index.js'
 import {
   append,
   attributes,
   detail,
   flush,
-  listen,
   pageId,
   setText,
-  styled,
   text,
   view,
 } from '../../../shared/elements.js'
@@ -29,8 +27,10 @@ export function story({ number, title }) {
     view('sc-story-copy', text('sc-story-title', title)),
   )
 }
-export function storyList(id, bounces = true) {
-  const list = createList({
+export function storyList(id, bounces = true, refreshOptions = undefined) {
+  const create = refreshOptions ? createFeedList : createList
+  const list = create({
+    refreshOptions,
     className: 'sc-list',
     estimatedItemSize: 80,
     bounces,
@@ -44,7 +44,7 @@ export function storyList(id, bounces = true) {
     getKey: (_, i) => id + '-' + i,
     renderItem: story,
   })
-  __SetID(list.element, id)
+  __SetID(list.scrollElement ?? list.element, id)
   return list
 }
 export function tabBar() {
@@ -59,7 +59,7 @@ export function collection(
   root,
   title,
   content,
-  { refreshInSlot = false } = {},
+  { refreshInSlot = false, refreshOptions } = {},
 ) {
   const status = text('sc-toolbar-status', 'Explore')
   const description = text('sc-detail-title', 'Latest stories')
@@ -77,6 +77,8 @@ export function collection(
   }
   const coordinator = createScrollCoordinator({
     className: 'sc-coordinator',
+    refreshInSlot,
+    refreshOptions,
     toolbar: view(
       'sc-toolbar',
       text('sc-toolbar-title', 'The collection'),
@@ -97,8 +99,7 @@ export function collection(
       update()
     },
   })
-  __SetID(coordinator.element, 'collection')
-  if (refreshInSlot) __SetAttribute(coordinator.element, 'refresh-mode', 'page')
+  __SetID(coordinator.coordinatorElement, 'collection')
   const lock = text('sc-control-label', 'Lock')
   const controls = view(
     'sc-controls',
@@ -132,13 +133,12 @@ export function collection(
   )
   append(root, view('sc-masthead', text('sc-mode', title)), controls)
   return {
-    element: coordinator.element,
+    ...coordinator,
     description,
     select(name) {
       section = name
       update()
     },
-    destroy: coordinator.destroy,
   }
 }
 export function collectionPager(
@@ -183,49 +183,36 @@ export function collectionPager(
   select(0)
   return disposeTogether(control, pager, ...pages)
 }
-export function refreshArea(content, name, onUpdate) {
-  const element = styled(
-    __CreateElement('refresh', pageId()),
-    'width:100%;height:100%;display:flex;flex-direction:column',
-  )
-  attributes(element, {
-    'enable-refresh': true,
-    'enable-loadmore': false,
-    'detect-scrollchild': true,
-  })
-  const header = styled(
-    __CreateElement('refresh-header', pageId()),
-    'width:100%;height:max-content;position:absolute;overflow:visible',
-  )
+export function refreshLabel(name, onUpdate, onStart) {
   const message = text('sc-refresh-label', '')
-  append(element, append(header, view('sc-refresh-content', message)), content)
   let timer, count = 0
   function progress(percent) {
     setText(message, 'Pull to refresh ' + name + ' · ' + percent + '%')
     flush()
   }
   progress(0)
-  const stop = listen(element, 'headeroffset', e => {
-    const { isDragging, offsetPercent } = detail(e)
-    if (isDragging && timer == null) progress(Math.round(offsetPercent * 100))
-  })
-  const refresh = listen(element, 'startrefresh', e => {
-    const source = detail(e).isManual ? 'drag' : 'startRefresh'
-    if (timer != null) clearTimeout(timer)
-    setText(message, 'Refreshing ' + name + '...')
-    flush()
-    timer = setTimeout(() => {
-      timer = undefined
-      onUpdate(++count, source)
-      progress(0)
-      __InvokeUIMethod(element, 'finishRefresh', {}, () => {})
-    }, 1400)
-  })
   return {
-    element,
+    options: {
+      enableRefresh: true,
+      headerContent: view('sc-refresh-content', message),
+      onRefreshOffsetChange({ isDragging, offsetPercent }) {
+        if (isDragging && timer == null) {
+          progress(Math.round(offsetPercent * 100))
+        }
+      },
+      onStartRefresh({ triggeredBy }) {
+        if (timer != null) clearTimeout(timer)
+        onStart?.(count, triggeredBy)
+        setText(message, 'Refreshing ' + name + '...')
+        flush()
+        timer = setTimeout(() => {
+          timer = undefined
+          onUpdate(++count, triggeredBy)
+          progress(0)
+        }, 1400)
+      },
+    },
     destroy() {
-      stop()
-      refresh()
       if (timer != null) clearTimeout(timer)
     },
   }

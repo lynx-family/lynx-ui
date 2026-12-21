@@ -3,61 +3,46 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollCoordinator/shared/base.css'
-import { collection, refreshArea, storyList } from './shared/demo.js'
+import { collection, refreshLabel, storyList } from './shared/demo.js'
 import { createButton } from '../../button/index.js'
 import { action, disposeTogether } from '../../examples/shared/demo.js'
-import {
-  append,
-  attributes,
-  flush,
-  setText,
-  text,
-  view,
-} from '../../shared/elements.js'
+import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 
 example(root => {
   const list = storyList('collection-list', false)
-  const control = collection(root, 'Whole-page refresh', list.element)
-  setText(control.description, '0 updates · none')
-  const refresh = refreshArea(
-    control.element,
-    'collection',
-    (count, source) =>
-      setText(control.description, count + ' updates · ' + source),
-  )
-  __SetClasses(refresh.element, 'sc-coordinator')
+  function status(count, source) {
+    setText(control.description, count + ' updates · ' + source)
+  }
+  const refresh = refreshLabel('collection', (count, source) => {
+    status(count, source)
+    control.finishRefresh()
+  }, status)
+  const control = collection(root, 'Whole-page refresh', list.element, {
+    refreshOptions: refresh.options,
+  })
+  status(0, 'none')
   let enabled = true
   const label = text('sc-control-label', 'Disable refresh')
-  function configure() {
-    __SetAttribute(refresh.element, 'enable-refresh', enabled)
-    attributes(control.element, {
-      'refresh-mode': enabled ? 'fold' : 'none',
-      bounces: enabled,
-    })
-    setText(label, enabled ? 'Disable refresh' : 'Enable refresh')
-    flush()
-  }
-  configure()
   append(
     root,
     view(
       'sc-controls',
       action('sc-control', 'sc-control-label', 'Refresh now', () => {
-        if (enabled) {
-          __InvokeUIMethod(refresh.element, 'autoStartRefresh', {}, () => {})
-        }
+        control.startRefresh()
       }),
       createButton({
         className: 'sc-control',
         content: label,
         onClick() {
           enabled = !enabled
-          configure()
+          control.setRefreshEnabled(enabled)
+          setText(label, enabled ? 'Disable refresh' : 'Enable refresh')
+          flush()
         },
       }),
     ),
-    view('sc-frame', refresh.element),
+    view('sc-frame', control.element),
   )
   return disposeTogether(refresh, control, list)
 })

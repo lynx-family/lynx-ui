@@ -142,16 +142,8 @@ example(root => {
           surfaceStyle: 'position:relative;width:' + width
             + 'px;transform:translateY(-8px)',
           nodes: [view('handle'), content],
-          onVisibleSize(visible, extent) {
-            const fromLeft = side === 'left' || side === 'end'
-            body?.update({
-              extent,
-              top: side === 'bottom' ? height - visible - 8 : 0,
-              bottom: side === 'top' ? height - visible : 8,
-              left: horizontal && !fromLeft ? width - visible : 0,
-              right: horizontal && fromLeft ? width - visible : 0,
-            })
-          },
+          body,
+          surfaceInsets: { bottom: side === 'top' ? 0 : 8 },
           onSnapChange(i) {
             if (i !== index) {
               index = i

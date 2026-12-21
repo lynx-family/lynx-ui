@@ -12,6 +12,7 @@ import {
   styled,
   view,
 } from './elements.js'
+import { motion, spring } from './motion.js'
 
 function position(anchor, size, side, gap, alignment) {
   const { left, top, width, height } = anchor
@@ -61,6 +62,26 @@ export function anchor(parent, options) {
   let revision = 0
   let destroyed = false
   let placed = false
+  let mounted = false
+  const animation = options.motion && motion([0], ([progress]) => {
+    const { target = props.content, initialScale = .8 } = options.motion
+    if (!target) return
+    __AddInlineStyle(
+      target,
+      'opacity',
+      String(Math.max(0, Math.min(1, progress))),
+    )
+    __AddInlineStyle(
+      target,
+      'transform',
+      'scale(' + (initialScale + (1 - initialScale) * progress) + ')',
+    )
+  })
+  function unmount() {
+    if (destroyed || !mounted || props.show) return
+    mounted = false
+    __RemoveElement(root, bubble)
+  }
 
   function cancel() {
     revision++
@@ -240,13 +261,16 @@ export function anchor(parent, options) {
     const prev = props
     props = { ...props, ...changes }
     styleArrow()
-    const changed = prev.trigger !== props.trigger
-      || prev.fixToId !== props.fixToId
+    // A distinct anchor participates in layout. Its trigger stays in the
+    // caller's tree and only handles the toggle gesture.
+    const previous = prev.anchor ?? prev.trigger
+    const target = props.anchor ?? props.trigger
+    const changed = previous !== target || prev.fixToId !== props.fixToId
     if (prev.fixed !== props.fixed) reset = true
     if (reset) bounds = null
     if (changed) {
-      if (prev.trigger && !prev.fixToId) __RemoveElement(root, prev.trigger)
-      if (!props.fixToId) append(root, props.trigger)
+      if (previous && !prev.fixToId) __RemoveElement(root, previous)
+      if (!props.fixToId) append(root, target)
       styled(
         root,
         props.fixToId
@@ -276,9 +300,23 @@ export function anchor(parent, options) {
         bubble,
         bubbleStyle() + 'visibility:hidden',
       )
-      if (!prev.show) append(root, bubble)
+      if (!mounted) {
+        append(root, bubble)
+        mounted = true
+      }
+      if (!prev.show && animation) {
+        animation.set(animation.read())
+        animation.set([1], 420, t => spring(t * .42, options.motion))
+      }
       timer = setTimeout(readMissing, 32)
-    } else if (prev.show) __RemoveElement(root, bubble)
+    } else if (prev.show) {
+      if (animation) {
+        animation.set([0], 200, t => t * t, () => {
+          unmount()
+          flush()
+        })
+      } else unmount()
+    }
     flush()
     if (props.show !== prev.show) {
       if (props.show) props.onOpen?.()
@@ -297,9 +335,11 @@ export function anchor(parent, options) {
     destroy() {
       if (destroyed) return
       destroyed = true
+      animation?.stop()
       cancel()
       off.forEach(stop => stop())
-      if (props.trigger && !props.fixToId) __RemoveElement(root, props.trigger)
+      const target = props.anchor ?? props.trigger
+      if (target && !props.fixToId) __RemoveElement(root, target)
       if (props.content) __RemoveElement(bubble, props.content)
       __RemoveElement(parent, root)
       flush()

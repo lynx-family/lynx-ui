@@ -5,6 +5,8 @@
 import {
   append,
   attributes,
+  detail,
+  flush,
   listen,
   pageId,
   styled,
@@ -20,6 +22,9 @@ export function createViewPager(
     renderItem,
     enableScroll = true,
     onPageChange,
+    onPageWillChange,
+    onOffsetChange,
+    pageHeights,
   },
 ) {
   const element = styled(
@@ -47,13 +52,37 @@ export function createViewPager(
     if (itemClassName) __SetClasses(page, itemClassName)
     append(element, append(page, renderItem(item, i)))
   })
+  function resize(offset) {
+    if (!pageHeights || !Number.isFinite(offset)) return
+    const i = Math.floor(offset)
+    const from = pageHeights[i]
+    if (!Number.isFinite(from)) return
+    const height = from + (offset - i) * ((pageHeights[i + 1] ?? from) - from)
+    __AddInlineStyle(element, 'height', height + 'px')
+  }
+  resize(normalize(initialIndex))
+  // cspell:words offsetchange willchange
+  const stopOffset = pageHeights || onOffsetChange
+    ? listen(element, 'offsetchange', event => {
+      if (pageHeights) {
+        // iOS reports the offset as a decimal string.
+        resize(Number(detail(event).offset))
+        flush()
+      }
+      onOffsetChange?.(event)
+    })
+    : undefined
   let destroyed = false
-  const stop = listen(element, 'change', event => onPageChange?.(event))
+  const stop = onPageChange && listen(element, 'change', onPageChange)
+  const stopWillChange = onPageWillChange
+    && listen(element, 'willchange', onPageWillChange)
   return {
     element,
     destroy() {
       destroyed = true
-      stop()
+      stopOffset?.()
+      stop?.()
+      stopWillChange?.()
     },
     scrollToPage(index, smooth = true) {
       if (!destroyed && data.length > 0 && Number.isFinite(index)) {

@@ -29,6 +29,16 @@ Place helpers used by one component’s examples in its `examples/shared/` direc
 
 The entries call composition factories directly and reuse styles, data and plain utilities from `apps/examples`. The build rejects JSX, TSX and React imports. The resulting LynXML contains the page script and styles. Keyboard avoidance and deferred mounting also use the background runtime. Check gestures, animations and list recycling against the ReactLynx examples in a native host.
 
+## Using the standalone components
+
+`createScrollView` and `createFeedList` accept `bounceableOptions` as a boolean or an object. Set `enableBounces` and pass the edge nodes as `upperBounceItem` and `lowerBounceItem`. Use `startBounceTriggerDistance` and `endBounceTriggerDistance` to control `onScrollToBounces({ direction })`. Mount `element` and use `scrollElement` for the native scroll node when a wrapper is present. See [native bounce events](scroll-view/examples/native-use-bounces.js) and [horizontal lists](feed-list/examples/shared/demo.js).
+
+[ScrollCoordinator](scroll-coordinator/examples/refresh-coordinator.js) and [FeedList](scroll-coordinator/examples/refresh-page.js) accept `refreshOptions` and expose `startRefresh()` and `finishRefresh()`. The refresh header takes priority over the upper bounce item. For [nested Sheet gestures](sheet/examples/gesture-list.js), pass the list or scroll controller as `scroll`. Its owner remains responsible for destroying it.
+
+Pass a [fixed footer](sheet/examples/gesture-fixed-footer.js) as `footer` and reserve its measured height with `onFooterHeightChange`. For [safe areas](sheet/examples/safe-area.js), create a body with `createSheetBody({ content, viewportInsets })`, mount its `element` inside the sheet content, and pass the controller as `body`. The sheet accounts for the current snap point and any `surfaceInsets`. Call `body.destroy()` when done.
+
+The build checks that each component runs independently of example modules and each component page uses its own factory.
+
 ## Runtime
 
 The build embeds the published `@lynx-js/lynx-runtime` IIFEs into each LynXML page. The main thread uses `onRenderPage`, `onReload`, `onUpdateData`, and `onGlobalPropsChanged` to own page inputs. Return a controller with a `destroy` method from the example to release resources on reload and destruction. The background script uses `bindPage()` for page-scoped messages. Runtime handles page flushes. Native lists still require targeted commits with operation and cell IDs.

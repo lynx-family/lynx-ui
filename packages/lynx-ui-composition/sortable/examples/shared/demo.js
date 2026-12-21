@@ -8,21 +8,19 @@ import { append, text, view } from '../../../shared/elements.js'
 import { createSortable } from '../../index.js'
 
 export function scrollButtons(scroll) {
-  const move = offset =>
-    __InvokeUIMethod(scroll.element, 'scrollBy', { offset }, () => {})
   return view(
     'scroll-controls',
     action(
       'scroll-control-button',
       'scroll-control-label',
       'Scroll Up',
-      () => move(-160),
+      () => scroll.scrollBy(-160),
     ),
     action(
       'scroll-control-button scroll-control-button--primary',
       'scroll-control-label',
       'Scroll Down',
-      () => move(160),
+      () => scroll.scrollBy(160),
     ),
   )
 }

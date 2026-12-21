@@ -13,6 +13,7 @@ import {
   styled,
   variants,
 } from '../shared/elements.js'
+import { attachRefresh } from '../shared/refresh.js'
 
 export function createScrollCoordinator(
   {
@@ -21,24 +22,33 @@ export function createScrollCoordinator(
     headers,
     slot,
     enableScroll = true,
+    refreshOptions,
+    refreshInSlot = false,
+    bounces = false,
     onOffsetChange,
     onSticky,
     onLeaveSticky,
   },
 ) {
   const element = __CreateElement('scroll-coordinator', pageId())
-  const base = className ?? ''
+  const base = refreshOptions ? '' : className ?? ''
   styled(
     element,
     'width:100%;height:100%;z-index:0;display:flex;flex-direction:column;overflow:visible',
   )
   __SetClasses(element, base)
-  attributes(element, {
-    'enable-scroll': enableScroll,
-    'refresh-mode': 'none',
-    granularity: 0.01,
-    bounces: false,
-  })
+  attributes(element, { 'enable-scroll': enableScroll, granularity: 0.01 })
+  function configureRefresh(enabled) {
+    attributes(element, {
+      'refresh-mode': enabled ? 'fold' : (refreshInSlot ? 'page' : 'none'),
+      bounces: enabled || bounces,
+    })
+  }
+  configureRefresh(refreshOptions?.enableRefresh)
+  const refresh = refreshOptions
+    ? attachRefresh(element, refreshOptions, configureRefresh)
+    : undefined
+  if (refresh && className) __SetClasses(refresh.element, className)
   function part(name, child, style) {
     const node = __CreateElement('scroll-coordinator-' + name, pageId())
     styled(node, 'width:100%;overflow:visible;' + style)
@@ -78,7 +88,9 @@ export function createScrollCoordinator(
     }, () => {})
   }
   return {
-    element,
+    ...refresh,
+    element: refresh?.element ?? element,
+    coordinatorElement: element,
     scrollTo,
     scrollToTop: smooth => scrollTo(0, smooth),
     scrollToSticky: smooth => scrollTo(99999999, smooth),
@@ -101,6 +113,7 @@ export function createScrollCoordinator(
       destroyed = true
       revision++
       stop()
+      refresh?.destroy()
     },
   }
 }

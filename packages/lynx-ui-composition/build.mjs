@@ -37,7 +37,8 @@ await mkdir('dist', { recursive: true })
 await writeFile('dist/mount.background.js', background + mount)
 for (const name of names) {
   // A standalone script exposes just this module's named factories on the main thread.
-  await build({
+  const { metafile } = await build({
+    metafile: true,
     stdin: {
       contents:
         `import * as api from './${name}/index.js'; Object.assign(globalThis, api)`,
@@ -53,6 +54,11 @@ ${main}
     },
     outfile: `dist/${name}.js`,
   })
+  for (const path of Object.keys(metafile.inputs)) {
+    if (path.split('/').includes('examples')) {
+      throw new Error(name + ' must work without example module ' + path)
+    }
+  }
 }
 
 const pages = {}
@@ -103,6 +109,10 @@ for (const [name, entry] of Object.entries(pages)) {
   let styles = source('.css')
   const folder = resolve(entry, '..', '..')
   const component = basename(folder)
+  const inputs = metafile.outputs['dist/' + name + '.js'].inputs
+  if (component !== 'shared' && !(component + '/index.js' in inputs)) {
+    throw new Error(entry + ' must use the ' + component + ' composition')
+  }
   if (styles.includes('@tailwind ')) {
     const config = loadConfig(tailwindConfigs.get(component))
     // Basic pages use their own CSS. Keep their class names out of the

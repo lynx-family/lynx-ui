@@ -4,7 +4,6 @@
 
 import '../../../../apps/examples/ViewPager/shared/gradients.css'
 import '../../../../apps/examples/ViewPager/DynamicHeight/index.css'
-import { followHeight } from './shared/demo.js'
 import { pages } from '../../../../apps/examples/ViewPager/DynamicHeight/data.ts'
 import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
@@ -14,6 +13,7 @@ example(root => {
   __AddClass(root, 'luna-gradient-afterglow')
   const pager = createViewPager({
     data: pages,
+    pageHeights: pages.map(page => page.height),
     className: 'view-pager',
     itemClassName: 'view-pager-item',
     renderItem: (page, index) =>
@@ -26,10 +26,7 @@ example(root => {
         'height:' + page.height + 'px',
       ),
   })
+  __SetID(pager.element, 'dynamic-height-pager')
   append(root, pager.element)
-  return followHeight(
-    pager,
-    'dynamic-height-pager',
-    pages.map(page => page.height),
-  )
+  return pager
 })

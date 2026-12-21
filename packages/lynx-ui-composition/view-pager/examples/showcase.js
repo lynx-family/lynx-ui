@@ -3,7 +3,6 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ViewPager/Showcase/index.css'
-import { followHeight } from './shared/demo.js'
 import { pages } from '../../../../apps/examples/ViewPager/Showcase/data.ts'
 import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
@@ -12,6 +11,7 @@ import { createViewPager } from '../index.js'
 example(root => {
   const pager = createViewPager({
     data: pages,
+    pageHeights: pages.map(page => page.pagerHeight),
     className: 'view-pager',
     itemClassName: 'view-pager-item',
     renderItem: page =>
@@ -28,10 +28,7 @@ example(root => {
         'height:' + page.cardHeight + 'px',
       ),
   })
+  __SetID(pager.element, 'showcase-pager')
   append(root, pager.element)
-  return followHeight(
-    pager,
-    'showcase-pager',
-    pages.map(page => page.pagerHeight),
-  )
+  return pager
 })

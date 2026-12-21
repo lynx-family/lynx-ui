@@ -7,17 +7,19 @@ import '../../../../apps/examples/Popover/shared/EllipsisIcon/index.css'
 import '../../../../apps/examples/Popover/shared/base.css'
 import '../../../../apps/examples/Popover/ExtraAnchor/index.css'
 import { anchorSlot, ellipsis, menuContent } from './shared/demo.js'
-import { disposeTogether } from '../../examples/shared/demo.js'
-import { append, listen, text, view } from '../../shared/elements.js'
+import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { createTooltip } from '../../tooltip/index.js'
+import { createPopover } from '../index.js'
 
 example(root => {
   const slot = anchorSlot()
+  __AddInlineStyle(slot, 'align-self', 'flex-start')
   const trigger = ellipsis()
   append(root, trigger, slot)
-  const menu = createTooltip(slot, {
-    trigger: view('popover-anchor', text('popover-anchor-text', 'Anchor')),
+  return createPopover(slot, {
+    defaultShow: true,
+    trigger,
+    anchor: view('popover-anchor', text('popover-anchor-text', 'Anchor')),
     position: 'bottom',
     alignment: 'start',
     fixed: true,
@@ -27,5 +29,4 @@ example(root => {
       'Only the trigger dismisses this popover. Tapping the anchor or content has no effect.',
     ),
   })
-  return disposeTogether(listen(trigger, 'tap', menu.toggle), menu)
 })

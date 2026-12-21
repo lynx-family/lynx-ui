@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+import { attachBounce, bounceOptions } from '../shared/bounce.js'
 import {
   append,
   attributes,
@@ -25,37 +26,60 @@ export function createScrollView(
     style,
     content,
     scrollOrientation = 'vertical',
+    bounceableOptions,
+    bounces,
+    enableRTL = false,
     onScroll,
+    onScrollToUpper,
+    upperThreshold,
     onScrollToLower,
     lowerThreshold,
-    enabled = true,
+    enableScroll = true,
+    enabled = enableScroll,
     enableNewArch = supportsNewScroller(),
   } = {},
 ) {
   const horizontal = scrollOrientation === 'horizontal'
   const element = __CreateScrollView(pageId())
+  const bounce = bounceOptions(bounceableOptions)
+  const native = bounceableOptions === undefined
+    ? bounces ?? true
+    : !!bounce && (enableNewArch || bounce.singleSidedBounce === 'iOSBounces')
   if (className) __SetClasses(element, className)
   styled(element, style)
-  function setEnabled(next) {
-    attributes(element, {
-      'scroll-x': next && horizontal,
-      'scroll-y': next && !horizontal,
-      'enable-scroll': next,
-    })
-  }
+  if (enableRTL) __AddInlineStyle(element, 'direction', 'rtl')
   attributes(element, {
     'scroll-orientation': scrollOrientation,
+    'enable-scroll': enabled,
+    'scroll-x': horizontal,
+    'scroll-y': !horizontal,
     // Align the native scroller with lynx-ui. Demos using a raw scroll-view
     // opt out to preserve native scrollBy and gesture handling.
     'scroll-view-new-arch': enableNewArch || undefined,
     'enable-new-nested': enableNewArch || undefined,
-    bounces: enableNewArch ? false : undefined,
+    bounces: native,
+    'upper-threshold': upperThreshold,
     'lower-threshold': lowerThreshold,
   })
-  setEnabled(enabled)
   append(element, ...[].concat(content))
   let destroyed = false
   const stop = []
+  const edges = bounce
+      && (!native || bounce.upperBounceItem || bounce.lowerBounceItem
+        || bounce.onScrollToBounces)
+    ? attachBounce(element, bounce, {
+      horizontal,
+      rtl: enableRTL,
+      native,
+      style,
+      enabled,
+    })
+    : undefined
+  if (onScrollToUpper) {
+    stop.push(
+      listen(element, 'scrolltoupper', event => onScrollToUpper(detail(event))),
+    )
+  }
   if (onScroll) {
     stop.push(listen(element, 'scroll', event => onScroll(detail(event))))
   }
@@ -73,15 +97,33 @@ export function createScrollView(
     }, () => {})
   }
   return {
-    element,
+    element: edges?.element ?? element,
+    scrollElement: element,
+    autoScroll(rate, start, autoStop = true) {
+      if (!destroyed) {
+        __InvokeUIMethod(
+          element,
+          'autoScroll',
+          { rate, start, autoStop },
+          () => {},
+        )
+      }
+    },
+    scrollBy(offset) {
+      if (!destroyed) {
+        __InvokeUIMethod(element, 'scrollBy', { offset }, () => {})
+      }
+    },
     setEnabled(next) {
       if (destroyed) return
-      setEnabled(next)
+      __SetAttribute(element, 'enable-scroll', next)
+      edges?.setEnabled(next)
       flush()
     },
     scrollTo,
     destroy() {
       destroyed = true
+      edges?.destroy()
       stop.forEach(off => off())
     },
   }

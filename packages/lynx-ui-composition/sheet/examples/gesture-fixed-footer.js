@@ -14,16 +14,7 @@ import {
   scrollArea,
   trigger,
 } from './shared/demo.js'
-import { disposeTogether } from '../../examples/shared/demo.js'
-import {
-  append,
-  detail,
-  flush,
-  listen,
-  styled,
-  text,
-  view,
-} from '../../shared/elements.js'
+import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 
 example(root => {
@@ -54,27 +45,10 @@ example(root => {
     'fixed-actions',
     closeButton('Continue', () => sheet.close()),
   )
-  // Move a separate native layer so the border stays with the button on iOS.
-  const footerLayer = view('', footer)
-  __SetAttribute(footerLayer, 'flatten', false)
-  __SetAttribute(footerLayer, 'implicit-animation', false)
-  let footerHeight
-  let visible = 0
-  function positionFooter() {
-    const top = footerHeight == null
-      ? '100vh'
-      : Math.max(0, visible - footerHeight) + 'px'
-    styled(
-      footerLayer,
-      'position:absolute;left:0;top:0;width:100%;transition:none;transform:translateY('
-        + top
-        + ')',
-    )
-  }
   const sheet = panel(root, {
-    onVisibleSize(size) {
-      visible = size
-      positionFooter()
+    footer,
+    onFooterHeightChange(height) {
+      styled(scroll.element, 'margin-bottom:' + height + 'px')
     },
     scroll,
     snapPoints: ['55%', '90%'],
@@ -94,18 +68,7 @@ example(root => {
         'gesture-controls payment-controls',
       ),
       scroll.element,
-      footerLayer,
     ],
   })
-  return disposeTogether(
-    sheet,
-    listen(footer, 'layoutchange', event => {
-      const { height } = detail(event)
-      if (footerHeight === height) return
-      footerHeight = height
-      positionFooter()
-      styled(scroll.element, 'margin-bottom:' + height + 'px')
-      flush()
-    }),
-  )
+  return sheet
 })

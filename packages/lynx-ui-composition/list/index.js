@@ -103,6 +103,7 @@ export function createList(options) {
     'enable-scroll': true,
     'enable-nested-scroll': true,
     'upper-threshold': options.upperThreshold,
+    'scroll-event-throttle': options.scrollEventThrottle,
     'lower-threshold-item-count': 1,
     bounces: options.bounces ?? false,
   })

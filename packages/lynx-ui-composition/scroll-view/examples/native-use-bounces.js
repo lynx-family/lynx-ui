@@ -3,8 +3,6 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollView/NativeUseBounces/index.css'
-import { bounceEdges } from '../../examples/shared/bounce.js'
-import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createScrollView } from '../index.js'
@@ -35,7 +33,24 @@ example(root => {
         ),
       ),
   )
+  const item = kind =>
+    view(
+      'bounce-item bounce-item--' + kind,
+      text('bounce-item__label', 'Native ' + kind + ' bounce'),
+      text('bounce-item__hint', 'Threshold: 48px'),
+    )
   const scroll = createScrollView({
+    bounceableOptions: {
+      enableBounces: true,
+      startBounceTriggerDistance: 48,
+      endBounceTriggerDistance: 48,
+      upperBounceItem: item('upper'),
+      lowerBounceItem: item('lower'),
+      onScrollToBounces({ direction }) {
+        setText(event, 'bounce event: ' + direction + ' (' + (++count) + ')')
+        flush()
+      },
+    },
     enableNewArch: true,
     className: 'scroll-view',
     style: 'width:100%;height:420px;border-radius:20px',
@@ -50,23 +65,6 @@ example(root => {
       flush()
     },
   })
-  const item = kind =>
-    view(
-      'bounce-item bounce-item--' + kind,
-      text('bounce-item__label', 'Native ' + kind + ' bounce'),
-      text('bounce-item__hint', 'Threshold: 48px'),
-    )
-  const edges = bounceEdges(scroll.element, {
-    vertical: true,
-    threshold: 48,
-    upper: item('upper'),
-    lower: item('lower'),
-    onBounce(kind) {
-      setText(event, 'bounce event: ' + kind + ' (' + (++count) + ')')
-      flush()
-    },
-  })
-  __AddInlineStyle(edges.element, 'height', '420px')
   append(
     root,
     view(
@@ -78,7 +76,7 @@ example(root => {
       ),
       view('metrics', ...stats, event),
     ),
-    edges.element,
+    scroll.element,
   )
-  return disposeTogether(edges, scroll)
+  return scroll
 })

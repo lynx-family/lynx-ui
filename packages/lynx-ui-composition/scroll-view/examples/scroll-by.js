@@ -11,6 +11,7 @@ import { createScrollView } from '../index.js'
 example(root => {
   const scroll = createScrollView({
     enableNewArch: false,
+    enableScroll: false,
     className: 'scroll-view',
     content: view(
       'scroll-view-content',
@@ -23,20 +24,16 @@ example(root => {
     ),
   })
   __SetID(scroll.element, 'scrollByDemoView')
-  __SetAttribute(scroll.element, 'enable-scroll', false)
-  function move(offset) {
-    __InvokeUIMethod(scroll.element, 'scrollBy', { offset }, () => {})
-  }
   append(
     root,
     view(
       'toolbar',
-      action('button', 'button-text', 'Scroll Up', () => move(-160)),
+      action('button', 'button-text', 'Scroll Up', () => scroll.scrollBy(-160)),
       action(
         'button button--primary',
         'button-text',
         'Scroll Down',
-        () => move(160),
+        () => scroll.scrollBy(160),
       ),
     ),
     scroll.element,

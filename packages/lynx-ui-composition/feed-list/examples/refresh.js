@@ -66,7 +66,7 @@ example(root => {
       'demo-actions',
       action('action-button', 'action-button__text', 'Refresh', () => {
         if (timer == null) {
-          __InvokeUIMethod(feed.element, 'autoStartRefresh', {}, () => {})
+          feed.startRefresh()
         }
       }),
     ),

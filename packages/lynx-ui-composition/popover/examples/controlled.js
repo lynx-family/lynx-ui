@@ -10,7 +10,7 @@ import { anchorSlot, ellipsis, menuContent } from './shared/demo.js'
 import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { createTooltip } from '../../tooltip/index.js'
+import { createPopover } from '../index.js'
 
 example(root => {
   const slot = anchorSlot()
@@ -19,15 +19,16 @@ example(root => {
     'Visible changed to true in every 2000ms',
   )
   append(root, view('info-panel', label, slot))
-  const menu = createTooltip(slot, {
-    trigger: ellipsis(),
+  const menu = createPopover(slot, {
+    show: true,
+    anchor: ellipsis(),
     content: menuContent('Moments persist. Actions are transient.'),
     gap: 12,
     fixed: true,
     arrowSize: 0,
   })
   const timer = setInterval(() => {
-    menu.toggle()
+    menu.update({ show: !menu.isOpen() })
     setText(label, 'Visible changed to ' + menu.isOpen() + ' in every 2000ms')
     flush()
   }, 2000)

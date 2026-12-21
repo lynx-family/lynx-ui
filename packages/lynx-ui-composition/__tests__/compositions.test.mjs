@@ -2,6 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+// cspell:words headeroffset headerreleased offsetchange scrolltoloweredge
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs'
@@ -1992,23 +1993,20 @@ test('sorting uses the designated handle and scrolls at the edge until release',
   assert.deepEqual([...sort.getItems()], ['b', 'c', 'a', 'd'])
 })
 
-test('horizontal bounce examples reveal both slots and spring back after release', () => {
-  for (const name of ['scroll-view-bounces', 'feed-list-horizontal']) {
-    const t = fixture(name)
-    const root = t.find(n => n.events.has('touchmove'))
-    const track = root.children[0]
-    const scroll = track.children[0]
-    assert.match(t.label(root), /Start Bounce End Bounce/)
-    t.fire(root, 'layoutchange', { width: 350 })
-    for (const x of [200, -200]) {
-      if (x < 0) t.fire(scroll, 'scroll', { scrollLeft: 350, scrollWidth: 700 })
-      t.fire(root, 'touchstart', { x: 0, y: 0 })
-      t.fire(root, 'touchmove', { x, y: 0 })
-      assert.doesNotMatch(track.style, /translateX\(0px\)/)
-      t.fire(root, 'touchend', { x, y: 0 })
-      assert.match(track.style, /translateX\(0px\)/)
-    }
-  }
+test('horizontal examples use native scroll slots and a recycled list track', () => {
+  const scroll = fixture('scroll-view-bounces')
+  const native = scroll.find(n => n.tag === 'scroll-view')
+  assert.equal(native.attrs.bounces, true)
+  assert.match(scroll.label(native.parent), /Start Bounce End Bounce/)
+  scroll.fire(native, 'layoutchange', { width: 350 })
+  scroll.fire(native, 'scroll', { scrollLeft: -42, scrollWidth: 700 })
+  assert.match(native.parent.children[1].style, /translateX\(42px\)/)
+  scroll.fire(native, 'scrollend')
+  assert.match(native.parent.children[1].style, /translateX\(0px\)/)
+  const feed = fixture('feed-list-horizontal')
+  const root = feed.find(n => n.events.has('touchmove'))
+  assert.match(feed.label(root), /Start Bounce End Bounce/)
+  assert.ok(feed.find(n => n.tag === 'list'))
   assert.ok(fixture('swiper-bounces').find(n => n.classes === 'bounce-loading'))
 })
 
@@ -2521,7 +2519,8 @@ test('ScrollView demos use the new scroller and raw scroll-view demos keep their
   ) {
     const scroll = fixture(name).find(n => n.tag === 'scroll-view')
     assert.equal(scroll.attrs['scroll-view-new-arch'], true, name)
-    assert.equal(scroll.attrs.bounces, false, name)
+    // ReactLynx ScrollView defaults to singleSidedBounce: 'iOSBounces'.
+    assert.equal(scroll.attrs.bounces, true, name)
   }
   const raw = fixture('scroll-view-scroll-by').find(n =>
     n.tag === 'scroll-view'
@@ -2647,4 +2646,454 @@ test('SwipeAction uses the reference release curve and tracks drags without a tr
   action.closeActionArea()
   assert.match(row.style, /translateX\(0px\).*transform 350ms/)
   action.destroy()
+})
+
+test('native bounce slots follow overscroll and emit one threshold event on scrollend', () => {
+  const { api, node, fire, calls } = runtime('scroll-view')
+  api.__CreatePage()
+  const upper = node('start')
+  const lower = node('end')
+  const events = []
+  const scroll = api.createScrollView({
+    enableNewArch: true,
+    bounceableOptions: {
+      enableBounces: true,
+      upperBounceItem: upper,
+      lowerBounceItem: lower,
+      startBounceTriggerDistance: 48,
+      endBounceTriggerDistance: 24,
+      onScrollToBounces: info => events.push(info.direction),
+    },
+  })
+  const el = scroll.scrollElement
+  assert.equal(el.attrs.bounces, true)
+  assert.equal(scroll.element.events.has('touchmove'), false)
+  fire(el, 'layoutchange', { height: 400 })
+  const move = scrollTop =>
+    fire(el, 'scroll', { scrollTop, scrollHeight: 1000 })
+  move(-48)
+  fire(el, 'scrollend')
+  assert.deepEqual(events, [])
+  move(-61)
+  assert.match(upper.parent.style, /translateY\(61px\)/)
+  move(-14)
+  move(0)
+  assert.deepEqual(events, [])
+  fire(el, 'scrollend')
+  fire(el, 'scrollend')
+  move(630)
+  assert.match(lower.parent.style, /translateY\(-30px\)/)
+  fire(el, 'scrollend')
+  assert.deepEqual(events, ['upper', 'lower'])
+  scroll.scrollBy(80)
+  assert.equal(calls.at(-1).el, el)
+  assert.equal(calls.at(-1).params.offset, 80)
+  scroll.setEnabled(false)
+  move(-80)
+  fire(el, 'scrollend')
+  scroll.destroy()
+  scroll.scrollBy(40)
+  assert.equal(calls.length, 1)
+  assert.ok([...el.events.values()].every(handlers => handlers.size === 0))
+  assert.deepEqual(events, ['upper', 'lower'])
+})
+
+test('bounce options support booleans, a single edge and a callback without slots', () => {
+  const { api, fire } = runtime('scroll-view')
+  api.__CreatePage()
+  for (const flag of [true, false]) {
+    const scroll = api.createScrollView({ bounceableOptions: flag })
+    assert.equal(scroll.element.attrs.bounces, flag)
+    assert.equal(scroll.element, scroll.scrollElement)
+    scroll.destroy()
+  }
+  const events = []
+  const scroll = api.createScrollView({
+    scrollOrientation: 'horizontal',
+    bounceableOptions: {
+      enableBounces: true,
+      singleSidedBounce: 'lower',
+      estimatedWidth: 300,
+      onScrollToBounces: e => events.push(e.direction),
+    },
+  })
+  for (const scrollLeft of [-40, 200, 240]) {
+    fire(scroll.element, 'scroll', { scrollLeft, scrollWidth: 500 })
+    fire(scroll.element, 'scrollend')
+  }
+  assert.deepEqual(events, ['lower'])
+})
+
+for (const component of ['scroll-view', 'feed-list']) {
+  test(
+    component
+      + ' handles resisted drags, RTL, cancellation and interruption without an example',
+    () => {
+      const { api, node, fire, tick, jobs } = runtime(component)
+      api.__CreatePage()
+      let now = 0
+      api.Date = { now: () => now }
+      const events = []
+      const create = api.createScrollView ?? api.createFeedList
+      const control = create({
+        data: ['card'],
+        renderItem: node,
+        enableNewArch: false,
+        scrollOrientation: 'horizontal',
+        enableRTL: true,
+        bounceableOptions: {
+          enableBounces: true,
+          upperBounceItem: node('start'),
+          lowerBounceItem: node('end'),
+          startBounceTriggerDistance: 100,
+          onScrollToBounces: e => events.push(e.direction),
+        },
+      })
+      const el = control.scrollElement
+      const root = control.element
+      const track = root.children[0]
+      const touch = (type, x, y = 0) => fire(root, 'touch' + type, { x, y })
+      assert.equal(el.attrs.bounces, false)
+      fire(el, 'layoutchange', { width: 393 })
+      fire(el, 'scroll', { scrollLeft: 100, scrollWidth: 1000 })
+      touch('start', 0)
+      touch('move', -90)
+      assert.doesNotMatch(track.style, /translate/)
+      touch('move', -370)
+      assert.match(track.style, /translateX\(-107\./)
+      assert.equal(track.children[1].children[0].tag, 'start')
+      assert.equal(track.children[2].children[0].tag, 'end')
+      touch('end', -370)
+      assert.deepEqual(events, ['upper'])
+      now = 100
+      tick()
+      const during = track.style
+      touch('start', 0)
+      assert.equal(jobs.size, 0)
+      assert.equal(track.style, during)
+      touch('cancel', 0)
+      now = 1000
+      tick()
+      assert.match(track.style, /translateX\(0px\)/)
+      fire(el, 'scroll', { scrollLeft: 607, scrollWidth: 1000 })
+      touch('start', 0)
+      touch('move', 120, 200)
+      assert.match(track.style, /translateX\(0px\)/)
+      touch('move', 140)
+      touch('end', 140)
+      assert.deepEqual(events, ['upper', 'lower'])
+      control.destroy()
+      assert.equal(jobs.size, 0)
+      assert.ok([...root.events.values()].every(set => set.size === 0))
+    },
+  )
+}
+
+test('native refresh owns the upper edge and the list can still bounce at the end', () => {
+  const { api, node, fire, calls } = runtime('feed-list')
+  api.__CreatePage()
+  const events = []
+  const list = api.createFeedList({
+    data: ['row'],
+    renderItem: node,
+    onRefresh: (done, source) => {
+      events.push(source)
+      done(['next'])
+    },
+    bounceableOptions: {
+      enableBounces: true,
+      onScrollToBounces: info => events.push(info.direction),
+    },
+  })
+  const refresh = list.scrollElement.parent
+  list.startRefresh()
+  assert.equal(calls.at(-1).el, refresh)
+  assert.equal(calls.at(-1).name, 'autoStartRefresh')
+  fire(list.scrollElement, 'layoutchange', { height: 400 })
+  for (const y of [100, -100]) {
+    if (y < 0) {
+      fire(list.scrollElement, 'scroll', { scrollTop: 400, scrollHeight: 800 })
+    }
+    fire(list.element, 'touchstart', { x: 0, y: 0 })
+    fire(list.element, 'touchmove', { x: 0, y })
+    fire(list.element, 'touchend', { x: 0, y })
+    if (y > 0) fire(refresh, 'startrefresh', { isManual: true })
+  }
+  assert.deepEqual(events, ['drag', 'lower'])
+  assert.equal(calls.at(-1).name, 'finishRefresh')
+  list.destroy()
+})
+
+test('coordinator refresh switches between whole-page and slot ownership', () => {
+  const { api, node, fire, calls } = runtime('scroll-coordinator')
+  api.__CreatePage()
+  const events = []
+  const control = api.createScrollCoordinator({
+    headers: node('header'),
+    slot: node('items'),
+    refreshInSlot: true,
+    refreshOptions: {
+      headerContent: node('spinner'),
+      enableRefresh: true,
+      onRefreshOffsetChange: e => events.push(e.offset),
+      onHeaderReleased: e => events.push(e.headerSize),
+      onStartRefresh: e => events.push(e.triggeredBy),
+    },
+  })
+  const el = control.element
+  const coordinator = control.coordinatorElement
+  assert.equal(coordinator.attrs['refresh-mode'], 'fold')
+  fire(el.children[0], 'layoutchange', { height: 80 })
+  fire(el, 'headeroffset', { offsetPercent: .5, isDragging: true })
+  fire(el, 'headerreleased')
+  control.startRefresh()
+  fire(el, 'startrefresh', { isManual: false })
+  control.finishRefresh()
+  control.setRefreshEnabled(false)
+  assert.equal(coordinator.attrs['refresh-mode'], 'page')
+  assert.equal(coordinator.attrs.bounces, false)
+  control.startRefresh()
+  fire(el, 'startrefresh')
+  control.setRefreshEnabled(true)
+  control.destroy()
+  control.startRefresh()
+  control.finishRefresh()
+  assert.deepEqual(calls.map(c => c.name), [
+    'autoStartRefresh',
+    'finishRefresh',
+  ])
+  assert.deepEqual(events, [40, 80, 'startRefresh'])
+})
+
+test('swiper autoplay pauses during a touch and cancels timers on update and destroy', () => {
+  const { api, fire, tick, jobs, node } = runtime('swiper')
+  api.__CreatePage()
+  const swiper = api.createSwiper({
+    data: ['a', 'b'],
+    renderItem: node,
+    itemWidth: 200,
+    duration: 300,
+    autoPlay: true,
+    autoPlayInterval: 1200,
+    loop: true,
+  })
+  tick(1499)
+  assert.equal(swiper.getIndex(), 0)
+  tick(1500)
+  assert.equal(swiper.getIndex(), 1)
+  fire(swiper.element, 'touchstart', { x: 0, y: 0 })
+  tick()
+  assert.equal(swiper.getIndex(), 1)
+  fire(swiper.element, 'touchcancel')
+  tick()
+  assert.equal(swiper.getIndex(), 0)
+  swiper.pause()
+  assert.equal(jobs.size, 0)
+  swiper.start()
+  swiper.update({ autoPlay: false })
+  assert.equal(jobs.size, 0)
+  swiper.update({ autoPlay: true })
+  assert.equal(jobs.size, 1)
+  swiper.destroy()
+  assert.equal(jobs.size, 0)
+})
+
+test('view pager interpolates string offsets from iOS and releases the event binding', () => {
+  const { api, fire, node } = runtime('view-pager')
+  api.__CreatePage()
+  const offsets = []
+  const pager = api.createViewPager({
+    data: ['one', 'two'],
+    renderItem: node,
+    pageHeights: [260, 420],
+    onOffsetChange: event => offsets.push(event.detail.offset),
+  })
+  fire(pager.element, 'offsetchange', { offset: '0.50' })
+  assert.match(pager.element.style, /height:340px/)
+  fire(pager.element, 'offsetchange', { offset: 1 })
+  assert.match(pager.element.style, /height:420px/)
+  pager.destroy()
+  fire(pager.element, 'offsetchange', { offset: 0 })
+  assert.deepEqual(offsets, ['0.50', 1])
+})
+
+test('reopening an animated popover or tooltip cancels the pending removal', () => {
+  for (const name of ['tooltip', 'popover']) {
+    const { api, tick, jobs, node } = runtime(name)
+    const root = api.__CreatePage()
+    let now = 0
+    api.Date = { now: () => now }
+    const content = node('label')
+    const create = api.createTooltip ?? api.createPopover
+    const control = create(root, {
+      show: true,
+      trigger: node('button'),
+      content,
+      motion: { initialScale: .6 },
+    })
+    const bubble = content.parent
+    now = 500
+    tick()
+    control.hide()
+    now += 100
+    tick()
+    assert.equal(bubble.parent, control.element)
+    control.show()
+    now += 500
+    tick()
+    assert.equal(bubble.parent, control.element)
+    assert.match(content.style, /scale\(1\)/)
+    control.hide()
+    now += 250
+    tick()
+    assert.equal(bubble.parent, null)
+    control.destroy()
+    assert.equal(jobs.size, 0)
+  }
+})
+
+test('a popover positions at a separate anchor while only the trigger toggles it', () => {
+  const { api, node, fire } = runtime('popover')
+  const page = api.__CreatePage()
+  const trigger = node('button')
+  const anchor = node('marker')
+  api.__AppendElement(page, trigger)
+  const menu = api.createPopover(page, {
+    anchor,
+    trigger,
+    content: node('content'),
+  })
+  assert.equal(trigger.parent, page)
+  assert.equal(anchor.parent, menu.element)
+  fire(anchor, 'tap')
+  assert.equal(menu.isOpen(), false)
+  fire(trigger, 'tap')
+  assert.equal(menu.isOpen(), true)
+  menu.update({ trigger: undefined })
+  fire(trigger, 'tap')
+  assert.equal(menu.isOpen(), true)
+  menu.update({ show: false })
+  assert.equal(menu.isOpen(), false)
+  menu.destroy()
+  assert.equal(trigger.parent, page)
+  assert.equal(anchor.parent, null)
+})
+
+test('sheet handoff uses the native scroll node and releases it without destroying the caller’s list', () => {
+  const { api, node, fire, tick, calls } = runtime('sheet', 'feed-list')
+  const root = api.__CreatePage()
+  const scroll = api.createFeedList({ data: ['row'], renderItem: node })
+  const sheet = api.createSheet(root, {
+    scroll,
+    content: scroll.element,
+    snapPoints: [300, 600],
+    duration: 0,
+  })
+  sheet.open()
+  tick()
+  tick()
+  const panel = sheet.element.children[1]
+  const list = scroll.scrollElement
+  fire(panel, 'layoutchange', { height: 300 })
+  fire(panel, 'touchstart', { x: 0, y: 700 })
+  fire(panel, 'touchmove', { x: 0, y: 100 })
+  assert.ok(
+    calls.some(c =>
+      c.el === list && c.name === 'scrollBy' && c.params.offset > 0
+    ),
+  )
+  assert.equal(list.attrs['block-native-event'], true)
+  sheet.destroy()
+  assert.equal(list.attrs['enable-scroll'], true)
+  assert.equal(list.attrs['block-native-event'], false)
+  scroll.scrollTo(0)
+  assert.equal(calls.at(-1).name, 'scrollToPosition')
+  scroll.destroy()
+})
+
+test('a recycled feed uses the final edge offset even when the last scroll event was throttled', () => {
+  const { api, node, fire } = runtime('feed-list')
+  api.__CreatePage()
+  const feed = api.createFeedList({
+    data: ['row'],
+    renderItem: node,
+    scrollOrientation: 'horizontal',
+    bounceableOptions: true,
+  })
+  const list = feed.scrollElement
+  assert.equal(list.attrs['scroll-event-throttle'], 0)
+  fire(list, 'layoutchange', { width: 393 })
+  fire(list, 'scroll', { scrollLeft: 2011, scrollWidth: 3057 })
+  fire(list, 'scrolltolower', { scrollLeft: 2011 })
+  const pull = x => {
+    fire(feed.element, 'touchstart', { x: 0, y: 0 })
+    fire(feed.element, 'touchmove', { x, y: 0 })
+    return feed.element.children[0].style
+  }
+  assert.doesNotMatch(pull(-135), /translateX/)
+  fire(feed.element, 'touchend')
+  fire(list, 'scrolltoloweredge', { scrollLeft: 2295 })
+  assert.match(pull(-135), /translateX\(-62\./)
+  feed.destroy()
+})
+
+test('standalone sheet positions a measured footer and releases borrowed content', () => {
+  const { api, node, fire, tick } = runtime('sheet')
+  const root = api.__CreatePage()
+  const heights = []
+  const footer = node('actions')
+  const content = node('content')
+  const sheet = api.createSheet(root, {
+    content,
+    footer,
+    snapPoints: [300, 600],
+    duration: 0,
+    onFooterHeightChange: height => heights.push(height),
+  })
+  assert.match(footer.parent.style, /translateY\(100vh\)/)
+  sheet.open()
+  tick()
+  tick()
+  fire(footer, 'layoutchange', { height: 70 })
+  fire(footer, 'layoutchange', { height: 70 })
+  assert.match(footer.parent.style, /translateY\(230px\)/)
+  sheet.snapTo(1, { animate: false })
+  assert.match(footer.parent.style, /translateY\(530px\)/)
+  fire(footer, 'layoutchange', { height: 80 })
+  assert.match(footer.parent.style, /translateY\(520px\)/)
+  sheet.destroy()
+  fire(footer, 'layoutchange', { height: 100 })
+  assert.deepEqual(heights, [70, 80, 0])
+  assert.equal(footer.parent, null)
+  assert.equal(content.parent, null)
+})
+
+test('sheet body insets account for header height, surface gaps and the current detent', () => {
+  const { api, node, fire, tick } = runtime('sheet')
+  const root = api.__CreatePage()
+  const body = api.createSheetBody({
+    viewportInsets: { top: 64, bottom: 24, start: 48 },
+    enableRTL: true,
+    content: node('reader'),
+  })
+  const sheet = api.createSheet(root, {
+    content: body.element,
+    body,
+    surfaceInsets: { right: 20, bottom: 8 },
+    snapPoints: [300, 592],
+    viewportSize: 600,
+    duration: 0,
+  })
+  sheet.open()
+  tick()
+  tick()
+  fire(body.element, 'layoutchange', { height: 260 })
+  assert.match(body.element.style, /padding:0px 28px 16px 0px/)
+  sheet.snapTo(1, { animate: false })
+  fire(body.element, 'layoutchange', { height: 552 })
+  assert.match(body.element.style, /padding:24px 28px 16px 0px/)
+  sheet.destroy()
+  body.destroy()
+  fire(body.element, 'layoutchange', { height: 500 })
+  assert.match(body.element.style, /padding:24px 28px 16px 0px/)
 })
