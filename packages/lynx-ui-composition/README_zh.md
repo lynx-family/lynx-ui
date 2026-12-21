@@ -23,9 +23,9 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将清单与每个示例配置中启用的入口逐项核对。
 
-每个组件用目录内的 `examples.json` 列出附加示例，用 `examples.js` 绑定对应的组件。例如 [Slider](slider/examples.json) 会为 [PriceRange](../../apps/examples/Slider/PriceRange) 生成 `dist/slider-price-range.lynxml`。通用的 PreCommitHook 示例放在 `shared` 下。
+每个扩展示例都有独立的 JavaScript 入口，放在所属组件的 `examples/` 目录下。例如 [Slider 清单](slider/examples.json) 中的 [PriceRange](slider/examples/price-range.js) 会生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 也采用相同的结构。
 
-示例构建复用原有 TSX、事件处理函数、数据和样式，编译时绑定本地组合函数。`shared/fixtures` 只在示例中用到，负责在主线程执行这些页面用到的 JSX 和 Hook 操作。线程辅助函数在当前线程调用回调。这个适配层没有完整的 React 协调机制，也不模拟 ReactLynx 的 hydrate。独立导出的组合函数不依赖该适配层。虚拟机测试验证加载和生命周期，键盘、嵌套手势、弹簧动画和列表回收等行为仍需在原生宿主中对照验证。
+页面直接调用组合函数，复用 `apps/examples` 的样式、数据和工具函数。构建时会拒绝 JSX、TSX 和 React 依赖。生成的 LynXML 内嵌页面脚本和样式，键盘避让和延迟挂载还会使用后台运行时。请在原生宿主中对照 ReactLynx 示例检查手势、动画和列表回收。
 
 ## 运行时
 

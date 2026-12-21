@@ -1799,3 +1799,85 @@ test('delayed data from a previous swiper example cannot update a reloaded page'
   assert.deepEqual([...t.jobs.keys()], current)
   t.destroy()
 })
+
+test('Disabled counts down, then stops responding to presses and releases its interval', () => {
+  const page = runtime()
+  page.example('button-disabled')
+  const root = page.api.__GetPageElement().children[0]
+  const enabled = root.children[1]
+  page.fire(enabled, 'touchstart')
+  assert.equal(enabled.children[0].classes, 'button active')
+  page.fire(enabled, 'touchend')
+  assert.equal(enabled.children[0].classes, 'button')
+  const step = page.jobs.values().next().value
+  for (let i = 0; i < 5; i++) step()
+  const disabled = root.children[1]
+  assert.equal(disabled.attrs['user-interaction-enabled'], false)
+  assert.equal(disabled.events.has('tap'), false)
+  assert.equal(disabled.children[0].classes, 'button disabled')
+  assert.equal(page.jobs.size, 0)
+  page.api.updatePage({}, { reloadTemplate: true })
+  assert.equal(page.jobs.size, 1)
+  page.destroy()
+  assert.equal(page.jobs.size, 0)
+})
+
+test('PropagateTapEvent retains the last eight events and can clear the log', () => {
+  const t = fixture('button-propagate-tap-event')
+  const root = t.page.children[0]
+  const list = t.find(n => n.classes === 'log-list')
+  t.fire(t.find(n => n.classes === 'button-root'), 'tap')
+  t.fire(root, 'tap')
+  assert.match(t.label(list), /button clicked.*container clicked/)
+  for (let i = 0; i < 8; i++) t.fire(root, 'tap')
+  assert.equal(list.children.length, 8)
+  assert.doesNotMatch(t.label(list), /button clicked/)
+  t.fire(t.find(n => n.classes === 'log-clear-btn').parent, 'tap')
+  assert.equal(list.children.length, 1)
+  assert.match(t.label(list), /#11 .*log cleared/)
+  t.destroy()
+  assert.equal(root.events.get('tap').size, 0)
+})
+
+test('FeedList Refresh finishes the asynchronous refresh and alternates the dataset', () => {
+  const t = fixture('feed-list-refresh')
+  const refresh = t.find(n => n.tag === 'refresh')
+  const list = t.find(n => n.tag === 'list')
+  for (const source of ['refresh', 'initial']) {
+    t.fire(refresh, 'startrefresh', { isManual: true })
+    t.tick(1499)
+    assert.equal(t.calls.length, 0)
+    t.tick(1)
+    assert.equal(t.calls.pop().name, 'finishRefresh')
+    assert.match(
+      list.attrs['update-list-info'].insertAction.find(item =>
+        item.position === 1
+      )['item-key'],
+      new RegExp('^item:' + source + '-'),
+    )
+  }
+  t.fire(refresh, 'startrefresh', { isManual: true })
+  t.destroy()
+  assert.equal(t.jobs.size, 0)
+})
+
+test('each extended example handles reload, late measurements and teardown', () => {
+  for (const name of variants) {
+    const page = runtime()
+    page.example(slug(name))
+    page.tick(16)
+    const calls = page.calls.splice(0)
+    page.api.updatePage({}, { reloadTemplate: true })
+    for (const call of calls) {
+      call.reply({
+        code: 0,
+        data: { left: 0, top: 0, width: 320, height: 270 },
+      })
+    }
+    page.tick(16)
+    page.destroy()
+    page.tick()
+    assert.equal(page.jobs.size, 0, name)
+    assert.equal(page.globalEvents.size, 0, name)
+  }
+})

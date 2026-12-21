@@ -225,6 +225,11 @@ export function runtime(...names) {
       ...source.matchAll(/<script thread="main">([\s\S]*?)<\/script>/g),
     ]
     assert.equal(scripts.length, 1)
+    assert.doesNotMatch(
+      scripts[0][1],
+      /\b(?:jsxs?|useState|useEffect|useMemo|useRef|useControl|useLatest)\s*\(|shared\/fixtures\//,
+      file,
+    )
     runInContext(scripts[0][1], api)
     api.renderPage()
     const root = page.children[0]

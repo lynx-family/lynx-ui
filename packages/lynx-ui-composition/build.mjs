@@ -37,6 +37,7 @@ await mkdir('dist', { recursive: true })
 await writeFile('dist/mount.background.js', background + mount)
 const pages = {}
 const layoutDefaults = new Map()
+const tailwindConfigs = new Map()
 for (const name of names) {
   // A standalone script exposes just this module's named factories on the main thread.
   await build({
@@ -61,8 +62,7 @@ function kebab(value) {
   return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
-// Compile the actual example trees and handlers against composition bindings.
-// These aliases apply only to examples. No ReactLynx bundle is embedded.
+// Preserve the public case names while building independent composition pages.
 for (const name of [...names, 'shared']) {
   const path = `${name}/examples.json`
   if (!existsSync(path)) continue
@@ -72,11 +72,15 @@ for (const name of [...names, 'shared']) {
   for (const entry of cases) {
     const id = kebab(component) + '-' + kebab(entry)
     if (pages[id]) throw new Error('Duplicate example ' + id)
+    tailwindConfigs.set(
+      id,
+      resolve('../../apps/examples', component, 'tailwind.config.ts'),
+    )
     layoutDefaults.set(id, { direction: layout[entry] ?? 'column', linear })
-    pages[id] = `../../apps/examples/${component}/${entry}/index.tsx`
+    pages[id] = `./${name}/examples/${kebab(entry)}.js`
   }
 }
-const { outputFiles } = await build({
+const { outputFiles, metafile } = await build({
   entryPoints: pages,
   bundle: true,
   write: false,
@@ -84,39 +88,30 @@ const { outputFiles } = await build({
   outdir: 'dist',
   legalComments: 'none',
   target: 'es2017',
-  jsx: 'transform',
-  define: {
-    'lynx.__globalProps': 'demoGlobalProps',
-    'lynx.querySelector': 'demoSelector',
-    'SystemInfo': 'demoSystem',
-  },
-  jsxFactory: 'jsx',
-  jsxFragment: 'Fragment',
-  tsconfigRaw: { compilerOptions: { jsx: 'react' } },
-  inject: [resolve('shared/fixtures/jsx.js')],
-  alias: {
-    '@lynx-js/react': resolve('shared/fixtures/jsx.js'),
-    '@lynx-js/lynx-ui': resolve('shared/fixtures/controls.js'),
-    '@lynx-js/motion/mini': resolve('shared/fixtures/motion.js'),
-  },
+  metafile: true,
 })
+for (const source of Object.keys(metafile.inputs)) {
+  if (/\.[jt]sx$/.test(source) || source.includes('@lynx-js/react/')) {
+    throw new Error('Use a Composition example entry instead of ' + source)
+  }
+}
 const sources = new Map(outputFiles.map(file => [file.path, file.text]))
 for (const name of Object.keys(pages)) {
   const source = ext => sources.get(resolve('dist', name + ext)) ?? ''
   let styles = source('.css')
   if (styles.includes('@tailwind ')) {
+    const config = loadConfig(tailwindConfigs.get(name))
     const folder = resolve(pages[name], '..', '..')
-    const config = loadConfig(resolve(folder, 'tailwind.config.ts'))
     config.content = [
-      resolve(folder, '[A-Z]*/**/*.tsx'),
-      resolve(folder, 'shared/**/*.tsx'),
+      resolve(folder, 'examples/*.js'),
+      resolve(folder, 'demo.js'),
     ]
     const compiled = await postcss([tailwind(config)]).process(styles, {
       from: undefined,
     })
     styles = compiled.css
   }
-  // Raw LynXML views and TSX fixtures have different implicit child layout.
+  // Match the flex direction of the corresponding public examples.
   // Type selectors keep explicit class/inline directions authoritative.
   const layout = layoutDefaults.get(name)
   if (layout) {

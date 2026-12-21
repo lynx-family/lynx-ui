@@ -23,9 +23,9 @@ Compare each primary page with its corresponding `Basic` example. [ScrollCoordin
 
 The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the manifests with the enabled entries in each example configuration.
 
-For additional cases, each composition keeps a list in `examples.json` and binds the controls in `examples.js`. For example, [Slider](slider/examples.json) maps [PriceRange](../../apps/examples/Slider/PriceRange) to `dist/slider-price-range.lynxml`. The shared PreCommitHook example lives under `shared`.
+Each additional page has its own JavaScript entry under the component’s `examples/` directory. [Slider’s manifest](slider/examples.json) maps [PriceRange](slider/examples/price-range.js) to `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) follows the same convention.
 
-The example build compiles the original TSX, handlers, data and CSS against the local factories. The small adapter in `shared/fixtures` implements the JSX and hook operations used by these examples on the main thread. Its thread helpers run callbacks locally. It does not provide a general React reconciler or model ReactLynx hydration. The standalone factories do not import this adapter. Compare native behavior separately, especially keyboard handling, nested gestures, spring motion, and list recycling. Rendering a page in the test VM checks its lifecycle but cannot establish visual parity.
+The entries call composition factories directly and reuse styles, data and plain utilities from `apps/examples`. The build rejects JSX, TSX and React imports. The resulting LynXML contains the page script and styles. Keyboard avoidance and deferred mounting also use the background runtime. Check gestures, animations and list recycling against the ReactLynx examples in a native host.
 
 ## Runtime
 

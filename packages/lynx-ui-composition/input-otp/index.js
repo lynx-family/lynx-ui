@@ -26,6 +26,9 @@ export function createInputOTP(
     disabled,
     autoFocus,
     mask,
+    onFocus,
+    onBlur,
+    renderSlots,
     onChange,
     onComplete,
   },
@@ -35,36 +38,44 @@ export function createInputOTP(
   value = format.normalize(value)
   const element = view(className)
   let focused = false
-  const slots = Array.from({ length }, () => {
-    const character = text('', '')
-    const caret = styled(view(''), 'position:absolute')
-    const slot = view(slotClass, character, caret)
-    append(element, slot)
-    return { slot, character, caret }
-  })
+  const updateSlots = renderSlots?.(element, length) ?? defaultSlots()
+  function defaultSlots() {
+    const slots = Array.from({ length }, () => {
+      const character = text('', '')
+      const caret = styled(view(''), 'position:absolute')
+      const slot = view(slotClass, character, caret)
+      append(element, slot)
+      return { slot, character, caret }
+    })
+    return ({ value, focused, complete }) => {
+      slots.forEach(({ slot, character, caret }, i) => {
+        const active = focused && !disabled && i === value.length
+        variants(slot, slotClass, {
+          focused: active,
+          filled: i < value.length,
+          complete,
+          disabled,
+          invalid,
+        })
+        setText(character, value[i] ? mask || value[i] : '')
+        styled(
+          caret,
+          'position:absolute;visibility:'
+            + (active && i === value.length ? 'visible' : 'hidden'),
+        )
+      })
+    }
+  }
   function paint() {
     const complete = value.length === length
     variants(element, className, { disabled, focused, invalid, complete })
-    slots.forEach(({ slot, character, caret }, i) => {
-      const active = focused && !disabled && i === value.length
-      variants(slot, slotClass, {
-        focused: active,
-        filled: i < value.length,
-        complete,
-        disabled,
-        invalid,
-      })
-      setText(character, value[i] ? mask || value[i] : '')
-      styled(
-        caret,
-        'position:absolute;visibility:'
-          + (active && i === value.length ? 'visible' : 'hidden'),
-      )
-    })
+    updateSlots({ value, focused, complete, disabled, invalid, inputType })
   }
   function setFocus(next) {
     focused = next
     paint()
+    if (next) onFocus?.(value)
+    else onBlur?.(value)
     flush()
   }
   const input = otpEditor(format, {

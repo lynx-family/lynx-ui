@@ -1,0 +1,35 @@
+// Copyright 2026 The Lynx Authors. All rights reserved.
+// Licensed under the Apache License Version 2.0 that can be found in the
+// LICENSE file in the root directory of this source tree.
+
+import '../../../../apps/examples/Popover/shared/OptionsMenu/index.css'
+import '../../../../apps/examples/Popover/shared/EllipsisIcon/index.css'
+import '../../../../apps/examples/Popover/shared/base.css'
+import '../../../../apps/examples/Popover/Controlled/index.css'
+import { disposeTogether } from '../../shared/demo.js'
+import { append, flush, setText, text, view } from '../../shared/elements.js'
+import { example } from '../../shared/example.js'
+import { createTooltip } from '../../tooltip/index.js'
+import { anchorSlot, ellipsis, menuContent } from '../demo.js'
+
+example(root => {
+  const slot = anchorSlot()
+  const label = text(
+    'info-panel-text',
+    'Visible changed to true in every 2000ms',
+  )
+  append(root, view('info-panel', label, slot))
+  const menu = createTooltip(slot, {
+    trigger: ellipsis(),
+    content: menuContent('Moments persist. Actions are transient.'),
+    gap: 12,
+    fixed: true,
+    arrowSize: 0,
+  })
+  const timer = setInterval(() => {
+    menu.toggle()
+    setText(label, 'Visible changed to ' + menu.isOpen() + ' in every 2000ms')
+    flush()
+  }, 2000)
+  return disposeTogether(() => clearInterval(timer), menu)
+})

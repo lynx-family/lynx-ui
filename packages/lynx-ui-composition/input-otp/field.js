@@ -21,8 +21,7 @@ export function otpFormat(length, type = 'numeric') {
   }
 }
 
-// The standalone and JSX controls share one native editor. Keep external
-// value updates separate from user edits so rendering never emits changes.
+// Keep external value updates separate from user edits.
 export function otpEditor(format, options) {
   const { length, filter, normalize } = format
   let value = normalize(options.value ?? '')

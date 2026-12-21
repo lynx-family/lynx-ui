@@ -1,0 +1,20 @@
+// Copyright 2026 The Lynx Authors. All rights reserved.
+// Licensed under the Apache License Version 2.0 that can be found in the
+// LICENSE file in the root directory of this source tree.
+
+import '../../../../apps/examples/Swiper/Common/Card/styles.css'
+import '../../../../apps/examples/Swiper/Common/Indicator/styles.css'
+import '../../../../apps/examples/Swiper/Common/Demo/styles.css'
+import { example } from '../../shared/example.js'
+import { carousel, centeredScale } from '../demo.js'
+
+example(root => {
+  return carousel(root, {
+    count: 5,
+    itemHeight: 250,
+    mode: 'custom',
+    rtl: true,
+    customAnimation: centeredScale(true),
+    caption: 'RTL custom mode mirrors the same centered scale animation.',
+  })
+})

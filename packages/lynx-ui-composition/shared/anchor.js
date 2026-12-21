@@ -90,6 +90,8 @@ export function anchor(parent, options) {
       gap + arrowSize,
       props.alignment,
     )
+    if (side === 'left' || side === 'right') y += props.crossAxisOffset ?? 0
+    else x += props.crossAxisOffset ?? 0
     if (props.fixed || props.autoAdjust === 'shift') {
       const screen = LynxRuntime.getSystemInfo()
       if (screen?.pixelRatio) {

@@ -4,7 +4,7 @@
     "build": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/apps/examples/**/*.{css,ts,tsx,mjs}"
+        "$TURBO_ROOT$/apps/examples/**/*.{css,ts,mjs}"
       ]
     }
   }
