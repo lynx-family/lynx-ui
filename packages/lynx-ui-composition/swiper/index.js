@@ -181,12 +181,15 @@ export function createSwiper(
     )
     paint()
   }
+  let destroyed = false
+  let axis
   function swipeTo(next) {
-    if (!Number.isFinite(next)) return
+    if (destroyed || !Number.isFinite(next)) return
+    axis = 'interrupted'
     const before = index
     index = normalize(Math.trunc(next))
-    if (before !== index) onChange?.(index)
     paint(0, true)
+    if (before !== index) onChange?.(index)
   }
   const off = listen(element, 'layoutchange', event => {
     const measured = detail(event).width
@@ -197,7 +200,6 @@ export function createSwiper(
   // Use recent movement for release velocity. A fling advances from the
   // dragged position, which may have already traversed one or more cards.
   const samples = []
-  let axis
   const stop = pan(element, {
     start() {
       axis = undefined
@@ -222,6 +224,7 @@ export function createSwiper(
           : bounce.onEndBounceItemBounce
         notify?.({ type: start ? 'start' : 'end', offset })
       }
+      if (destroyed || axis !== 'x') return
       const first = samples[0]
       const last = samples[samples.length - 1]
       const speed =
@@ -234,7 +237,7 @@ export function createSwiper(
       else swipeTo(Math.round(position))
     },
     cancel() {
-      paint(0, true)
+      if (axis === 'x') paint(0, true)
     },
   })
   layout()
@@ -245,11 +248,14 @@ export function createSwiper(
     swipePrev: () => swipeTo(index - 1),
     getIndex: () => index,
     update(options) {
+      if (destroyed) return
+      axis = 'interrupted'
       itemWidth = options.itemWidth ?? itemWidth
       align = options.align ?? align
       layout()
     },
     destroy() {
+      destroyed = true
       stop()
       off()
     },

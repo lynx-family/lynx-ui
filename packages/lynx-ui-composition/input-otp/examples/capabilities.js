@@ -30,7 +30,17 @@ example(root => {
     append(
       content,
       page.field(events => {
-        const code = options => page.use(codeField({ ...events, ...options }))
+        function code(options) {
+          const field = codeField({
+            ...events,
+            ...options,
+            onChange(next) {
+              if (options.value !== undefined) field.syncValue(next)
+              options.onChange?.(next)
+            },
+          })
+          return page.use(field)
+        }
         return view('section', header, ...build(code))
       }),
     )

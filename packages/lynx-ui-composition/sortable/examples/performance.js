@@ -15,7 +15,10 @@ import { createSortable } from '../index.js'
 
 example(root => {
   __SetClasses(root, 'demo-container luna-light')
-  const scroll = createScrollView({ className: 'sortable-scroll' })
+  const scroll = createScrollView({
+    enableNewArch: false,
+    className: 'sortable-scroll',
+  })
   let data = createPerformanceData()
   let flowId
   const trace = globalThis.lynx?.performance

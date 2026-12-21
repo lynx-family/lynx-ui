@@ -23,6 +23,7 @@ example(root => {
     })
   )
   const scroll = createScrollView({
+    enableNewArch: false,
     className: 'swipe-action-container',
     content: rows.map(row => row.element),
   })

@@ -71,6 +71,11 @@ export function createInput(options = {}) {
     init,
     listen(element, 'input', event => {
       const data = detail(event)
+      if (disabled) {
+        pending = true
+        if (ready) write()
+        return
+      }
       revision++
       pending = false
       const previous = value

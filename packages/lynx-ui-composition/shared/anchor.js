@@ -79,6 +79,12 @@ export function anchor(parent, options) {
       )
     } else paintArrow(arrow, side, arrowSize, arrowColor ?? 'transparent')
   }
+  // Switching an attached bubble from absolute to fixed while measuring
+  // can leave Android with a pending insert into the old render parent.
+  function bubbleStyle() {
+    return 'position:' + (props.fixed ? 'fixed' : 'absolute')
+      + ';top:0;left:0;width:max-content;overflow:visible;'
+  }
   function place() {
     if (!props.show || !bounds?.width || !size?.width || !size.height) return
     cancel()
@@ -115,8 +121,7 @@ export function anchor(parent, options) {
     }
     styled(
       bubble,
-      'position:' + (props.fixed ? 'fixed' : 'absolute')
-        + ';top:0;left:0;width:max-content;overflow:visible;transform:translate('
+      bubbleStyle() + 'transform:translate('
         + x + 'px,' + y + 'px)',
     )
     placed = true
@@ -156,7 +161,7 @@ export function anchor(parent, options) {
       origin = rootRect
       measure(target, rect => {
         if (token !== revision || !rect.width) return
-        bounds = {
+        bounds = props.fixed ? rect : {
           ...rect,
           left: rect.left - origin.left,
           top: rect.top - origin.top,
@@ -237,6 +242,7 @@ export function anchor(parent, options) {
     styleArrow()
     const changed = prev.trigger !== props.trigger
       || prev.fixToId !== props.fixToId
+    if (prev.fixed !== props.fixed) reset = true
     if (reset) bounds = null
     if (changed) {
       if (prev.trigger && !prev.fixToId) __RemoveElement(root, prev.trigger)
@@ -268,7 +274,7 @@ export function anchor(parent, options) {
       else if (bounds && props.autoAdjust === 'shift') measureOrigin()
       styled(
         bubble,
-        'position:absolute;top:0;left:0;width:max-content;visibility:hidden;overflow:visible',
+        bubbleStyle() + 'visibility:hidden',
       )
       if (!prev.show) append(root, bubble)
       timer = setTimeout(readMissing, 32)
@@ -293,6 +299,8 @@ export function anchor(parent, options) {
       destroyed = true
       cancel()
       off.forEach(stop => stop())
+      if (props.trigger && !props.fixToId) __RemoveElement(root, props.trigger)
+      if (props.content) __RemoveElement(bubble, props.content)
       __RemoveElement(parent, root)
       flush()
     },

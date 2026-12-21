@@ -19,14 +19,14 @@ export function bouncingCards(root, rtl) {
         'circle',
         text('letter', letter),
         text('title', rtl ? 'Bounces RTL' : 'ScrollView Bounces'),
-        text(rtl ? 'subtitle subtitle--ltr' : 'subtitle', '@lynx-js/lynx-ui'),
+        text('subtitle subtitle--ltr', '@lynx-js/lynx-ui'),
       ),
     )
   )
   const row = view('scroll-view-content', ...cards)
   if (rtl) {
     __AddInlineStyle(row, 'direction', 'ltr')
-    for (const card of cards) __AddInlineStyle(card, 'transform', 'scaleX(-1)')
+    __AddInlineStyle(row, 'flex-direction', 'row-reverse')
   }
   const scroll = createScrollView({
     className: 'scroll-view',

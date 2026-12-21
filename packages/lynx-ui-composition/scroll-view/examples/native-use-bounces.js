@@ -36,6 +36,7 @@ example(root => {
       ),
   )
   const scroll = createScrollView({
+    enableNewArch: true,
     className: 'scroll-view',
     style: 'width:100%;height:420px;border-radius:20px',
     content: view('scroll-content', ...cards),
@@ -49,7 +50,6 @@ example(root => {
       flush()
     },
   })
-  __SetAttribute(scroll.element, 'scroll-view-new-arch', true)
   const item = kind =>
     view(
       'bounce-item bounce-item--' + kind,

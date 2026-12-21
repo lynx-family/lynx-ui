@@ -51,11 +51,13 @@ export function optionsMenu(
   )
 }
 export function menuContent(description, backdrop) {
-  return view(
+  const positioner = view(
     'popover-positioner ui-open',
     backdrop,
     view('popover-content', optionsMenu(description)),
   )
+  if (backdrop) __AddInlineStyle(positioner, 'overflow', 'visible')
+  return positioner
 }
 export function openMenu(holder, content, options = {}) {
   const popover = createPopover(holder, {

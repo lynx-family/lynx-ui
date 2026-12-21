@@ -47,12 +47,16 @@ export function createViewPager(
     if (itemClassName) __SetClasses(page, itemClassName)
     append(element, append(page, renderItem(item, i)))
   })
-  const destroy = listen(element, 'change', event => onPageChange?.(event))
+  let destroyed = false
+  const stop = listen(element, 'change', event => onPageChange?.(event))
   return {
     element,
-    destroy,
+    destroy() {
+      destroyed = true
+      stop()
+    },
     scrollToPage(index, smooth = true) {
-      if (data.length > 0 && Number.isFinite(index)) {
+      if (!destroyed && data.length > 0 && Number.isFinite(index)) {
         __InvokeUIMethod(element, 'selectTab', {
           index: normalize(index),
           smooth,

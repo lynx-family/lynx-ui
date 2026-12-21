@@ -28,6 +28,7 @@ example(root => {
   }
   const rows = Array.from({ length: 8 }, (_, i) => {
     const row = createScrollView({
+      enableNewArch: false,
       className: 'horizontal-scroll',
       scrollOrientation: 'horizontal',
       content: view(
@@ -45,6 +46,7 @@ example(root => {
     )
   })
   const scroll = createScrollView({
+    enableNewArch: false,
     className: 'vertical-scroll',
     content: view('vertical-scroll-content', ...rows),
   })

@@ -57,8 +57,13 @@ export function createSlider(
   let startX
   let latest
   let rect
+  let dragging = false
   let ended = false
   let active
+  let collapsed
+  function snapshot() {
+    return range ? value.slice() : value
+  }
   function normalize(next) {
     return clamp(
       step > 0
@@ -105,9 +110,13 @@ export function createSlider(
       if (active === undefined) {
         const start = (startX - rect.left) / rect.width
         const initial = min + (enableRTL ? 1 - start : start) * (max - min)
-        active = initial < (value[0] + value[1]) / 2
-          ? 0
-          : 1
+        active = initial <= (value[0] + value[1]) / 2 ? 0 : 1
+      }
+      // A pair that started at the same value has no distinct hit targets.
+      // Let the first step away from that value pick the moving thumb.
+      if (collapsed && normalize(target) !== value[0]) {
+        active = target < value[0] ? 0 : 1
+        collapsed = false
       }
       setValue(
         active === 0
@@ -116,31 +125,48 @@ export function createSlider(
       )
     } else setValue(target)
     if (range ? before[active] !== value[active] : before !== value) {
-      onValueChange?.(value)
+      onValueChange?.(snapshot(), 'drag')
     }
     flush()
     if (ended && token === generation) finish()
   }
   function finish() {
+    if (!dragging) return
+    dragging = false
     const token = ++generation
     rect = null
-    onDragging?.(value)
-    if (generation === token) onValueCommit?.(value)
+    onDragging?.(snapshot())
+    if (generation === token) onValueCommit?.(snapshot())
   }
   const stop = disabled ? () => {} : pan(element, {
     start({ x }) {
       startX = latest = x
+      dragging = true
       ended = false
       active = undefined
+      collapsed = range && value[0] === value[1]
       rect = null
       const token = ++generation
-      onDragging?.(value)
+      onDragging?.(snapshot())
       if (generation !== token) return
+      function failed() {
+        if (generation !== token) return
+        generation++
+        dragging = false
+        onDragging?.(snapshot())
+      }
       measure(element, bounds => {
         if (generation !== token) return
+        if (
+          !Number.isFinite(bounds?.left) || !Number.isFinite(bounds?.width)
+          || bounds.width <= 0
+        ) {
+          failed()
+          return
+        }
         rect = bounds
         apply()
-      })
+      }, failed)
     },
     move({ x }) {
       latest = x
@@ -155,10 +181,14 @@ export function createSlider(
   })
   return {
     element,
-    getValue: () => value,
+    getValue: snapshot,
     setValue(next) {
-      generation++
-      rect = null
+      // A synchronous owner update during onValueChange must not drop
+      // the rest of the gesture. Invalidate only a pending measurement.
+      if (!rect) {
+        generation++
+        dragging = false
+      }
       setValue(next)
       flush()
     },

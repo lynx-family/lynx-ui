@@ -20,7 +20,7 @@ export function createInputOTP(
     className,
     slotClass,
     defaultValue = '',
-    value = defaultValue,
+    value: controlledValue,
     inputType = 'numeric',
     invalid = false,
     disabled,
@@ -35,7 +35,8 @@ export function createInputOTP(
 ) {
   const format = otpFormat(length, inputType)
   length = format.length
-  value = format.normalize(value)
+  const controlled = controlledValue !== undefined
+  let value = format.normalize(controlledValue ?? defaultValue)
   const element = view(className)
   let focused = false
   const updateSlots = renderSlots?.(element, length) ?? defaultSlots()
@@ -84,9 +85,12 @@ export function createInputOTP(
     disabled,
     onFocus: () => setFocus(true),
     onBlur: () => setFocus(false),
+    controlled,
     onChange(next) {
-      value = next
-      paint()
+      if (!controlled) {
+        value = next
+        paint()
+      }
       onChange?.(next)
       flush()
     },
@@ -105,6 +109,13 @@ export function createInputOTP(
     getValue: input.getValue,
     clear: input.clear,
     setValue: input.setValue,
+    // Accept an owner update without emitting a second change request.
+    syncValue(next) {
+      input.sync(next)
+      value = input.getValue()
+      paint()
+      flush()
+    },
     destroy() {
       if (timer !== undefined) clearTimeout(timer)
       stop()

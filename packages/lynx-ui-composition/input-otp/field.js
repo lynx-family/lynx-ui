@@ -42,8 +42,9 @@ export function otpEditor(format, options) {
   }
   function setValue(raw) {
     const previous = value
-    sync(raw)
-    const next = value
+    const next = normalize(raw)
+    if (!options.controlled) value = next
+    input.setValue(value)
     if (next === previous) return
     options.onChange?.(next)
     if (next.length === length && previous.length < length) {

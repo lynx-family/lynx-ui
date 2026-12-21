@@ -54,19 +54,23 @@ export function createScrollCoordinator(
   part('slot', slot, 'display:flex;flex-direction:column;flex:1;z-index:1')
   let sticky = false
   let revision = 0
+  let destroyed = false
   const stop = listen(element, 'offset', event => {
     const { offset, height } = detail(event)
     const next = height > 0 && offset / height >= 0.99
-    if (next !== sticky) {
+    const changed = next !== sticky
+    if (changed) {
       sticky = next
       variants(element, base, { sticky })
       if (sticky) onSticky?.()
       else onLeaveSticky?.()
     }
+    if (destroyed) return
     onOffsetChange?.({ offset, height, sticky })
-    flush()
+    if (changed || onOffsetChange) flush()
   })
   function scrollTo(offset, smooth = true) {
+    if (destroyed) return
     revision++
     __InvokeUIMethod(element, 'setFoldExpanded', {
       offset: offset + 'px',
@@ -79,17 +83,22 @@ export function createScrollCoordinator(
     scrollToTop: smooth => scrollTo(0, smooth),
     scrollToSticky: smooth => scrollTo(99999999, smooth),
     scrollIntoView(target, smooth) {
+      if (destroyed) return
       const token = ++revision
-      measure(header, origin =>
+      measure(header, origin => {
+        if (revision !== token) return
         measure(target, bounds => {
           if (revision === token) scrollTo(bounds.top - origin.top, smooth)
-        }))
+        })
+      })
     },
     setEnabled(next) {
+      if (destroyed) return
       __SetAttribute(element, 'enable-scroll', next)
       flush()
     },
     destroy() {
+      destroyed = true
       revision++
       stop()
     },

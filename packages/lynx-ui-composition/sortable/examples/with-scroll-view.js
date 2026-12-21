@@ -16,6 +16,7 @@ bindPage(() => {
   const root = __CreatePage('0', 0)
 
   const scroll = createScrollView({
+    enableNewArch: false,
     className: 'scroll-view lunaris-dark luna-gradient-berry',
   })
   __SetID(scroll.element, 'sortableScrollView')

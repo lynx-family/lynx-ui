@@ -31,12 +31,6 @@ export function bounceEdges(
   const track = view('', element, slot(upper, !rtl), slot(lower, rtl))
   const root = styled(view('', track), fill + ';overflow:hidden')
   __SetAttribute(element, 'bounces', false)
-  // These hosts keep native horizontal offsets left-to-right even
-  // under direction:rtl. Mirror the viewport and restore each card.
-  if (rtl) {
-    __AddInlineStyle(element, 'direction', 'ltr')
-    __AddInlineStyle(element, 'transform', 'scaleX(-1)')
-  }
   let width = 0
   let offset = 0
   let extent = Infinity

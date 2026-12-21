@@ -106,7 +106,16 @@ export function panel(
   }
 }
 export function scrollArea(className, content, scrollOrientation = 'vertical') {
-  const scroll = createScrollView({ className, content, scrollOrientation })
+  const scroll = createScrollView({
+    // The old Android scroll view can fling while the panel still owns
+    // this gesture. Keep the iOS scroll view used by the original Sheet.
+    enableNewArch: LynxRuntime.getSystemInfo()?.platform === 'Android'
+      ? undefined
+      : false,
+    className,
+    content,
+    scrollOrientation,
+  })
   __SetAttribute(scroll.element, 'bounces', true)
   return scroll
 }

@@ -42,12 +42,16 @@ export function createToast(parent, options) {
   let distance = 0
   let contentTop
   let elementHeight = 0
+  let contentHeight = 0
+  let measureTimer
   let generation = 0
   let ready
   let started = false
   let enterFrame
   let cancelPaint
   function cancelEntry() {
+    if (measureTimer !== undefined) clearTimeout(measureTimer)
+    measureTimer = undefined
     cancelPaint?.()
     cancelPaint = undefined
     if (enterFrame !== undefined) cancelAnimationFrame(enterFrame)
@@ -80,7 +84,8 @@ export function createToast(parent, options) {
   const off = listen(layer, 'layoutchange', event => {
     const { height, top = 0 } = event.detail ?? event.params
     contentTop = top
-    distance = sign < 0 ? top + height : elementHeight - top
+    contentHeight = height
+    distance = sign < 0 ? top + height : Math.max(height, elementHeight - top)
     start()
   })
   const presence = createPresence(parent, {
@@ -106,19 +111,27 @@ export function createToast(parent, options) {
       }
       if (remaining > 0) enterFrame = requestAnimationFrame(advance)
       // Screen-relative overlays include the part of the screen above the host.
-      __InvokeUIMethod(__GetPageElement(), 'boundingClientRect', {
-        relativeTo: 'screen',
-        androidEnableTransformProps: true,
-      }, result => {
-        if (destroyed || generation !== token) return
-        inset = result.data?.top ?? 0
-        elementHeight = result.data?.height ?? 0
+      // A missing reply must not leave the toast hidden in the measuring phase.
+      function measured(result) {
+        if (destroyed || generation !== token || measureTimer === undefined) {
+          return
+        }
+        clearTimeout(measureTimer)
+        measureTimer = undefined
+        const bounds = result?.code === 0 ? result.data : undefined
+        inset = bounds?.top ?? 0
+        elementHeight = bounds?.height ?? 0
         if (sign > 0 && contentTop !== undefined) {
-          distance = elementHeight - contentTop
+          distance = Math.max(contentHeight, elementHeight - contentTop)
         }
         ready = transition
         start()
-      })
+      }
+      measureTimer = setTimeout(() => measured(), 250)
+      __InvokeUIMethod(__GetPageElement(), 'boundingClientRect', {
+        relativeTo: 'screen',
+        androidEnableTransformProps: true,
+      }, measured)
     },
     render(phase) {
       if (!useDefaultAnimation) {

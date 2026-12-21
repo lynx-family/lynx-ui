@@ -19,8 +19,8 @@ export function createDraggable(
   },
 ) {
   const element = attributes(view(className, content), { flatten: false })
-  let origin = { x: 0, y: 0 }
-  let current = origin
+  let origin
+  let current = { x: 0, y: 0 }
   function paint(point) {
     current = point
     styled(element, 'transform:translate(' + point.x + 'px,' + point.y + 'px)')
@@ -42,26 +42,33 @@ export function createDraggable(
   const destroy = disabled ? () => {} : pan(handle ?? element, {
     start() {
       origin = current
-      onDragStart?.(origin)
+      onDragStart?.({ ...origin })
     },
     move(point) {
+      if (!origin) return
       paint(position(point))
-      onDrag?.(current)
+      onDrag?.({ ...current })
     },
     cancel() {
-      paint(origin)
+      if (origin) paint(origin)
+      origin = undefined
     },
     end(point) {
+      if (!origin) return
       const result = position(point)
+      origin = undefined
       if (resetOnEnd) paint({ x: 0, y: 0 })
       else if (current.x !== result.x || current.y !== result.y) paint(result)
-      onDragEnd?.(result)
+      onDragEnd?.({ ...result })
     },
   })
   return {
     element,
     destroy,
     getPosition: () => ({ ...current }),
-    reset: () => paint({ x: 0, y: 0 }),
+    reset() {
+      origin = undefined
+      paint({ x: 0, y: 0 })
+    },
   }
 }

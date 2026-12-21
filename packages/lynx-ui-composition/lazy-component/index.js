@@ -66,7 +66,12 @@ export function createLazyComponent(
     if (scrollTarget !== uid) {
       stopScroll?.()
       scrollTarget = uid
-      stopScroll = listen(target, 'scroll', check)
+      const stop = listen(target, 'scroll', check)
+      const stopResize = listen(target, 'layoutchange', check)
+      stopScroll = () => {
+        stop()
+        stopResize()
+      }
     }
     return target
   }
@@ -76,7 +81,8 @@ export function createLazyComponent(
     const token = ++revision
     frame = requestAnimationFrame(() => {
       frame = undefined
-      measure(bindViewport(), outer =>
+      measure(bindViewport(), outer => {
+        if (token !== revision || destroyed) return
         measure(element, inner => {
           if (token !== revision || destroyed) return
           client.request({
@@ -85,7 +91,8 @@ export function createLazyComponent(
             outer: rect(outer),
             margin,
           })
-        }))
+        })
+      })
     })
   }
   // Bind before the first native commit. A frame callback is already too

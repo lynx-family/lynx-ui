@@ -6,7 +6,14 @@ import '../../../../apps/examples/RadioGroup/Disabled/index.css'
 import { hitSlop } from '../../../../apps/examples/RadioGroup/shared/hitSlop.ts'
 import { createButton } from '../../button/index.js'
 import { replaceChildren } from '../../shared/demo.js'
-import { append, flush, setText, text, view } from '../../shared/elements.js'
+import {
+  append,
+  flush,
+  setText,
+  styled,
+  text,
+  view,
+} from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
 import { createRadioGroup } from '../index.js'
 
@@ -23,22 +30,26 @@ example(root => {
     group = createRadioGroup({
       className: 'radio-group-root',
       defaultValue: value,
+      disabled,
       items: ['Dawn', 'Bloom', 'Glow', 'Fade', 'Rest'].map(value => ({
         value,
-        disabled: disabled || value === 'Glow',
+        disabled: value === 'Glow',
         className: 'radio-item',
         indicatorClass: 'radio-indicator',
         mark: view('radio-indicator-dot'),
         hitSlop,
       })),
       renderItem: (item, node) =>
-        view(
-          'radio-option',
-          node,
-          text(
-            item.disabled ? 'label disabled' : 'label',
-            item.value + (item.value === 'Glow' ? ' (disabled)' : ''),
+        styled(
+          view(
+            'radio-option',
+            node,
+            text(
+              disabled || item.disabled ? 'label disabled' : 'label',
+              item.value + (item.value === 'Glow' ? ' (disabled)' : ''),
+            ),
           ),
+          'overflow:visible',
         ),
       onValueChange(next) {
         setText(selected, 'Selected Value: ' + next)

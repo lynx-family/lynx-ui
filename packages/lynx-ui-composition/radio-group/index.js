@@ -6,7 +6,15 @@ import { append, flush, view } from '../shared/elements.js'
 import { toggle } from '../shared/toggle.js'
 
 export function createRadioGroup(
-  { items, value, defaultValue, className, renderItem, onValueChange },
+  {
+    items,
+    value,
+    defaultValue,
+    disabled,
+    className,
+    renderItem,
+    onValueChange,
+  },
 ) {
   const element = view(className)
   let selected = value ?? defaultValue
@@ -23,6 +31,7 @@ export function createRadioGroup(
     const radio = toggle(
       {
         ...item,
+        disabled: disabled || item.disabled,
         checked: item.value === selected,
         onChange() {
           if (selected === item.value) return

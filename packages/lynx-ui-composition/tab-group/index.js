@@ -43,6 +43,7 @@ export function createTabGroup(
   })
   const off = []
   const widths = []
+  let destroyed = false
   let slide
   let layoutFrame
   let pendingCenter = selected > 0
@@ -120,7 +121,7 @@ export function createTabGroup(
     }, () => {})
   }
   function select(i, smooth = !instant) {
-    if (!items[i]) return
+    if (destroyed || !items[i]) return
     // A scroll requested before attachment has no native target yet.
     pendingCenter = i > 0 && !widths[i]
     center(i, smooth)
@@ -142,6 +143,7 @@ export function createTabGroup(
     select,
     getIndex: () => selected,
     destroy() {
+      destroyed = true
       if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame)
       slide?.stop()
       scroll.destroy()

@@ -13,7 +13,10 @@ import { example } from '../../shared/example.js'
 import { scrollButtons, sortableRows } from '../demo.js'
 
 example(root => {
-  const scroll = createScrollView({ className: 'scroll-view' })
+  const scroll = createScrollView({
+    enableNewArch: false,
+    className: 'scroll-view',
+  })
   const sort = sortableRows(scroll, { count: 16 })
   __SetID(scroll.element, 'sortableScrollableBoundary')
   __SetID(sort.element, 'sortableRoot')

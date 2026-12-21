@@ -13,21 +13,24 @@ export function createPopover(parent, options) {
   })
   let destroyed = false
   let trigger = options.trigger
-  let stop = listenTrigger(trigger, popover.toggle)
+  function bind() {
+    return trigger ? listenTrigger(trigger, popover.toggle) : undefined
+  }
+  let stop = bind()
   return {
     ...popover,
     update(changes) {
       if (destroyed) return
-      if (changes.trigger && trigger !== changes.trigger) {
-        stop()
+      if ('trigger' in changes && trigger !== changes.trigger) {
+        stop?.()
         trigger = changes.trigger
-        stop = listenTrigger(trigger, popover.toggle)
+        stop = bind()
       }
       popover.update(changes)
     },
     destroy() {
       destroyed = true
-      stop()
+      stop?.()
       popover.destroy()
     },
   }

@@ -31,8 +31,8 @@ export function createSwipeAction(
     styled(
       row,
       'height:100%;width:max-content;display:flex;flex-direction:row;flex-shrink:0;transform:translateX('
-        + value + 'px);transition:transform ' + (animate ? 200 : 0)
-        + 'ms ease-out',
+        + value + 'px);transition:transform ' + (animate ? 350 : 0)
+        + 'ms cubic-bezier(0,0,0.4,1)',
     )
     flush()
   }

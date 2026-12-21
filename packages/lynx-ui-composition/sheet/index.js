@@ -39,6 +39,51 @@ function releaseTarget(points, current, velocity, viewport, cancelled) {
   return closing && (target < distance || points[nearest] === 0) ? -1 : nearest
 }
 
+// The scroll view was disabled when this touch started, so it has no
+// native fling to continue once the panel reaches the largest detent.
+function scrollMomentum(scrollBy) {
+  let frame
+  const samples = []
+  function stop() {
+    samples.length = 0
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = undefined
+  }
+  function sample(offset, now) {
+    if (!offset) {
+      samples.length = 0
+      return
+    }
+    while (samples.length > 0 && now - samples[0].time > 90) samples.shift()
+    samples.push({ time: now, offset })
+  }
+  function release() {
+    const first = samples[0]
+    const last = samples[samples.length - 1]
+    stop()
+    const start = Date.now()
+    if (!first || last.time === first.time || start - last.time > 80) return
+    const speed = (last.offset - first.offset) / (last.time - first.time)
+    if (Math.abs(speed) < 0.05) return
+    // Integrate exponential deceleration over elapsed time so a late
+    // frame travels the same distance as several shorter frames.
+    const distance = 500 * clamp(speed, -5, 5)
+    let sent = 0
+    function advance() {
+      const decay = Math.exp(-(Date.now() - start) / 500)
+      const next = Math.max(-last.offset, distance * (1 - decay))
+      const amount = next - sent
+      sent = next
+      frame = Math.abs(distance * decay) > 1 && next > -last.offset
+        ? requestAnimationFrame(advance)
+        : undefined
+      if (amount) scrollBy(amount)
+    }
+    frame = requestAnimationFrame(advance)
+  }
+  return { sample, release, stop }
+}
+
 export function createSheet(parent, options) {
   const {
     content,
@@ -88,6 +133,11 @@ export function createSheet(parent, options) {
   const positioned = options.positionerStyle
     ? styled(view('', panel), 'position:absolute;' + options.positionerStyle)
     : panel
+  // Android handles release in the native scroller. A second deceleration
+  // would consume the next downward drag before it can reach the panel.
+  const momentum = options.scrollBy && info?.platform !== 'Android'
+    ? scrollMomentum(options.scrollBy)
+    : undefined
   let manualScroll = 0
   let dragging = false
   let snapping = false
@@ -175,6 +225,7 @@ export function createSheet(parent, options) {
       cancelEntry = undefined
       setBackdropOpacity = setOpacity
       if (phase === 'leaving' || phase === 'left') {
+        momentum?.stop()
         manualScroll = 0
         revision++
         dragging = snapping = entering = false
@@ -242,6 +293,10 @@ export function createSheet(parent, options) {
   }
   function snapTo(next, { animate = true } = {}) {
     if (destroyed || !Number.isFinite(next)) return
+    momentum?.stop()
+    moveTo(next, animate)
+  }
+  function moveTo(next, animate) {
     const token = ++revision
     const previous = extentAt(index)
     index = clamp(Math.trunc(next), 0, snapPoints.length - 1)
@@ -287,10 +342,15 @@ export function createSheet(parent, options) {
       cancelled,
     )
     if (target < 0) sheet.hide()
-    else snapTo(target)
+    else {
+      if (cancelled) momentum?.stop()
+      else momentum?.release()
+      moveTo(target, true)
+    }
   }
   const stop = pan(panel, {
     start() {
+      momentum?.stop()
       mainAxis = undefined
       lastDistance = 0
       scrollStart = Math.max(0, options.scrollOffset?.() ?? 0)
@@ -341,6 +401,7 @@ export function createSheet(parent, options) {
         if (Math.abs(amount) > 1e-6) options.scrollBy(amount)
       }
       const now = Date.now()
+      momentum?.sample(manualScroll, now)
       if (now > sampleTime) {
         velocity = 1000 * (visible - current) / (now - sampleTime)
       }
@@ -371,6 +432,7 @@ export function createSheet(parent, options) {
     destroy() {
       if (destroyed) return
       destroyed = true
+      momentum?.stop()
       offViewport()
       offContent?.()
       cancelEntry?.()

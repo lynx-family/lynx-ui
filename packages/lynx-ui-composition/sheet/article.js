@@ -55,6 +55,7 @@ export function article(root, launcher) {
     ),
   )
   const scroll = createScrollView({
+    enableNewArch: false,
     className: 'surface-scroll',
     content: chapters(),
   })

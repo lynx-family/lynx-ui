@@ -10,6 +10,7 @@ import { createScrollView } from '../index.js'
 
 example(root => {
   const scroll = createScrollView({
+    enableNewArch: false,
     className: 'scroll-view',
     content: view(
       'scroll-view-content',

@@ -37,6 +37,7 @@ export function createSortable(
   }))
   let order = rows
   let dragging
+  let destroyed = false
   // Layout events describe the original, untransformed rows. Keep gaps at
   // their original slots while the rows (and their heights) change order.
   function gap(i) {
@@ -150,6 +151,7 @@ export function createSortable(
         if (dragging) return
         dragging = row
         onDragChange?.(true)
+        if (destroyed) return
         from = order.indexOf(row)
         previous = positions(order)
         original = positions(rows)
@@ -182,6 +184,7 @@ export function createSortable(
         stopScroll()
         dragging = undefined
         onDragChange?.(false)
+        if (destroyed) return
         paint(order)
       },
       end({ dy }) {
@@ -190,6 +193,7 @@ export function createSortable(
         stopScroll()
         dragging = undefined
         onDragChange?.(false)
+        if (destroyed) return
         // Cross the midpoint of each neighbor in the direction of travel.
         const direction = dy < 0 ? -1 : 1
         let to = from
@@ -219,8 +223,14 @@ export function createSortable(
     element,
     getItems: () => order.map(row => row.item),
     destroy() {
+      if (destroyed) return
+      destroyed = true
       stopScroll()
       off.forEach(stop => stop())
+      if (dragging) {
+        dragging = undefined
+        onDragChange?.(false)
+      }
     },
   }
 }

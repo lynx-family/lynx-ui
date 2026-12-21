@@ -39,6 +39,12 @@ export function horizontalFeed(root, rtl) {
       return card
     },
   })
+  // A recycled list has no flex row to reverse. Mirror the viewport
+  // and restore the orientation of each card in renderItem.
+  if (rtl) {
+    __AddInlineStyle(list.element, 'direction', 'ltr')
+    __AddInlineStyle(list.element, 'transform', 'scaleX(-1)')
+  }
   __SetID(list.element, rtl ? 'feedListHorizontalRTL' : 'feedListHorizontal')
   const edges = bounceEdges(list.element, {
     rtl,

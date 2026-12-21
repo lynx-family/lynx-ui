@@ -1600,8 +1600,9 @@ test('sheet reports completed snaps, cancels superseded callbacks and stays clos
   assert.equal(sheet.isOpen(), false)
 })
 
-function fixture(name) {
+function fixture(name, systemInfo) {
   const t = runtime()
+  Object.assign(t.api.SystemInfo, systemInfo)
   t.example(name)
   function render() {
     t.tick()
@@ -2131,4 +2132,519 @@ test('each extended example handles reload, late measurements and teardown', () 
     assert.equal(page.jobs.size, 0, name)
     assert.equal(page.globalEvents.size, 0, name)
   }
+})
+
+test('a disabled radio group blocks all items and preserves its selection', () => {
+  const { api, fire } = runtime('radio-group')
+  api.__CreatePage()
+  const group = api.createRadioGroup({
+    items: [{ value: 'a' }, { value: 'b' }],
+    defaultValue: 'a',
+    disabled: true,
+    onValueChange: () => assert.fail('disabled group changed'),
+  })
+  fire(group.element.children[1], 'tap')
+  assert.equal(group.getValue(), 'a')
+  assert.match(group.element.children[0].classes, /ui-disabled/)
+  group.destroy()
+})
+
+test('controlled OTP edits, clear and completion are requests until the owner accepts', () => {
+  const { api, fire, calls } = runtime('input-otp')
+  api.__CreatePage()
+  const changes = []
+  const completed = []
+  const otp = api.createInputOTP({
+    value: '12',
+    length: 4,
+    onChange(next) {
+      changes.push(next)
+      if (next === '1234') otp.syncValue(next)
+    },
+    onComplete: next => completed.push(next),
+  })
+  const editor = otp.element.children.at(-1)
+  fire(editor, 'layoutchange')
+  fire(editor, 'input', { value: '123' })
+  assert.equal(otp.getValue(), '12')
+  assert.equal(calls.at(-1).params.value, '12')
+  fire(editor, 'input', { value: '1234' })
+  assert.equal(otp.getValue(), '1234')
+  assert.match(otp.element.classes, /ui-complete/)
+  otp.clear()
+  assert.equal(otp.getValue(), '1234')
+  otp.syncValue('9 8')
+  assert.equal(otp.getValue(), '98')
+  assert.deepEqual(changes, ['123', '1234', ''])
+  assert.deepEqual(completed, ['1234'])
+  otp.destroy()
+})
+
+test('OTP capabilities accepts edits in the controlled example', () => {
+  const t = fixture('input-otp-capabilities')
+  const editor = t.find(n => n.tag === 'input')
+  t.fire(editor, 'input', { value: '654321' })
+  assert.match(t.label(t.page), /Complete: 654321/)
+  t.fire(editor, 'input', { value: '65' })
+  assert.match(t.label(t.page), /Value: 65/)
+  t.destroy()
+})
+
+test('coincident slider handles separate in either direction and snapshots stay isolated', () => {
+  for (const rtl of [true, false]) {
+    for (const end of [20, 80]) {
+      const { api, calls, fire } = runtime('slider')
+      api.__CreatePage()
+      const slider = api.createSlider({
+        defaultValue: [.5, .5],
+        enableRTL: rtl,
+        onValueChange: value => {
+          value[0] = 42
+        },
+      })
+      const x = rtl ? 100 - end : end
+      fire(slider.element, 'touchstart', { x: 50, y: 10 })
+      calls[0].reply({ code: 0, data: { width: 100, left: 0 } })
+      fire(slider.element, 'touchmove', { x, y: 10 })
+      fire(slider.element, 'touchend', { x, y: 10 })
+      slider.getValue()[0] = 0
+      const [a, b] = slider.getValue()
+      assert.ok(Math.abs(a - Math.min(.5, end / 100)) < 1e-6)
+      assert.ok(Math.abs(b - Math.max(.5, end / 100)) < 1e-6)
+      slider.destroy()
+    }
+  }
+})
+
+test('an invalid slider measurement never publishes NaN or strands the drag state', () => {
+  for (const result of [{ code: 1 }, { code: 0, data: { width: 120 } }]) {
+    const { api, calls, fire } = runtime('slider')
+    api.__CreatePage()
+    const events = []
+    const control = api.createSlider({
+      defaultValue: .4,
+      onDragging: value => events.push(value),
+    })
+    fire(control.element, 'touchstart', { x: 60, y: 1 })
+    fire(control.element, 'touchend', { x: 60, y: 1 })
+    calls[0].reply(result)
+    assert.equal(control.getValue(), .4)
+    assert.equal(events.length % 2, 0)
+    control.destroy()
+  }
+})
+
+test('a disabled input does not accept platform edits, including late ones', () => {
+  const { api, fire } = runtime('input')
+  api.__CreatePage()
+  const control = api.createInput({
+    disabled: true,
+    defaultValue: 'saved',
+    onInput: () => assert.fail('disabled edit'),
+  })
+  fire(control.element, 'input', { value: 'late' })
+  assert.equal(control.getValue(), 'saved')
+  control.destroy()
+})
+
+test('lazy viewport resizing rechecks visibility and cancels obsolete measurements', () => {
+  const { api, node, tick, fire, calls } = runtime('lazy-component')
+  api.__CreatePage()
+  const viewport = node('scroll-view')
+  const lazy = api.createLazyComponent({ viewport, render: () => node('item') })
+  const data = { top: 0, left: 0, width: 300, height: 200 }
+  tick(16)
+  const stale = calls.shift()
+  fire(viewport, 'layoutchange', data)
+  tick(16)
+  assert.equal(calls[0]?.el, viewport)
+  stale.reply({ code: 0, data })
+  assert.equal(calls.length, 1)
+  lazy.destroy()
+  calls.shift().reply({ code: 0, data })
+  assert.equal(calls.length, 0)
+  assert.equal(viewport.events.get('layoutchange').size, 0)
+})
+
+test('scroll coordinator skips superseded measurements and calls after teardown', () => {
+  const { api, node, calls } = runtime('scroll-coordinator')
+  api.__CreatePage()
+  const sc = api.createScrollCoordinator({
+    headers: node('header'),
+    slot: node('slot'),
+  })
+  sc.scrollIntoView(node('target'))
+  const read = calls.shift()
+  sc.scrollToTop(false)
+  assert.equal(calls.shift().name, 'setFoldExpanded')
+  read.reply({ code: 0, data: { top: 20 } })
+  assert.equal(calls.length, 0)
+  sc.destroy()
+  sc.scrollIntoView(node('target'))
+  sc.scrollToSticky()
+  assert.equal(calls.length, 0)
+})
+
+test('a popover releases detached triggers and can be opened programmatically', () => {
+  const { api, node, fire } = runtime('popover')
+  const page = api.__CreatePage()
+  const trigger = node('button')
+  const content = node('content')
+  const menu = api.createPopover(page, { trigger, content })
+  menu.update({ trigger: null })
+  fire(trigger, 'tap')
+  assert.equal(menu.isOpen(), false)
+  const next = node('next')
+  menu.update({ trigger: next })
+  fire(next, 'tap')
+  assert.equal(menu.isOpen(), true)
+  menu.destroy()
+  assert.ok(!content.parent && !next.parent)
+})
+
+test('switching tooltip positioning modes invalidates parent-relative coordinates', () => {
+  const { api, node, fire, tick, calls } = runtime('tooltip')
+  const page = api.__CreatePage()
+  const content = node('tip')
+  const tip = api.createTooltip(page, { trigger: node('trigger'), content })
+  const data = { width: 60, height: 24, top: 100, left: 120 }
+  fire(tip.element, 'layoutchange', data)
+  fire(content.parent, 'layoutchange', data)
+  assert.match(content.parent.style, /translate\(0px,34px\)/)
+  tip.update({ fixed: true })
+  tick(40)
+  while (calls.length > 0) calls.shift().reply({ code: 0, data })
+  assert.match(content.parent.style, /translate\(120px,134px\)/)
+})
+
+test('destroying a sortable during a drag releases the scroll lock exactly once', () => {
+  for (const immediate of [false, true]) {
+    const { api, node, fire, calls, jobs } = runtime('sortable')
+    api.__CreatePage()
+    const changes = []
+    const sort = api.createSortable({
+      data: ['a', 'b'],
+      itemHeight: 50,
+      scrollElement: () => node('scroll-view'),
+      renderItem: key => ({ element: node(key) }),
+      onDragChange(active) {
+        changes.push(active)
+        if (active && immediate) sort.destroy()
+      },
+    })
+    const row = sort.element.children[0]
+    fire(row, 'touchstart', { x: 0, y: 70 })
+    sort.destroy()
+    if (immediate) assert.equal(calls.length, 0)
+    for (const read of calls) {
+      read.reply({ code: 0, data: { top: 0, height: 100 } })
+    }
+    assert.deepEqual(changes, [true, false])
+    assert.equal(jobs.size, 0)
+  }
+})
+
+test('radio hit areas extend outside the row and the popover backdrop covers the viewport', () => {
+  for (const key of ['radio-group', 'radio-group-disabled']) {
+    const item = fixture(key).find(n => n.classes === 'radio-option')
+    assert.equal(item.children[0].attrs['hit-slop'].top, '8px')
+    assert.match(item.style, /overflow:visible/)
+  }
+  const menu = fixture('popover-backdrop')
+  const mask = menu.find(n => n.classes?.includes('popover-backdrop'))
+  assert.match(
+    mask.style,
+    /position:absolute;top:-100vh;left:-100vw;width:300vw;height:300vh/,
+  )
+  menu.fire(mask, 'tap')
+  assert.ok(!menu.find(n => n.classes?.includes('popover-content')))
+})
+
+test('the RTL bounce demo reverses the row without reversing native gesture coordinates', () => {
+  const demo = fixture('scroll-view-bounces-rtl')
+  const row = demo.find(n => n.classes === 'scroll-view-content')
+  assert.match(row.style, /flex-direction:row-reverse/)
+  assert.doesNotMatch(row.parent.style ?? '', /scaleX/)
+})
+
+test('a fling handed off by the sheet coasts until the next touch or teardown', () => {
+  for (const stop of ['touch', 'snap', 'close', 'destroy', 'pause', 'cancel']) {
+    let scroll = 0
+    const t = sheetGesture({
+      scrollOffset: () => scroll,
+      scrollBy: offset => {
+        scroll += offset
+      },
+    })
+    t.layout(400)
+    t.touch('start', 800)
+    t.advance(500)
+    t.touch('move', 300)
+    for (let y = 290; y >= 200; y -= 10) {
+      t.advance(16)
+      t.touch('move', y)
+    }
+    if (stop === 'pause') t.advance(180)
+    t.touch(stop === 'cancel' ? 'cancel' : 'end', 200)
+    assert.equal(Math.round(scroll), 100)
+    t.advance(300)
+    if (stop === 'pause' || stop === 'cancel') {
+      assert.equal(Math.round(scroll), 100)
+    } else assert.ok(scroll > 230 && scroll < 260)
+    if (stop === 'touch') t.touch('start', 400)
+    if (stop === 'snap') t.sheet.snapTo(1)
+    if (stop === 'close') t.sheet.close()
+    if (stop === 'destroy') t.sheet.destroy()
+    const frozen = scroll
+    t.advance(160)
+    assert.equal(scroll, frozen)
+    t.sheet.destroy()
+  }
+})
+
+test('bottom toasts enter from below even if the host measurement fails or never replies', () => {
+  for (const reply of [true, false]) {
+    const { api, node, fire, calls, tick, jobs } = runtime('toast')
+    const page = api.__CreatePage()
+    const toast = api.createToast(page, {
+      content: node('card'),
+      swipeDirection: 'bottom',
+      enterDelayFrames: 0,
+    })
+    toast.show()
+    const layer = toast.element.children[0]
+    fire(layer, 'layoutchange', { top: 720, height: 40 })
+    if (reply) calls[0].reply({ code: 1 })
+    else tick(500)
+    assert.match(layer.style, /translateY\([1-9][0-9.]*px\)/)
+    tick()
+    tick()
+    tick()
+    assert.match(layer.style, /translateY\(0px\)/)
+    if (!reply) calls[0].reply({ code: 0, data: { top: 40, height: 850 } })
+    assert.equal(jobs.size, 0)
+    toast.destroy()
+  }
+})
+
+test('imperative navigation supersedes an active swiper gesture, including its release', () => {
+  const { api, node, fire } = runtime('swiper')
+  api.__CreatePage()
+  const changed = []
+  const swiper = api.createSwiper({
+    data: ['a', 'b', 'c', 'd'],
+    itemWidth: 200,
+    renderItem: node,
+    onChange: i => changed.push(i),
+  })
+  fire(swiper.element, 'touchstart', { x: 200, y: 0 })
+  fire(swiper.element, 'touchmove', { x: 60, y: 0 })
+  swiper.swipeTo(2)
+  fire(swiper.element, 'touchmove', { x: 50, y: 0 })
+  fire(swiper.element, 'touchend', { x: 50, y: 0 })
+  assert.equal(swiper.getIndex(), 2)
+  assert.deepEqual(changed, [2])
+  swiper.destroy()
+  swiper.swipePrev()
+  assert.deepEqual(changed, [2])
+})
+
+test('draggable callbacks receive snapshots and reset cancels the current drag', () => {
+  const { api, node, fire } = runtime('draggable')
+  api.__CreatePage()
+  const corrupt = point => {
+    point.x = 1000
+  }
+  const drag = api.createDraggable({
+    content: node('card'),
+    onDragStart: corrupt,
+    onDrag: corrupt,
+    onDragEnd: corrupt,
+  })
+  fire(drag.element, 'touchstart', { x: 10, y: 20 })
+  fire(drag.element, 'touchmove', { x: 50, y: 30 })
+  assert.equal(drag.getPosition().x, 40)
+  fire(drag.element, 'touchend', { x: 50, y: 30 })
+  assert.equal(drag.getPosition().x, 40)
+  fire(drag.element, 'touchstart', { x: 10, y: 20 })
+  fire(drag.element, 'touchmove', { x: 25, y: 30 })
+  drag.reset()
+  fire(drag.element, 'touchend', { x: 25, y: 30 })
+  assert.equal(drag.getPosition().x, 0)
+  drag.destroy()
+})
+
+test('a cancelled native gesture cannot commit a slider that failed measurement', () => {
+  const { api, fire, calls } = runtime('slider')
+  api.__CreatePage()
+  let count = 0
+  const slider = api.createSlider({
+    onDragging: () => count++,
+    onValueCommit: () => assert.fail('invalid commit'),
+  })
+  fire(slider.element, 'touchstart', { x: 30, y: 0 })
+  calls.shift().reply({ code: 1 })
+  fire(slider.element, 'touchcancel')
+  assert.equal(count, 2)
+})
+
+test('destroyed tabs and pagers ignore queued imperative navigation', () => {
+  const { api, node, calls, jobs } = runtime(
+    'tab-group',
+    'view-pager',
+    'scroll-view',
+  )
+  api.__CreatePage()
+  const options = { data: ['a', 'b'], renderItem: node }
+  const pager = api.createViewPager(options)
+  const tabs = api.createTabGroup(options)
+  const scroll = api.createScrollView({ content: node('child') })
+  tabs.destroy()
+  pager.destroy()
+  scroll.destroy()
+  tabs.select(1)
+  pager.scrollToPage(1)
+  scroll.scrollTo(100)
+  assert.equal(calls.length, 0)
+  assert.equal(jobs.size, 0)
+  assert.equal(tabs.getIndex(), 0)
+})
+
+test('ScrollView demos use the new scroller and raw scroll-view demos keep their native defaults', () => {
+  for (
+    const name of [
+      'form-keyboard-aware',
+      'scroll-view',
+      'tab-group',
+      'scroll-view-inner-flex',
+    ]
+  ) {
+    const scroll = fixture(name).find(n => n.tag === 'scroll-view')
+    assert.equal(scroll.attrs['scroll-view-new-arch'], true, name)
+    assert.equal(scroll.attrs.bounces, false, name)
+  }
+  const raw = fixture('scroll-view-scroll-by').find(n =>
+    n.tag === 'scroll-view'
+  )
+  assert.notEqual(raw.attrs['scroll-view-new-arch'], true)
+  assert.equal(raw.attrs['enable-scroll'], false)
+})
+
+test('updating slider state in a change handler preserves moves and emits a single final commit', () => {
+  const { api, calls, fire } = runtime('slider')
+  api.__CreatePage()
+  const commits = []
+  const slider = api.createSlider({
+    onValueChange: next => slider.setValue(next),
+    onValueCommit: next => commits.push(next),
+  })
+  fire(slider.element, 'touchstart', { x: 25, y: 0 })
+  calls.shift().reply({ code: 0, data: { left: 0, width: 100 } })
+  fire(slider.element, 'touchmove', { x: 60, y: 0 })
+  fire(slider.element, 'touchend', { x: 90, y: 0 })
+  assert.deepEqual(commits, [.9])
+})
+
+test('a fixed overlay keeps the same native parent during measurement, placement and reopen', () => {
+  const { api, node, calls, tick } = runtime('popover')
+  const page = api.__CreatePage()
+  const content = node('menu')
+  const pop = api.createPopover(page, {
+    trigger: node('button'),
+    content,
+    fixed: true,
+  })
+  for (let i = 0; i < 2; i++) {
+    pop.show()
+    const bubble = content.parent
+    assert.match(bubble.style, /position:fixed;/)
+    assert.match(bubble.style, /visibility:hidden/)
+    tick(40)
+    while (calls.length > 0) {
+      calls.shift().reply({
+        code: 0,
+        data: { width: 120, height: 40, left: 50, top: 120 },
+      })
+    }
+    assert.match(bubble.style, /position:fixed;/)
+    assert.doesNotMatch(bubble.style, /visibility:hidden/)
+    pop.hide()
+  }
+  pop.destroy()
+})
+
+test('ScrollView follows the SDK 4.3 default and preserves explicit architecture overrides', () => {
+  for (
+    const [sdk, expected] of [['4.2.9', false], ['4.3.0', true], [
+      '4.10.0',
+      true,
+    ], ['5.0', true]]
+  ) {
+    const { api } = runtime('scroll-view')
+    api.SystemInfo.lynxSdkVersion = sdk
+    api.__CreatePage()
+    for (const enableNewArch of [undefined, true, false]) {
+      const scroll = api.createScrollView({ enableNewArch })
+      assert.equal(
+        !!scroll.element.attrs['scroll-view-new-arch'],
+        enableNewArch ?? expected,
+        sdk,
+      )
+      scroll.destroy()
+    }
+  }
+})
+
+test('Android sheet handoff uses one scroll owner without applying iOS deceleration', () => {
+  const t = fixture('sheet-gesture-scroll-view', {
+    platform: 'Android',
+    lynxSdkVersion: '4.3.0',
+  })
+  let time = 0
+  t.api.Date = { now: () => time }
+  t.click('Open Sheet')
+  time = 500
+  t.render()
+  const scroll = t.find(n => n.tag === 'scroll-view')
+  assert.equal(scroll.attrs['scroll-view-new-arch'], true)
+  const panel = t.find(n =>
+    n.style?.includes('translateY(') && n.events.has('touchstart')
+  )
+  t.fire(panel, 'layoutchange', { height: 384 })
+  t.fire(panel, 'touchstart', { x: 20, y: 700 })
+  for (const y of [260, 240, 220, 200]) {
+    time += 16
+    t.fire(panel, 'touchmove', { x: 20, y })
+  }
+  t.fire(panel, 'touchend', { x: 20, y: 200 })
+  const commands = () => t.calls.filter(c => c.name === 'scrollBy').length
+  const count = commands()
+  assert.ok(count > 0)
+  time += 100
+  t.tick(100)
+  assert.equal(commands(), count)
+  t.destroy()
+})
+
+test('SwipeAction uses the reference release curve and tracks drags without a transition', () => {
+  const { api, node, fire } = runtime('swipe-action')
+  api.__CreatePage()
+  const actionArea = node('action')
+  const action = api.createSwipeAction({
+    displayArea: node('display'),
+    actionArea,
+  })
+  fire(actionArea, 'layoutchange', { width: 150 })
+  const row = actionArea.parent
+  fire(row, 'touchstart', { x: 150, y: 0 })
+  fire(row, 'touchmove', { x: 35, y: 0 })
+  assert.match(row.style, /translateX\(-115px\).*transform 0ms/)
+  fire(row, 'touchend', { x: 35, y: 0 })
+  assert.match(
+    row.style,
+    /translateX\(-150px\).*transform 350ms cubic-bezier\(0,0,0.4,1\)/,
+  )
+  action.closeActionArea()
+  assert.match(row.style, /translateX\(0px\).*transform 350ms/)
+  action.destroy()
 })

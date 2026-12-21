@@ -4,7 +4,7 @@
 
 import '../../../../apps/examples/RadioGroup/Basic/index.css'
 import { hitSlop } from '../../../../apps/examples/RadioGroup/shared/hitSlop.ts'
-import { append, text, view } from '../../shared/elements.js'
+import { append, styled, text, view } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
 import { createRadioGroup } from '../index.js'
 
@@ -23,7 +23,10 @@ example(root => {
       }),
     ),
     renderItem: (item, node) =>
-      view('radio-option', node, text('label', item.value)),
+      styled(
+        view('radio-option', node, text('label', item.value)),
+        'overflow:visible',
+      ),
     onValueChange(value) {
       __SetClasses(root, 'demo-container luna-gradient-rose ' + value)
       group.select(value)

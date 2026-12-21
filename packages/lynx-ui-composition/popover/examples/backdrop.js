@@ -7,14 +7,19 @@ import '../../../../apps/examples/Popover/shared/EllipsisIcon/index.css'
 import '../../../../apps/examples/Popover/shared/base.css'
 import '../../../../apps/examples/Popover/Backdrop/index.css'
 import { disposeTogether } from '../../shared/demo.js'
-import { append, listen, view } from '../../shared/elements.js'
+import { append, listen, styled, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { anchorSlot, menuContent, openMenu } from '../demo.js'
 
 example(root => {
   const slot = anchorSlot()
   append(root, slot)
-  const backdrop = view('popover-backdrop ui-open')
+  // Keep the backdrop below the panel, including on hosts where a fixed
+  // element would paint over the content (lynx-ui issue #90).
+  const backdrop = styled(
+    view('popover-backdrop ui-open'),
+    'position:absolute;top:-100vh;left:-100vw;width:300vw;height:300vh',
+  )
   const menu = openMenu(
     slot,
     menuContent(

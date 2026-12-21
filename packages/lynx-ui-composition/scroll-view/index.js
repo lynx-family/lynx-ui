@@ -12,6 +12,13 @@ import {
   styled,
 } from '../shared/elements.js'
 
+function supportsNewScroller() {
+  const version = LynxRuntime.getSystemInfo()?.lynxSdkVersion
+  if (!version) return true
+  const [major, minor] = version.split('.')
+  return Number(major) > 4 || (Number(major) === 4 && Number(minor) >= 3)
+}
+
 export function createScrollView(
   {
     className,
@@ -22,6 +29,7 @@ export function createScrollView(
     onScrollToLower,
     lowerThreshold,
     enabled = true,
+    enableNewArch = supportsNewScroller(),
   } = {},
 ) {
   const horizontal = scrollOrientation === 'horizontal'
@@ -37,10 +45,16 @@ export function createScrollView(
   }
   attributes(element, {
     'scroll-orientation': scrollOrientation,
+    // Align the native scroller with lynx-ui. Demos using a raw scroll-view
+    // opt out to preserve native scrollBy and gesture handling.
+    'scroll-view-new-arch': enableNewArch || undefined,
+    'enable-new-nested': enableNewArch || undefined,
+    bounces: enableNewArch ? false : undefined,
     'lower-threshold': lowerThreshold,
   })
   setEnabled(enabled)
   append(element, ...[].concat(content))
+  let destroyed = false
   const stop = []
   if (onScroll) {
     stop.push(listen(element, 'scroll', event => onScroll(detail(event))))
@@ -51,6 +65,7 @@ export function createScrollView(
     )
   }
   function scrollTo(offset, smooth = true) {
+    if (destroyed) return
     __InvokeUIMethod(element, 'scrollTo', {
       index: 0,
       offset,
@@ -60,10 +75,14 @@ export function createScrollView(
   return {
     element,
     setEnabled(next) {
+      if (destroyed) return
       setEnabled(next)
       flush()
     },
     scrollTo,
-    destroy: () => stop.forEach(off => off()),
+    destroy() {
+      destroyed = true
+      stop.forEach(off => off())
+    },
   }
 }
