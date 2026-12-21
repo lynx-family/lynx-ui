@@ -14,6 +14,31 @@ import {
 import { afterPaint, motion, spring } from '../shared/motion.js'
 import { clamp, pan } from '../shared/pan.js'
 
+// Match the Sheet release policy in useSnapTouches and useSheetGestures.
+// A closing fling may select zero. An opening fling can recover below the
+// dismissal line. A cancelled touch always returns to an open detent.
+function releaseTarget(points, current, velocity, viewport, cancelled) {
+  const opening = velocity >= 200
+  const closing = velocity <= -200
+  const dismiss = Math.max(0, Math.min(...points) - 0.15 * viewport)
+  if (!cancelled && !opening && current <= dismiss) return -1
+  const travel = opening || closing
+    ? velocity * Math.abs(velocity) / (2 * 2000)
+    : 0
+  const target = clamp(current + travel, 0, Math.max(...points))
+  let nearest = -1
+  let distance = Infinity
+  for (let i = 0; i < points.length; i++) {
+    if ((opening || cancelled) && points[i] === 0) continue
+    const difference = Math.abs(points[i] - target)
+    if (difference < distance) {
+      nearest = i
+      distance = difference
+    }
+  }
+  return closing && (target < distance || points[nearest] === 0) ? -1 : nearest
+}
+
 export function createSheet(parent, options) {
   const {
     content,
@@ -42,7 +67,16 @@ export function createSheet(parent, options) {
   let index = initialSnap
   let openingIndex
   let destroyed = false
-  let height = 0
+  let measured = 0
+  let fitSize = 0
+  function extentAt(i) {
+    const size = sizeAt(i)
+    if (size === 'fit') return fitSize
+    return typeof size === 'number' ? size : measured
+  }
+  function largestExtent() {
+    return snapPoints.reduce((max, _, i) => Math.max(max, extentAt(i)), 0)
+  }
   // Move a single native container. On iOS painting the rounded surface
   // directly on the translating layer can leave it trailing its children.
   const surface = attributes(view(contentClass, content), { flatten: false })
@@ -54,9 +88,7 @@ export function createSheet(parent, options) {
   const positioned = options.positionerStyle
     ? styled(view('', panel), 'position:absolute;' + options.positionerStyle)
     : panel
-  let origin = 0
-  let scrollStart = 0
-  let remaining
+  let manualScroll = 0
   let dragging = false
   let snapping = false
   let revision = 0
@@ -68,28 +100,25 @@ export function createSheet(parent, options) {
   function paint(offset) {
     // Both layers follow the same progress on entry, exit and drag.
     const size = sizeAt(index)
-    const extent = typeof size === 'number' ? size : height
-    const largest = snapPoints.reduce((max, _, i) => {
-      const value = sizeAt(i)
-      return typeof value === 'number' ? Math.max(value, max) : max
-    }, extent)
-    setBackdropOpacity?.(
-      clamp((1 - offset) * (largest ? extent / largest : 1), 0, 1),
-    )
+    const extent = extentAt(index)
+    const largest = largestExtent()
     const visible = extent * (1 - offset)
+    setBackdropOpacity?.(clamp(largest ? visible / largest : 1 - offset, 0, 1))
     options.onVisibleSize?.(visible, extent, viewport)
     options.onScrollEnabled?.(
-      visible >= largest - 0.5 && remaining === undefined,
+      visible >= largest - 0.5 && !dragging,
     )
-    const fit = size === 'fit'
-    const translate = typeof size === 'number'
-      ? sign * size * offset + 'px'
+    // Keep the outer edge covered while dragging beyond a small detent or
+    // snapping down to it. Translate a full-size layer until it fits again.
+    const extended = offset < 0 && largest > extent
+    const fit = size === 'fit' && !extended
+    const length = extended ? largest : size
+    const translate = typeof length === 'number'
+      ? sign * (length - visible) + 'px'
       : sign * offset * 100 + '%'
-    const length = fit
-      ? 'max-content'
-      : (typeof size === 'number'
-        ? size + 'px'
-        : size)
+    const dimension = fit ? 'max-content' : (typeof length === 'number'
+      ? length + 'px'
+      : length)
     styled(
       surface,
       (horizontal ? 'height:100%' : 'width:100%')
@@ -97,7 +126,7 @@ export function createSheet(parent, options) {
     )
     styled(
       panel,
-      'position:absolute;' + fixed + ';' + side + ':0;' + axis + ':' + length
+      'position:absolute;' + fixed + ';' + side + ':0;' + axis + ':' + dimension
         + ';transform:' + transform + '(' + translate + ')',
     )
   }
@@ -146,7 +175,7 @@ export function createSheet(parent, options) {
       cancelEntry = undefined
       setBackdropOpacity = setOpacity
       if (phase === 'leaving' || phase === 'left') {
-        remaining = undefined
+        manualScroll = 0
         revision++
         dragging = snapping = entering = false
       }
@@ -173,8 +202,26 @@ export function createSheet(parent, options) {
     },
   })
   const off = listen(panel, 'layoutchange', event => {
-    height = detail(event)[axis]
+    measured = detail(event)[axis]
+    if (snapPoints[index] === 'fit' && slide.read()[0] >= 0) {
+      measureFit(measured)
+    }
   })
+  // The panel takes the selected percentage at expanded detents. Cache the
+  // intrinsic size separately so a return to fit can start at the old edge.
+  function measureFit(value) {
+    if (!(value > 0) || value === fitSize) return
+    fitSize = value
+    if (sheet.isOpen()) {
+      paint(slide.read()[0])
+      flush()
+    }
+  }
+  const offContent = snapPoints.includes('fit') && snapPoints.length > 1
+    ? listen(content, 'layoutchange', event => {
+      if (snapPoints[index] !== 'fit') measureFit(detail(event)[axis])
+    })
+    : undefined
   // A host can embed Lynx below a navigation bar. Use the actual
   // overlay dimensions once available, unless a pane supplied its size.
   const offViewport = listen(sheet.element, 'layoutchange', event => {
@@ -187,22 +234,16 @@ export function createSheet(parent, options) {
     flush()
   })
   function notifySnap(animated) {
-    const size = sizeAt(index)
-    options.onSnapStart?.(
-      index,
-      typeof size === 'number' ? size : height,
-      animated,
-    )
+    options.onSnapStart?.(index, extentAt(index), animated)
   }
   function completeSnap() {
     snapping = false
-    const size = sizeAt(index)
-    options.onSnapChange?.(index, typeof size === 'number' ? size : height)
+    options.onSnapChange?.(index, extentAt(index))
   }
   function snapTo(next, { animate = true } = {}) {
-    const token = ++revision
-    const previous = sizeAt(index)
     if (destroyed || !Number.isFinite(next)) return
+    const token = ++revision
+    const previous = extentAt(index)
     index = clamp(Math.trunc(next), 0, snapPoints.length - 1)
     if (!sheet.isOpen()) {
       if (index !== initialSnap) notifySnap(animate)
@@ -214,93 +255,101 @@ export function createSheet(parent, options) {
     }
     entering = false
     dragging = false
+    manualScroll = 0
     snapping = true
     notifySnap(animate)
     if (token !== revision) return
     // Keep the visible edge continuous when switching detents.
-    const size = sizeAt(index)
-    const visible = (1 - slide.read()[0])
-      * (typeof previous === 'number' ? previous : height)
-    if (animate && typeof size === 'number' && size > 0 && visible > 0) {
+    const size = extentAt(index)
+    const visible = (1 - slide.read()[0]) * previous
+    if (animate && size > 0 && duration && Math.abs(visible - size) > 0.01) {
       slide.set([1 - visible / size])
-    } else paint(slide.read()[0])
-    if (animate) settle(0, true, completeSnap)
-    else slide.set([0], 0, undefined, completeSnap)
+      settle(0, true, completeSnap)
+    } else slide.set([0], 0, undefined, completeSnap)
     flush()
   }
-  // Until release the same pointer drives scrollBy. Letting native
-  // scrolling take it as well would apply the remaining drag twice.
-  function releaseScroll() {
-    if (remaining === undefined) return
-    remaining = undefined
-    options.onScrollEnabled?.(true)
-    flush()
+  let mainAxis
+  let lastDistance
+  let scrollStart
+  let sampleTime
+  let velocity
+  function finishDrag(cancelled) {
+    if (!dragging || !sheet.isOpen()) return
+    dragging = false
+    manualScroll = 0
+    const current = extentAt(index) * (1 - slide.read()[0])
+    const speed = cancelled || Date.now() - sampleTime > 80 ? 0 : velocity
+    const target = releaseTarget(
+      snapPoints.map((_, i) => extentAt(i)),
+      current,
+      speed,
+      viewport,
+      cancelled,
+    )
+    if (target < 0) sheet.hide()
+    else snapTo(target)
   }
   const stop = pan(panel, {
     start() {
+      mainAxis = undefined
+      lastDistance = 0
       scrollStart = Math.max(0, options.scrollOffset?.() ?? 0)
-      remaining = undefined
-      dragging = false
+      sampleTime = Date.now()
+      velocity = 0
     },
     move(point) {
       if (!sheet.isOpen()) return
-      const dy = movement(point) - scrollStart
-      if (remaining !== undefined) {
-        options.scrollBy(remaining - dy)
-        remaining = dy
-        return
+      const distance = movement(point)
+      if (mainAxis === undefined) {
+        const cross = horizontal ? point.dy : point.dx
+        if (Math.max(Math.abs(cross), Math.abs(distance)) < 3) return
+        mainAxis = Math.abs(distance) >= Math.abs(cross)
       }
-      if (options.scrollOffset?.() > 0) return
-      if (
-        options.scrollBy && index === snapPoints.length - 1 && dy <= 0
-        && !dragging
-      ) return
-      if (height <= 0) return
-      // A tap on a nested control must not stop or restart a running snap.
+      if (!mainAxis) return
+      const extent = extentAt(index)
+      if (!(extent > 0)) return
+      const largest = largestExtent()
+      const current = extent * (1 - slide.read()[0])
+      let delta = lastDistance - distance
+      lastDistance = distance
       if (!dragging) {
-        if (Math.abs(dy) < 2) return
+        const scroll = Math.max(0, options.scrollOffset?.() ?? 0)
+        if (scroll > 0) {
+          scrollStart = scroll
+          return
+        }
+        if (scrollStart > 0) delta = Math.min(0, delta + scrollStart)
+        if (!delta || (options.scrollBy && current >= largest && delta > 0)) {
+          scrollStart = 0
+          return
+        }
         revision++
         snapping = entering = false
         dragging = true
         slide.stop()
-        origin = slide.read()[0]
         options.onDragStart?.()
         if (!dragging) return
       }
-      const largest = sizeAt(snapPoints.length - 1)
-      const min = typeof largest === 'number'
-        ? Math.min(0, 1 - largest / height)
-        : 0
-      // Transfer the unconsumed part of a continuous drag to the inner
-      // scroller when the sheet reaches its largest detent.
-      if (options.scrollBy && min < 0 && origin + dy / height <= min) {
-        remaining = (min - origin) * height
-        snapTo(snapPoints.length - 1, { animate: false })
-        options.scrollBy(remaining - dy)
-        remaining = dy
-        return
+      // Keep native scrolling disabled for the rest of this touch. Account
+      // for pending scrollBy commands even before their scroll events arrive.
+      const desired = current + delta + manualScroll
+      const visible = clamp(desired, 0, largest)
+      if (options.scrollBy) {
+        const before = manualScroll
+        manualScroll = Math.max(0, desired - largest)
+        const amount = manualScroll - before
+        if (Math.abs(amount) > 1e-6) options.scrollBy(amount)
       }
-      slide.set([clamp(origin + dy / height, min, 1)])
+      const now = Date.now()
+      if (now > sampleTime) {
+        velocity = 1000 * (visible - current) / (now - sampleTime)
+      }
+      sampleTime = now
+      slide.set([1 - visible / extent])
       flush()
     },
-    end(point) {
-      releaseScroll()
-      if (!dragging || !sheet.isOpen()) return
-      const dy = options.scrollOffset?.() > 0
-        ? 0
-        : movement(point) - scrollStart
-      dragging = false
-      if (dy > Math.max(48, height / 4) && index === 0) sheet.hide()
-      else snapTo(index + (Math.abs(dy) > 48 ? -Math.sign(dy) : 0))
-    },
-    cancel() {
-      releaseScroll()
-      if (!dragging) return
-      dragging = false
-      paint(slide.read()[0])
-      settle(0, true)
-      flush()
-    },
+    end: () => finishDrag(false),
+    cancel: () => finishDrag(true),
   })
   return {
     ...sheet,
@@ -323,6 +372,7 @@ export function createSheet(parent, options) {
       if (destroyed) return
       destroyed = true
       offViewport()
+      offContent?.()
       cancelEntry?.()
       slide.stop()
       off()

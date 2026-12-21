@@ -54,7 +54,28 @@ example(root => {
     'fixed-actions',
     closeButton('Continue', () => sheet.close()),
   )
+  // Move a separate native layer so the border stays with the button on iOS.
+  const footerLayer = view('', footer)
+  __SetAttribute(footerLayer, 'flatten', false)
+  __SetAttribute(footerLayer, 'implicit-animation', false)
+  let footerHeight
+  let visible = 0
+  function positionFooter() {
+    const top = footerHeight == null
+      ? '100vh'
+      : Math.max(0, visible - footerHeight) + 'px'
+    styled(
+      footerLayer,
+      'position:absolute;left:0;top:0;width:100%;transition:none;transform:translateY('
+        + top
+        + ')',
+    )
+  }
   const sheet = panel(root, {
+    onVisibleSize(size) {
+      visible = size
+      positionFooter()
+    },
     scroll,
     snapPoints: ['55%', '90%'],
     contentClass: 'sheet-content payment-sheet',
@@ -73,16 +94,16 @@ example(root => {
         'gesture-controls payment-controls',
       ),
       scroll.element,
-      footer,
+      footerLayer,
     ],
   })
-  let last
   return disposeTogether(
     sheet,
     listen(footer, 'layoutchange', event => {
       const { height } = detail(event)
-      if (last === height) return
-      last = height
+      if (footerHeight === height) return
+      footerHeight = height
+      positionFooter()
       styled(scroll.element, 'margin-bottom:' + height + 'px')
       flush()
     }),

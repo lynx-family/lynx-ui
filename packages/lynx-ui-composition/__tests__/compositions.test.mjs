@@ -1666,6 +1666,256 @@ test('swiper size changes update the viewport and appends preserve the selected 
   assert.match(viewport().style, /width:350px/)
 })
 
+function sheetGesture(options = {}) {
+  const { api, node, fire, tick } = runtime('sheet')
+  let now = 0
+  api.Date = { now: () => now }
+  const snaps = []
+  const sheet = api.createSheet(api.__CreatePage(), {
+    content: node('content'),
+    viewportSize: 1000,
+    snapPoints: [400, 600, 900],
+    duration: 0,
+    onSnapChange: i => snaps.push(i),
+    ...options,
+  })
+  const panel = sheet.element.children[1]
+  function advance(ms) {
+    now += ms
+    tick(ms)
+  }
+  function touch(type, y, x = 0) {
+    fire(panel, 'touch' + type, { x, y })
+  }
+  sheet.open()
+  advance(16)
+  advance(16)
+  advance(500)
+  snaps.length = 0
+  return {
+    sheet,
+    panel,
+    snaps,
+    touch,
+    advance,
+    layout: height => fire(panel, 'layoutchange', { height, width: height }),
+  }
+}
+
+test('a slow sheet drag settles at the nearest detent across multiple stops', () => {
+  const t = sheetGesture()
+  t.layout(400)
+  t.touch('start', 800)
+  t.touch('move', 320)
+  t.advance(500)
+  t.touch('end', 320)
+  assert.deepEqual(t.snaps, [2])
+  t.layout(900)
+  t.touch('start', 100)
+  t.touch('move', 178)
+  t.advance(500)
+  t.touch('end', 178)
+  assert.deepEqual(t.snaps, [2, 2])
+  t.sheet.destroy()
+})
+
+test('sheet projects recent velocity, discards stale motion and allows a closing fling', () => {
+  for (const pause of [0, 500]) {
+    const t = sheetGesture()
+    t.layout(400)
+    t.touch('start', 800)
+    t.touch('move', 780)
+    t.advance(20)
+    t.touch('move', 750)
+    t.advance(pause)
+    t.touch('end', 750)
+    assert.deepEqual(t.snaps, [pause ? 0 : 2])
+    t.layout(pause ? 400 : 900)
+    t.touch('start', 100)
+    t.touch('move', 110)
+    t.advance(20)
+    t.touch('move', 160)
+    t.touch('end', 160)
+    assert.equal(t.sheet.isOpen(), false)
+    t.sheet.destroy()
+  }
+})
+
+test('a cross-axis pan stays with the child for the entire touch on either axis', () => {
+  for (const side of ['bottom', 'right']) {
+    const t = sheetGesture({ side })
+    t.layout(400)
+    const before = t.panel.style
+    const move = (x, y) =>
+      side === 'bottom' ? t.touch('move', y, x) : t.touch('move', x, y)
+    t.touch('start', 0)
+    move(220, -54)
+    move(60, -200)
+    t.touch('end', -200, -200)
+    assert.equal(t.panel.style, before)
+    assert.deepEqual(t.snaps, [])
+    t.sheet.destroy()
+  }
+})
+
+test('one drag can expand the sheet, scroll, return to the top and collapse', () => {
+  let scroll = 0
+  const amounts = []
+  const t = sheetGesture({
+    snapPoints: [350, 650, 900],
+    scrollOffset: () => scroll,
+    scrollBy(amount) {
+      amounts.push(Math.round(amount))
+      scroll = Math.max(0, scroll + amount)
+    },
+  })
+  t.layout(350)
+  t.touch('start', 820)
+  t.touch('move', 170)
+  t.layout(900)
+  t.touch('move', 270)
+  t.touch('move', 520)
+  t.touch('end', 520)
+  assert.deepEqual(amounts, [100, -100])
+  assert.deepEqual(t.snaps, [1])
+  t.sheet.destroy()
+})
+
+test('a reversal splits a single move at the scroll boundary without waiting for a scroll event', () => {
+  const amounts = []
+  const t = sheetGesture({
+    scrollOffset: () => 0,
+    scrollBy: n => amounts.push(Math.round(n)),
+  })
+  t.layout(400)
+  t.touch('start', 800)
+  t.touch('move', 200)
+  t.touch('move', 600)
+  t.touch('end', 600)
+  assert.deepEqual(amounts, [100, -100])
+  assert.deepEqual(t.snaps, [1])
+  t.sheet.destroy()
+})
+
+test('returning to fit keeps the visible edge continuous and tracks new measurements', () => {
+  const t = sheetGesture({
+    snapPoints: ['fit', '80%'],
+    duration: 420,
+    snapAnimation: { type: 'tween', duration: 200 },
+  })
+  for (const fit of [240, 360]) {
+    t.layout(fit)
+    t.sheet.snapTo(1, { animate: false })
+    t.layout(800)
+    t.sheet.snapTo(0)
+    assert.match(t.sheet.backdrop.style, /opacity:1$/)
+    t.advance(100)
+    const opacity = Number(t.sheet.backdrop.style.split('opacity:')[1])
+    assert.ok(Math.abs(opacity - (800 + fit) / 1600) < 0.001)
+    t.advance(100)
+    assert.match(t.panel.style, /height:max-content/)
+    assert.equal(Number(t.sheet.backdrop.style.split('opacity:')[1]), fit / 800)
+  }
+  t.sheet.destroy()
+})
+
+test('a cancelled drag or opening fling recovers from the dismiss zone', () => {
+  for (const cancelled of [true, false]) {
+    const t = sheetGesture()
+    t.touch('start', 100)
+    t.touch('move', 420)
+    t.advance(20)
+    if (!cancelled) t.touch('move', 414)
+    t.touch(cancelled ? 'cancel' : 'end', 414)
+    assert.equal(t.sheet.isOpen(), true)
+    assert.deepEqual(t.snaps, [0])
+    t.sheet.destroy()
+  }
+})
+
+test('taking over a tween uses the painted position and cancels its stale completion', () => {
+  const t = sheetGesture({
+    duration: 420,
+    snapAnimation: { type: 'tween', duration: 200 },
+  })
+  t.sheet.snapTo(2)
+  t.advance(100)
+  t.touch('start', 100)
+  t.touch('move', 150)
+  t.touch('end', 150)
+  t.advance(300)
+  assert.deepEqual(t.snaps, [1])
+  assert.match(t.panel.style, /height:600px;transform:translateY\(0px\)/)
+  t.sheet.destroy()
+})
+
+test('a native scroll reaching the top gives only the unconsumed delta to the sheet', () => {
+  let scroll = 120
+  const t = sheetGesture({
+    initialSnap: 2,
+    scrollOffset: () => scroll,
+    scrollBy: () => assert.fail('native scroll already consumed this movement'),
+  })
+  t.touch('start', 100)
+  scroll = 70
+  t.touch('move', 150)
+  scroll = 0
+  t.touch('move', 260)
+  assert.match(t.panel.style, /translateY\(40px\)/)
+  t.touch('end', 260)
+  assert.deepEqual(t.snaps, [2])
+  t.sheet.destroy()
+})
+
+test('sheet footer stays at the visible edge while the panel expands', () => {
+  const t = fixture('sheet-gesture-fixed-footer')
+  let time = 0
+  t.api.Date = { now: () => time }
+  t.click('Choose a payment method')
+  time = 500
+  t.render()
+  const footer = t.find(n => n.classes === 'fixed-actions')
+  const panel = t.find(n =>
+    n.events.has('touchstart') && n.style?.includes('translateY(')
+  )
+  t.fire(footer, 'layoutchange', { height: 96 })
+  t.fire(panel, 'touchstart', { x: 80, y: 500 })
+  t.fire(panel, 'touchmove', { x: 80, y: 350 })
+  const y = Number(/translateY\(([-.\d]+)px\)/.exec(footer.parent.style)[1])
+  assert.ok(Math.abs(y + 96 - (852 * 0.55 + 150)) < 0.01)
+  t.destroy()
+})
+
+test('a scrolled list only blocks a drag originating inside the scroller', () => {
+  const t = fixture('sheet-gesture-list')
+  let now = 0
+  t.api.Date = { now: () => now }
+  t.click('Open Sheet')
+  now = 500
+  t.render()
+  t.click('90%')
+  now += 2500
+  t.render()
+  const list = t.find(n => n.tag === 'list')
+  const content = t.find(n => n.classes === 'gesture-sheet-inner')
+  const panel = t.find(n =>
+    n.events.has('touchstart') && n.style?.includes('translateY(')
+  )
+  t.fire(list, 'scroll', { scrollTop: 100 })
+  const before = panel.style
+  for (const inList of [true, false]) {
+    const start = { x: 80, y: 110 }
+    // Deliver the capture and bubble phases in native order.
+    t.fire(content, 'touchstart', start)
+    if (inList) t.fire(list, 'touchstart', start)
+    t.fire(panel, 'touchstart', start)
+    t.fire(panel, 'touchmove', { x: 80, y: 310 })
+    assert.equal(panel.style === before, inList)
+    t.fire(panel, 'touchend', { x: 80, y: 310 })
+  }
+  t.destroy()
+})
+
 test('sheet gestures respect the scroll position of both native scroll containers', () => {
   for (const kind of ['scroll-view', 'list']) {
     const t = fixture('sheet-gesture-' + kind)
@@ -1697,12 +1947,18 @@ test('sheet gestures respect the scroll position of both native scroll container
       t.calls.some(call => call.name === 'scrollBy' && call.params.offset > 0),
     )
     assert.equal(scroll.attrs['enable-scroll'], false)
-    if (kind === 'scroll-view') {
+    if (kind === 'list') {
+      assert.equal(scroll.attrs['user-interaction-enabled'], false)
+    } else {
+      assert.equal(scroll.attrs['user-interaction-enabled'], undefined)
       assert.equal(scroll.attrs['scroll-orientation'], 'vertical')
       assert.notEqual(scroll.attrs['scroll-y'], false)
     }
     t.fire(panel, 'touchend', { x: 0, y: 10 })
     assert.equal(scroll.attrs['enable-scroll'], true)
+    if (kind === 'list') {
+      assert.equal(scroll.attrs['user-interaction-enabled'], true)
+    }
     t.destroy()
   }
 })

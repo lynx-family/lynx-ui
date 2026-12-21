@@ -43,10 +43,18 @@ export function panel(
     + innerStyle
   const content = styled(view(innerClass, ...nodes), style)
   let offset = 0
+  let fromScroll = true
   let enabled
   const listeners = []
   if (scroll) {
     listeners.push(
+      // A scrolled list must not block dragging the handle or header.
+      listen(content, 'touchstart', () => {
+        fromScroll = false
+      }, { capture: true }),
+      listen(scroll.element, 'touchstart', () => {
+        fromScroll = true
+      }),
       listen(scroll.element, 'scroll', event => {
         const data = detail(event)
         offset = data.scrollTop ?? data.scrollLeft ?? 0
@@ -62,7 +70,7 @@ export function panel(
     contentClass: 'sheet-content',
     content,
     ...options,
-    scrollOffset: () => offset,
+    scrollOffset: () => fromScroll ? offset : 0,
     scrollBy: scroll
       ? amount =>
         __InvokeUIMethod(
@@ -79,6 +87,11 @@ export function panel(
       attributes(scroll.element, {
         'block-native-event': !active,
         'enable-scroll': active,
+        // Keep this touch on the panel when a list recycles the row that
+        // was under the finger. Other scrollers can contain live controls.
+        'user-interaction-enabled': __GetTag(scroll.element) === 'list'
+          ? active
+          : undefined,
       })
     },
   })
