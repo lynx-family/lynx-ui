@@ -3,10 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ViewPager/Showcase/index.css'
+import { followHeight } from './shared/demo.js'
 import { pages } from '../../../../apps/examples/ViewPager/Showcase/data.ts'
 import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { followHeight } from '../demo.js'
 import { createViewPager } from '../index.js'
 
 example(root => {

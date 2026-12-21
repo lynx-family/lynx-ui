@@ -110,7 +110,7 @@ for (const [name, entry] of Object.entries(pages)) {
     config.content = [
       resolve(folder, 'examples/*.js'),
       '!' + resolve(folder, 'examples/basic.js'),
-      resolve(folder, 'demo.js'),
+      resolve(folder, 'examples/shared/**/*.js'),
     ]
     const compiled = await postcss([tailwind(config)]).process(styles, {
       from: undefined,

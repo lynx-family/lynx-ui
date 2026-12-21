@@ -3,10 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/Switch/BasicTailwind/index.css'
-import { disposeTogether } from '../../shared/demo.js'
+import { cardClass, styledSwitch } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { cardClass, styledSwitch } from '../demo.js'
 
 example(root => {
   __SetClasses(

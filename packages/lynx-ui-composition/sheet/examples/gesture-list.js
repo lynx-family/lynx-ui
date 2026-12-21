@@ -7,10 +7,10 @@ import '../../../../apps/examples/Sheet/shared/SnapButton/index.css'
 import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/GestureList/index.css'
+import { gestureControls, panel, trigger } from './shared/demo.js'
 import { createList } from '../../list/index.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { gestureControls, panel, trigger } from '../demo.js'
 
 example(root => {
   append(

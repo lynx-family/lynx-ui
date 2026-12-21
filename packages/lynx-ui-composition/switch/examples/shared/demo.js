@@ -2,9 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { hitSlop } from '../../../apps/examples/Switch/shared/hitSlop.ts'
-
-import { createSwitch } from './index.js'
+import { hitSlop } from '../../../../../apps/examples/Switch/shared/hitSlop.ts'
+import { createSwitch } from '../../index.js'
 
 export const cardClass =
   'flex flex-col gap-[24px] px-[48px] py-[64px] rounded-[16px] overflow-hidden text-content bg-canvas'

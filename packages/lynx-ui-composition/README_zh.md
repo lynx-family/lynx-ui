@@ -23,7 +23,9 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
 
-构建脚本自动扫描 `examples/` 目录下的每个 `.js` 文件。共用辅助函数放在该目录之外。[Slider 基础示例](slider/examples/basic.js) 生成 `dist/slider.lynxml`，[PriceRange](slider/examples/price-range.js) 生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 保留原有的 `dist/common-pre-commit-hook.lynxml` 路径。
+构建脚本只把各组件 `examples/` 目录第一层的 `.js` 文件作为页面入口。[Slider 基础示例](slider/examples/basic.js) 生成 `dist/slider.lynxml`，[PriceRange](slider/examples/price-range.js) 生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 保留原有的 `dist/common-pre-commit-hook.lynxml` 路径。
+
+单个组件的示例辅助文件放在该组件的 `examples/shared/` 下，例如 [Sheet 的 demo.js](sheet/examples/shared/demo.js)。跨组件复用的示例辅助文件放在[工作区根目录的 `examples/shared/`](examples/shared/)。这些文件不会单独生成页面。
 
 页面直接调用组合函数，复用 `apps/examples` 的样式、数据和工具函数。构建时会拒绝 JSX、TSX 和 React 依赖。生成的 LynXML 内嵌页面脚本和样式，键盘避让和延迟挂载还会使用后台运行时。请在原生宿主中对照 ReactLynx 示例检查手势、动画和列表回收。
 

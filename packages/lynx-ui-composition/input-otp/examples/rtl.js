@@ -5,9 +5,9 @@
 
 import '../../../../apps/examples/InputOTP/shared/base.css'
 import '../../../../apps/examples/InputOTP/RTL/index.css'
+import { codeField } from './shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { codeField } from '../demo.js'
 
 example(root => {
   __SetClasses(root, 'demo-container rtl lunaris-dark')

@@ -3,10 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 // cspell:words FEEDLISTRTL
 
-import { createList } from '../list/index.js'
-import { bounceEdges, bounceTag } from '../shared/bounce.js'
-import { disposeTogether } from '../shared/demo.js'
-import { append, text, view } from '../shared/elements.js'
+import { bounceEdges, bounceTag } from '../../../examples/shared/bounce.js'
+import { disposeTogether } from '../../../examples/shared/demo.js'
+import { createList } from '../../../list/index.js'
+import { append, text, view } from '../../../shared/elements.js'
 
 export function horizontalFeed(root, rtl) {
   if (rtl) __AddClass(root, 'rtl-scope')

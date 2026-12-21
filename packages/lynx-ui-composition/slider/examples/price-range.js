@@ -4,6 +4,7 @@
 
 import '../../../../apps/examples/Slider/shared/base.css'
 import '../../../../apps/examples/Slider/PriceRange/index.css'
+import { choices } from './shared/demo.js'
 import {
   INITIAL_RANGE,
   MAX_PRICE,
@@ -22,7 +23,6 @@ import {
   view,
 } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { choices } from '../demo.js'
 import { createSlider } from '../index.js'
 
 example(root => {

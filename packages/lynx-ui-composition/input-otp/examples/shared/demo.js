@@ -2,10 +2,15 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { replaceChildren } from '../shared/demo.js'
-import { append, setText, text, variants, view } from '../shared/elements.js'
-
-import { createInputOTP } from './index.js'
+import { replaceChildren } from '../../../examples/shared/demo.js'
+import {
+  append,
+  setText,
+  text,
+  variants,
+  view,
+} from '../../../shared/elements.js'
+import { createInputOTP } from '../../index.js'
 
 // Keep the native editor mounted while the visible slots change.
 export function codeField({ grouped, masked, showState, ...options } = {}) {

@@ -5,10 +5,10 @@
 import '../../../../apps/examples/Swiper/Common/Card/styles.css'
 import '../../../../apps/examples/Swiper/Common/Indicator/styles.css'
 import '../../../../apps/examples/Swiper/Common/Demo/styles.css'
+import { carousel, edgeLabel, slideCard, viewportWidth } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createLazyComponent } from '../../lazy-component/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import { example } from '../../shared/example.js'
-import { carousel, edgeLabel, slideCard, viewportWidth } from '../demo.js'
 
 example(root => {
   const lazy = []

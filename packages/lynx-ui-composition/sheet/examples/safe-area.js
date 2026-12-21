@@ -5,7 +5,9 @@
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/SafeArea/index.css'
-import { action } from '../../shared/demo.js'
+import { scrollArea } from './shared/demo.js'
+import { chapters, insetBody, surfacePanel } from './shared/surface.js'
+import { action } from '../../examples/shared/demo.js'
 import {
   append,
   attributes,
@@ -14,8 +16,6 @@ import {
   view,
 } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { scrollArea } from '../demo.js'
-import { chapters, insetBody, surfacePanel } from '../surface.js'
 
 example(root => {
   __SetClasses(root, 'demo-container luna-light')

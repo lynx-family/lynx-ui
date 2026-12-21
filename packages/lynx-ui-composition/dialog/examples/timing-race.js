@@ -4,7 +4,11 @@
 
 import '../../../../apps/examples/Dialog/TimingRace/index.css'
 import { createButton } from '../../button/index.js'
-import { action, disposeTogether, replaceChildren } from '../../shared/demo.js'
+import {
+  action,
+  disposeTogether,
+  replaceChildren,
+} from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createDialog } from '../index.js'

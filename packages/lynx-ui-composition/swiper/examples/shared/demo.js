@@ -2,8 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { createButton } from '../button/index.js'
-import { replaceChildren, screenSize } from '../shared/demo.js'
+import { createButton } from '../../../button/index.js'
+import { replaceChildren, screenSize } from '../../../examples/shared/demo.js'
 import {
   append,
   flush,
@@ -11,10 +11,9 @@ import {
   styled,
   text,
   view,
-} from '../shared/elements.js'
-import { clamp } from '../shared/pan.js'
-
-import { createSwiper } from './index.js'
+} from '../../../shared/elements.js'
+import { clamp } from '../../../shared/pan.js'
+import { createSwiper } from '../../index.js'
 
 export function viewportWidth(padding = 32) {
   return (LynxRuntime.getGlobalProps().screenWidth ?? screenSize().width)

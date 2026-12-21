@@ -4,7 +4,7 @@
 
 import '../../../../apps/examples/DeferredComponent/shared/base.css'
 import { createButton } from '../../button/index.js'
-import { action, disposeTogether } from '../../shared/demo.js'
+import { action, disposeTogether } from '../../examples/shared/demo.js'
 import {
   append,
   attributes,

@@ -4,13 +4,13 @@
 
 import '../../../../apps/examples/ViewPager/shared/gradients.css'
 import '../../../../apps/examples/ViewPager/NestedList/index.css'
+import { selectIndicator } from './shared/demo.js'
 import { sections } from '../../../../apps/examples/ViewPager/NestedList/data.ts'
 import { createButton } from '../../button/index.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createList } from '../../list/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import { append, detail, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { selectIndicator } from '../demo.js'
 import { createViewPager } from '../index.js'
 
 example(root => {

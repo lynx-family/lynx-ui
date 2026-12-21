@@ -7,9 +7,9 @@ import '../../../../apps/examples/Sheet/shared/SnapButton/index.css'
 import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/GestureScrollView/index.css'
+import { gestureControls, panel, scrollArea, trigger } from './shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { gestureControls, panel, scrollArea, trigger } from '../demo.js'
 
 example(root => {
   append(

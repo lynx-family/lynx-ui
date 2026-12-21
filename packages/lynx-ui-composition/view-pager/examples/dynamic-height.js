@@ -4,10 +4,10 @@
 
 import '../../../../apps/examples/ViewPager/shared/gradients.css'
 import '../../../../apps/examples/ViewPager/DynamicHeight/index.css'
+import { followHeight } from './shared/demo.js'
 import { pages } from '../../../../apps/examples/ViewPager/DynamicHeight/data.ts'
 import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { followHeight } from '../demo.js'
 import { createViewPager } from '../index.js'
 
 example(root => {

@@ -5,7 +5,7 @@
 import '../../../../apps/examples/RadioGroup/Disabled/index.css'
 import { hitSlop } from '../../../../apps/examples/RadioGroup/shared/hitSlop.ts'
 import { createButton } from '../../button/index.js'
-import { replaceChildren } from '../../shared/demo.js'
+import { replaceChildren } from '../../examples/shared/demo.js'
 import {
   append,
   flush,

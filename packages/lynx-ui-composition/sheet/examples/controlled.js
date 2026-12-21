@@ -7,10 +7,10 @@ import '../../../../apps/examples/Sheet/shared/SnapButton/index.css'
 import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/Controlled/index.css'
+import { closeButton, panel, snap } from './shared/demo.js'
 import { createButton } from '../../button/index.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { closeButton, panel, snap } from '../demo.js'
 
 example(root => {
   const status = text('subtitle-text', 'show: false')

@@ -8,11 +8,16 @@ import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/FloatingFit/index.css'
+import {
+  insetBody,
+  launch,
+  surfaceAction,
+  surfacePanel,
+} from './shared/surface.js'
 import { createButton } from '../../button/index.js'
-import { replaceChildren } from '../../shared/demo.js'
+import { replaceChildren } from '../../examples/shared/demo.js'
 import { flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { insetBody, launch, surfaceAction, surfacePanel } from '../surface.js'
 
 example(root => {
   launch(

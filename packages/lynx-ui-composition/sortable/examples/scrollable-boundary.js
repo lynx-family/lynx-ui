@@ -6,11 +6,11 @@ import '../../../../apps/examples/Sortable/shared/base.css'
 import '../../../../apps/examples/Sortable/shared/palette.css'
 import '../../../../apps/examples/Sortable/shared/scroll-boundary.css'
 import '../../../../apps/examples/Sortable/ScrollableBoundary/index.css'
+import { scrollButtons, sortableRows } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createScrollView } from '../../scroll-view/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import { append } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { scrollButtons, sortableRows } from '../demo.js'
 
 example(root => {
   const scroll = createScrollView({

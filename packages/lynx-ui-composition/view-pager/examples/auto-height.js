@@ -4,11 +4,11 @@
 
 import '../../../../apps/examples/ViewPager/shared/gradients.css'
 import '../../../../apps/examples/ViewPager/AutoHeight/index.css'
+import { selectIndicator } from './shared/demo.js'
 import { stories } from '../../../../apps/examples/ViewPager/AutoHeight/data.ts'
 import { createButton } from '../../button/index.js'
 import { append, detail, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { selectIndicator } from '../demo.js'
 import { createViewPager } from '../index.js'
 
 example(root => {

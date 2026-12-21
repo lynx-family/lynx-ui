@@ -6,11 +6,11 @@ import '../../../../apps/examples/Popover/shared/OptionsMenu/index.css'
 import '../../../../apps/examples/Popover/shared/EllipsisIcon/index.css'
 import '../../../../apps/examples/Popover/shared/base.css'
 import '../../../../apps/examples/Popover/Controlled/index.css'
-import { disposeTogether } from '../../shared/demo.js'
+import { anchorSlot, ellipsis, menuContent } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createTooltip } from '../../tooltip/index.js'
-import { anchorSlot, ellipsis, menuContent } from '../demo.js'
 
 example(root => {
   const slot = anchorSlot()

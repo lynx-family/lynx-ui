@@ -5,7 +5,7 @@
 import '../../../../apps/examples/Checkbox/shared/Checkmark/index.css'
 import '../../../../apps/examples/Checkbox/Indeterminate/index.css'
 import { hitSlop } from '../../../../apps/examples/Checkbox/shared/hitSlop.ts'
-import { disposeTogether } from '../../shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, text, view } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
 import { createCheckbox } from '../index.js'

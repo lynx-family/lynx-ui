@@ -2,8 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { createScrollView } from '../scroll-view/index.js'
-import { action } from '../shared/demo.js'
+import { action } from '../../../examples/shared/demo.js'
+import { createScrollView } from '../../../scroll-view/index.js'
 import {
   append,
   attributes,
@@ -11,9 +11,8 @@ import {
   listen,
   styled,
   view,
-} from '../shared/elements.js'
-
-import { createSheet } from './index.js'
+} from '../../../shared/elements.js'
+import { createSheet } from '../../index.js'
 
 export function trigger(label, open) {
   return action('trigger-button', 'trigger-button-text', label, open)

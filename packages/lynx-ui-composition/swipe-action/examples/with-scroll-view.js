@@ -4,8 +4,8 @@
 // cspell:words LYNXUISWIPAC
 
 import '../../../../apps/examples/SwipeAction/WithScrollView/index.css'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createScrollView } from '../../scroll-view/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import { append, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createSwipeAction } from '../index.js'

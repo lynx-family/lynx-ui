@@ -2,8 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { append, attributes, pageId, text } from './elements.js'
-import { createButton } from '../button/index.js'
+import { createButton } from '../../button/index.js'
+import { append, attributes, pageId, text } from '../../shared/elements.js'
 
 // Helpers for example pages. Ownership stays with the page that creates a node.
 export function action(className, labelClass, label, onClick) {

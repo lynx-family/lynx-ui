@@ -3,8 +3,9 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollCoordinator/shared/base.css'
+import { collection, refreshArea, storyList } from './shared/demo.js'
 import { createButton } from '../../button/index.js'
-import { action, disposeTogether } from '../../shared/demo.js'
+import { action, disposeTogether } from '../../examples/shared/demo.js'
 import {
   append,
   attributes,
@@ -14,7 +15,6 @@ import {
   view,
 } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { collection, refreshArea, storyList } from '../demo.js'
 
 example(root => {
   const list = storyList('collection-list', false)

@@ -7,9 +7,9 @@ import '../../../../apps/examples/Sheet/shared/SnapButton/index.css'
 import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/Imperative/index.css'
+import { closeButton, panel, snap, trigger } from './shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { closeButton, panel, snap, trigger } from '../demo.js'
 
 example(root => {
   append(

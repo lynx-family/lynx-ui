@@ -8,9 +8,9 @@ import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/SurfaceRef/index.css'
+import { launch, surfaceAction, surfacePanel } from './shared/surface.js'
 import { text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { launch, surfaceAction, surfacePanel } from '../surface.js'
 
 example(root => {
   launch(root, 'A custom width spring', null, 'Open panel', () => sheet.open())

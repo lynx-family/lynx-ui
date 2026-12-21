@@ -4,11 +4,11 @@
 
 import '../../../../apps/examples/Popover/shared/base.css'
 import '../../../../apps/examples/Popover/Motion/index.css'
-import { bubbleMotion } from '../../shared/bubble-motion.js'
-import { disposeTogether } from '../../shared/demo.js'
+import { anchorSlot } from './shared/demo.js'
+import { bubbleMotion } from '../../examples/shared/bubble-motion.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { anchorSlot } from '../demo.js'
 import { createPopover } from '../index.js'
 
 example(root => {

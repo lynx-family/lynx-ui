@@ -2,8 +2,15 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { detail, flush, listen, styled, text, view } from './elements.js'
-import { pan } from './pan.js'
+import {
+  detail,
+  flush,
+  listen,
+  styled,
+  text,
+  view,
+} from '../../shared/elements.js'
+import { pan } from '../../shared/pan.js'
 
 // Keep edge content outside the scrolling viewport. The native scroll view
 // still owns all in-range movement, including momentum and list recycling.

@@ -4,11 +4,11 @@
 
 import '../../../../apps/examples/TabGroup/shared/base.css'
 import '../../../../apps/examples/TabGroup/Sizing/index.css'
+import { tabStrip } from './shared/demo.js'
 import { tabs } from '../../../../apps/examples/TabGroup/Sizing/data.ts'
-import { disposeTogether } from '../../shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { tabStrip } from '../demo.js'
 
 example(root => {
   const equal = tabStrip(tabs, { itemClass: 'tab-item tab-item-equal' })

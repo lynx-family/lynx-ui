@@ -4,9 +4,10 @@
 
 import '../../../../apps/examples/ScrollCoordinator/shared/base.css'
 import '../../../../apps/examples/ScrollCoordinator/ViewPagerList/index.css'
+import { story, tabBar } from './shared/demo.js'
 import { sections } from '../../../../apps/examples/ScrollCoordinator/ViewPagerList/data.ts'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createList } from '../../list/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import {
   append,
   detail,
@@ -18,7 +19,6 @@ import {
 import { example } from '../../shared/example.js'
 import { createTabGroup } from '../../tab-group/index.js'
 import { createViewPager } from '../../view-pager/index.js'
-import { story, tabBar } from '../demo.js'
 import { createScrollCoordinator } from '../index.js'
 
 example(root => {

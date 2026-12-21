@@ -4,9 +4,9 @@
 
 import '../../../../apps/examples/Form/KeyboardAware/index.css'
 import { demoItems } from '../../../../apps/examples/Form/KeyboardAware/data.ts'
+import { action } from '../../examples/shared/demo.js'
+import { keyboardPage } from '../../input/examples/shared/responder.js'
 import { createInput, createTextArea } from '../../input/index.js'
-import { keyboardPage } from '../../input/responder.js'
-import { action } from '../../shared/demo.js'
 import { append, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createForm } from '../index.js'

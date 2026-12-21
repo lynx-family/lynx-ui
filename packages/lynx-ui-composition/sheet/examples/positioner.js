@@ -3,8 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/Sheet/Positioner/index.css'
+import { panel, scrollArea } from './shared/demo.js'
+import { insetBody } from './shared/surface.js'
 import { createButton } from '../../button/index.js'
-import { disposeTogether, replaceChildren } from '../../shared/demo.js'
+import { disposeTogether, replaceChildren } from '../../examples/shared/demo.js'
 import {
   append,
   attributes,
@@ -17,8 +19,6 @@ import {
   view,
 } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { panel, scrollArea } from '../demo.js'
-import { insetBody } from '../surface.js'
 
 example(root => {
   const sides = ['bottom', 'top', 'left', 'right', 'start', 'end']

@@ -3,10 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 // cspell:words headeroffset scrollchild
 
-import { stories } from '../../../apps/examples/ScrollCoordinator/shared/data.ts'
-import { createButton } from '../button/index.js'
-import { createList } from '../list/index.js'
-import { action, disposeTogether } from '../shared/demo.js'
+import { stories } from '../../../../../apps/examples/ScrollCoordinator/shared/data.ts'
+import { createButton } from '../../../button/index.js'
+import { action, disposeTogether } from '../../../examples/shared/demo.js'
+import { createList } from '../../../list/index.js'
 import {
   append,
   attributes,
@@ -18,10 +18,9 @@ import {
   styled,
   text,
   view,
-} from '../shared/elements.js'
-import { createViewPager } from '../view-pager/index.js'
-
-import { createScrollCoordinator } from './index.js'
+} from '../../../shared/elements.js'
+import { createViewPager } from '../../../view-pager/index.js'
+import { createScrollCoordinator } from '../../index.js'
 
 export function story({ number, title }) {
   return view(

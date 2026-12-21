@@ -2,7 +2,7 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { dialogParts } from '../../shared/dialog-example.js'
+import { dialogParts } from '../../examples/shared/dialog-example.js'
 import { listen, variants } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createOverlay } from '../index.js'

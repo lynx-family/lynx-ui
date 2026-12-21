@@ -3,12 +3,12 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/TabGroup/Panel/index.css'
+import { tabStrip } from './shared/demo.js'
 import { pages, tabs } from '../../../../apps/examples/TabGroup/Panel/data.ts'
-import { disposeTogether } from '../../shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, detail, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createViewPager } from '../../view-pager/index.js'
-import { tabStrip } from '../demo.js'
 
 example(root => {
   let current = 0

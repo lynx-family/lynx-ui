@@ -4,10 +4,10 @@
 
 import '../../../../apps/examples/InputOTP/shared/base.css'
 import '../../../../apps/examples/InputOTP/KeyboardAware/index.css'
-import { keyboardPage } from '../../input/responder.js'
+import { codeField } from './shared/demo.js'
+import { keyboardPage } from '../../input/examples/shared/responder.js'
 import { setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { codeField } from '../demo.js'
 
 example(root => {
   __AddClass(root, 'luna-gradient-berry')

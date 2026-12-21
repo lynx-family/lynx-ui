@@ -4,10 +4,10 @@
 
 import '../../../../apps/examples/TabGroup/shared/base.css'
 import '../../../../apps/examples/TabGroup/InitialSelection/index.css'
+import { tabStrip } from './shared/demo.js'
 import { tabs } from '../../../../apps/examples/TabGroup/InitialSelection/data.ts'
 import { append, text } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { tabStrip } from '../demo.js'
 
 example(root => {
   const group = tabStrip(tabs, { initialIndex: 2 })

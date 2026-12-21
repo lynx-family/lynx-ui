@@ -3,7 +3,11 @@
 // LICENSE file in the root directory of this source tree.
 
 import { panel, trigger } from './demo.js'
-import { action, disposeTogether, screenSize } from '../shared/demo.js'
+import {
+  action,
+  disposeTogether,
+  screenSize,
+} from '../../../examples/shared/demo.js'
 import {
   append,
   detail,
@@ -12,9 +16,9 @@ import {
   styled,
   text,
   view,
-} from '../shared/elements.js'
-import { motion, spring } from '../shared/motion.js'
-import { clamp } from '../shared/pan.js'
+} from '../../../shared/elements.js'
+import { motion, spring } from '../../../shared/motion.js'
+import { clamp } from '../../../shared/pan.js'
 
 export function surfaceAction(label, fn) {
   return action('surface-action', 'surface-action-text', label, fn)

@@ -3,7 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/Common/PreCommitHook/styles.css'
-import { action } from '../demo.js'
+import { action } from '../../examples/shared/demo.js'
 import { append, flush, listen, styled, text, view } from '../elements.js'
 import { example } from '../example.js'
 

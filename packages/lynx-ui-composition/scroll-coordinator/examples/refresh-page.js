@@ -3,11 +3,11 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollCoordinator/shared/base.css'
+import { collectionPager, refreshArea, storyList } from './shared/demo.js'
 import { sections } from '../../../../apps/examples/ScrollCoordinator/shared/data.ts'
-import { disposeTogether } from '../../shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { collectionPager, refreshArea, storyList } from '../demo.js'
 
 example(root => {
   const pages = sections.map((section, index) => {

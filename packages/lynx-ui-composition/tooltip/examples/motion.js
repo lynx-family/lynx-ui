@@ -4,9 +4,9 @@
 
 import '../../../../apps/examples/Tooltip/shared/base.css'
 import { createButton } from '../../button/index.js'
-import { anchorSlot } from '../../popover/demo.js'
-import { bubbleMotion } from '../../shared/bubble-motion.js'
-import { disposeTogether } from '../../shared/demo.js'
+import { bubbleMotion } from '../../examples/shared/bubble-motion.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
+import { anchorSlot } from '../../popover/examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
 import { createTooltip } from '../index.js'

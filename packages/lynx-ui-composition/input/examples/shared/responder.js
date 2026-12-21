@@ -2,9 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { createKeyboardResponder } from './keyboard.js'
-import { createScrollView } from '../scroll-view/index.js'
-import { disposeTogether } from '../shared/demo.js'
+import { disposeTogether } from '../../../examples/shared/demo.js'
+import { createScrollView } from '../../../scroll-view/index.js'
 import {
   append,
   attributes,
@@ -12,7 +11,8 @@ import {
   listen,
   styled,
   view,
-} from '../shared/elements.js'
+} from '../../../shared/elements.js'
+import { createKeyboardResponder } from '../../keyboard.js'
 
 export function keyboardPage(
   root,

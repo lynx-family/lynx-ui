@@ -3,8 +3,12 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/LazyComponent/VisibilityMargin/index.css'
+import {
+  action,
+  disposeTogether,
+  replaceChildren,
+} from '../../examples/shared/demo.js'
 import { createScrollView } from '../../scroll-view/index.js'
-import { action, disposeTogether, replaceChildren } from '../../shared/demo.js'
 import { append, flush, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createLazyComponent } from '../index.js'

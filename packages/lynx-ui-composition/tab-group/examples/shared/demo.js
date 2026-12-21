@@ -2,9 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { flush, text, view } from '../shared/elements.js'
-
-import { createTabGroup } from './index.js'
+import { flush, text, view } from '../../../shared/elements.js'
+import { createTabGroup } from '../../index.js'
 
 export function tabStrip(data, options = {}) {
   const labels = data.map((item, i) =>

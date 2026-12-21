@@ -2,10 +2,9 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { createButton } from '../button/index.js'
-import { setText, text, view } from '../shared/elements.js'
-
-import { createSlider } from './index.js'
+import { createButton } from '../../../button/index.js'
+import { setText, text, view } from '../../../shared/elements.js'
+import { createSlider } from '../../index.js'
 
 export const percent = value => Math.round(value * 100) + '%'
 export function section(title, description, ...rows) {

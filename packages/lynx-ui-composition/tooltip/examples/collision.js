@@ -4,8 +4,8 @@
 
 import '../../../../apps/examples/Tooltip/shared/base.css'
 import '../../../../apps/examples/Tooltip/Collision/index.css'
-import { anchorSlot } from '../../popover/demo.js'
-import { action, disposeTogether } from '../../shared/demo.js'
+import { action, disposeTogether } from '../../examples/shared/demo.js'
+import { anchorSlot } from '../../popover/examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createTooltip } from '../index.js'

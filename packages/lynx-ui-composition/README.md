@@ -23,7 +23,9 @@ Compare each primary page with its corresponding `Basic` example. [ScrollCoordin
 
 The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the JavaScript entry files with the enabled entries in each example configuration.
 
-The build discovers each `.js` file directly under `examples/`. Keep shared helpers outside that directory. [Slider Basic](slider/examples/basic.js) produces `dist/slider.lynxml`, and [PriceRange](slider/examples/price-range.js) produces `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) keeps the public name `dist/common-pre-commit-hook.lynxml`.
+The build discovers each `.js` file directly under `examples/`. [Slider Basic](slider/examples/basic.js) produces `dist/slider.lynxml`, and [PriceRange](slider/examples/price-range.js) produces `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) keeps the public name `dist/common-pre-commit-hook.lynxml`.
+
+Place helpers used by one component’s examples in its `examples/shared/` directory, as in [Sheet](sheet/examples/shared/demo.js). Put helpers shared across components in the [workspace’s `examples/shared/` directory](examples/shared/). These files do not generate pages.
 
 The entries call composition factories directly and reuse styles, data and plain utilities from `apps/examples`. The build rejects JSX, TSX and React imports. The resulting LynXML contains the page script and styles. Keyboard avoidance and deferred mounting also use the background runtime. Check gestures, animations and list recycling against the ReactLynx examples in a native host.
 

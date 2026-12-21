@@ -6,10 +6,16 @@ import '../../../../apps/examples/Slider/shared/OptionChipRow/index.css'
 import '../../../../apps/examples/Slider/shared/base.css'
 import '../../../../apps/examples/Slider/shared/slider-primitives.css'
 import '../../../../apps/examples/Slider/Controlled/index.css'
-import { disposeTogether } from '../../shared/demo.js'
+import {
+  choices,
+  percent,
+  section,
+  sliderControl,
+  sliderRow,
+} from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
-import { choices, percent, section, sliderControl, sliderRow } from '../demo.js'
 
 example(root => {
   const label = text('slider-label', '32%')

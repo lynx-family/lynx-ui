@@ -2,8 +2,8 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { styled } from './elements.js'
-import { motion, spring } from './motion.js'
+import { styled } from '../../shared/elements.js'
+import { motion, spring } from '../../shared/motion.js'
 
 export function bubbleMotion(content, scale, options) {
   const animation = motion([0], ([progress]) => {

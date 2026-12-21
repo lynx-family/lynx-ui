@@ -6,7 +6,8 @@ import '../../../../apps/examples/Slider/shared/OptionChipRow/index.css'
 import '../../../../apps/examples/Slider/shared/base.css'
 import '../../../../apps/examples/Slider/shared/slider-primitives.css'
 import '../../../../apps/examples/Slider/DynamicWidth/index.css'
-import { screenSize } from '../../shared/demo.js'
+import { choices, percent, section, sliderControl } from './shared/demo.js'
+import { screenSize } from '../../examples/shared/demo.js'
 import {
   append,
   flush,
@@ -16,7 +17,6 @@ import {
   view,
 } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
-import { choices, percent, section, sliderControl } from '../demo.js'
 
 example(root => {
   const card = canvas(root, 'berry')

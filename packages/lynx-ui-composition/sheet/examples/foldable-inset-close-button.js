@@ -6,9 +6,9 @@ import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/shared/foldable.css'
+import { article } from './shared/article.js'
+import { trigger } from './shared/demo.js'
 import { example } from '../../shared/example.js'
-import { article } from '../article.js'
-import { trigger } from '../demo.js'
 
 example(root => {
   return article(root, open => trigger('Open sheet', () => open('close')))

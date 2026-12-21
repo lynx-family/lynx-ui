@@ -8,11 +8,16 @@ import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/Floating/index.css'
+import { scrollArea } from './shared/demo.js'
+import {
+  chapters,
+  launch,
+  surfaceAction,
+  surfacePanel,
+} from './shared/surface.js'
 import { createButton } from '../../button/index.js'
 import { setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { scrollArea } from '../demo.js'
-import { chapters, launch, surfaceAction, surfacePanel } from '../surface.js'
 
 example(root => {
   launch(

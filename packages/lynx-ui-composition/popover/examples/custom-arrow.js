@@ -3,9 +3,9 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/Popover/CustomArrow/index.css'
+import { anchorSlot, openMenu } from './shared/demo.js'
 import { append, styled, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { anchorSlot, openMenu } from '../demo.js'
 
 example(root => {
   __SetClasses(root, 'demo-container')

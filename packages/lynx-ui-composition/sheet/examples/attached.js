@@ -8,10 +8,10 @@ import '../../../../apps/examples/Sheet/shared/TriggerButton/index.css'
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/Attached/index.css'
+import { panel } from './shared/demo.js'
+import { launch, surfaceAction } from './shared/surface.js'
 import { text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { panel } from '../demo.js'
-import { launch, surfaceAction } from '../surface.js'
 
 example(root => {
   launch(

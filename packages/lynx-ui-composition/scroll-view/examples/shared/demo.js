@@ -3,11 +3,10 @@
 // LICENSE file in the root directory of this source tree.
 // cspell:words LYNXLTRBOUNCE LYNXRTLBOUNCE
 
-import { bounceEdges, bounceTag } from '../shared/bounce.js'
-import { disposeTogether } from '../shared/demo.js'
-import { append, text, view } from '../shared/elements.js'
-
-import { createScrollView } from './index.js'
+import { bounceEdges, bounceTag } from '../../../examples/shared/bounce.js'
+import { disposeTogether } from '../../../examples/shared/demo.js'
+import { append, text, view } from '../../../shared/elements.js'
+import { createScrollView } from '../../index.js'
 
 export function bouncingCards(root, rtl) {
   if (rtl) __AddClass(root, 'rtl-scope')

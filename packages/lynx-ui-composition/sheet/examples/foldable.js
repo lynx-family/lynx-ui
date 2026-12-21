@@ -5,10 +5,10 @@
 import '../../../../apps/examples/Sheet/shared/base.css'
 import '../../../../apps/examples/Sheet/shared/surfaces.css'
 import '../../../../apps/examples/Sheet/shared/foldable.css'
+import { article } from './shared/article.js'
+import { surfaceAction } from './shared/surface.js'
 import { text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { article } from '../article.js'
-import { surfaceAction } from '../surface.js'
 
 example(root => {
   return article(

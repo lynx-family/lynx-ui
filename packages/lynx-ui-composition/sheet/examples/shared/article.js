@@ -3,9 +3,9 @@
 // LICENSE file in the root directory of this source tree.
 
 import { chapters, insetBody, surfaceAction, surfacePanel } from './surface.js'
-import { createButton } from '../button/index.js'
-import { createScrollView } from '../scroll-view/index.js'
-import { disposeTogether } from '../shared/demo.js'
+import { createButton } from '../../../button/index.js'
+import { disposeTogether } from '../../../examples/shared/demo.js'
+import { createScrollView } from '../../../scroll-view/index.js'
 import {
   append,
   attributes,
@@ -16,7 +16,7 @@ import {
   styled,
   text,
   view,
-} from '../shared/elements.js'
+} from '../../../shared/elements.js'
 
 export function article(root, launcher) {
   __SetClasses(root, 'demo-container article-stage lunaris-dark')

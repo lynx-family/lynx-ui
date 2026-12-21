@@ -3,9 +3,9 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollCoordinator/shared/base.css'
+import { collectionPager, storyList } from './shared/demo.js'
 import { sections } from '../../../../apps/examples/ScrollCoordinator/shared/data.ts'
 import { example } from '../../shared/example.js'
-import { collectionPager, storyList } from '../demo.js'
 
 example(root => {
   const pages = sections.map((_, i) => storyList('collection-list-' + i))

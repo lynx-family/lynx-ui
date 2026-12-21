@@ -4,11 +4,11 @@
 
 import '../../../../apps/examples/Slider/shared/slider-primitives.css'
 import '../../../../apps/examples/Slider/WithScrollView/index.css'
+import { percent, sliderControl } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { createScrollView } from '../../scroll-view/index.js'
-import { disposeTogether } from '../../shared/demo.js'
 import { append, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
-import { percent, sliderControl } from '../demo.js'
 
 example(root => {
   const controls = []

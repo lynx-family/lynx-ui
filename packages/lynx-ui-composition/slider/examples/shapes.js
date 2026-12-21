@@ -4,10 +4,10 @@
 
 import '../../../../apps/examples/Slider/shared/base.css'
 import '../../../../apps/examples/Slider/Shapes/index.css'
-import { disposeTogether } from '../../shared/demo.js'
+import { section, sliderRow } from './shared/demo.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, view } from '../../shared/elements.js'
 import { canvas, example } from '../../shared/example.js'
-import { section, sliderRow } from '../demo.js'
 
 example(root => {
   const rows = [

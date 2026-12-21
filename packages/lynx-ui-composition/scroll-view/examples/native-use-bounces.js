@@ -3,8 +3,8 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollView/NativeUseBounces/index.css'
-import { bounceEdges } from '../../shared/bounce.js'
-import { disposeTogether } from '../../shared/demo.js'
+import { bounceEdges } from '../../examples/shared/bounce.js'
+import { disposeTogether } from '../../examples/shared/demo.js'
 import { append, flush, setText, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createScrollView } from '../index.js'

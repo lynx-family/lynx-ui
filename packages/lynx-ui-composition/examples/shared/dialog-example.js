@@ -2,9 +2,9 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import '../../../apps/examples/Dialog/Basic/index.css'
-import { append, text, view } from './elements.js'
-import { createButton } from '../button/index.js'
+import '../../../../apps/examples/Dialog/Basic/index.css'
+import { createButton } from '../../button/index.js'
+import { append, text, view } from '../../shared/elements.js'
 
 export function dialogParts(root) {
   const trigger = createButton({

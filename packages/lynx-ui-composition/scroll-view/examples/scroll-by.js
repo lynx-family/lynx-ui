@@ -3,7 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 
 import '../../../../apps/examples/ScrollView/ScrollBy/index.css'
-import { action } from '../../shared/demo.js'
+import { action } from '../../examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createScrollView } from '../index.js'

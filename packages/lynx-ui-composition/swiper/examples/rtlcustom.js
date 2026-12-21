@@ -5,8 +5,8 @@
 import '../../../../apps/examples/Swiper/Common/Card/styles.css'
 import '../../../../apps/examples/Swiper/Common/Indicator/styles.css'
 import '../../../../apps/examples/Swiper/Common/Demo/styles.css'
+import { carousel, centeredScale } from './shared/demo.js'
 import { example } from '../../shared/example.js'
-import { carousel, centeredScale } from '../demo.js'
 
 example(root => {
   return carousel(root, {

@@ -2,11 +2,10 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { createDemoData } from '../../../apps/examples/Sortable/shared/data.ts'
-import { action } from '../shared/demo.js'
-import { append, text, view } from '../shared/elements.js'
-
-import { createSortable } from './index.js'
+import { createDemoData } from '../../../../../apps/examples/Sortable/shared/data.ts'
+import { action } from '../../../examples/shared/demo.js'
+import { append, text, view } from '../../../shared/elements.js'
+import { createSortable } from '../../index.js'
 
 export function scrollButtons(scroll) {
   const move = offset =>

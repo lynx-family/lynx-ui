@@ -4,7 +4,7 @@
 
 import '../../../../apps/examples/Toast/shared/base.css'
 import '../../../../apps/examples/Toast/DraggableStaticBasic/index.css'
-import { action } from '../../shared/demo.js'
+import { action } from '../../examples/shared/demo.js'
 import { append, text, view } from '../../shared/elements.js'
 import { example } from '../../shared/example.js'
 import { createToast } from '../index.js'
