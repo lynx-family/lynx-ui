@@ -2513,6 +2513,44 @@ The main content of the Sheet.
     "docTypeFallback": null
   },
   {
+    "name": "iosUIKitMotion",
+    "type": "boolean",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Use native iOS motion to drag and settle an attached bottom Sheet. Opening, snapping,\nand closing default to a 320 ms linear transition. Explicit transitions take precedence.\nRequires a Lynx host that can retarget a UIKit animation from the panel's visible position.\nOther sides and custom "
+      },
+      {
+        "kind": "code",
+        "text": "`surface`"
+      },
+      {
+        "kind": "text",
+        "text": " handles use standard Sheet motion. Development builds\nwarn once per conflicting iOS configuration. iOS chooses the display refresh rate."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "在 iOS 上使用原生动画拖动贴底 Sheet 并吸附到目标位置。打开、吸附和关闭默认使用 320 毫秒线性过渡，显式设置的动画优先。宿主需要支持从面板当前可见位置重新设定 UIKit 动画目标。其他方向或使用自定义 "
+      },
+      {
+        "kind": "code",
+        "text": "`surface`"
+      },
+      {
+        "kind": "text",
+        "text": " 的面板采用常规动画，开发版本会针对每种冲突的 iOS 配置提示一次。实际刷新率由 iOS 决定。"
+      }
+    ],
+    "defaultValue": "false",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
+    "docTypeFallback": null
+  },
+  {
     "name": "snapAnimation",
     "type": "SheetTransition",
     "summary": [
@@ -3623,6 +3661,44 @@ Requires `enableNewGesture: true` and Lynx SDK 3.2 or newer.
     "isSupportIOS": true,
     "isSupportAndroid": true,
     "isSupportHarmony": true,
+    "docTypeFallback": null
+  },
+  {
+    "name": "iosUIKitMotion",
+    "type": "boolean",
+    "summary": [
+      {
+        "kind": "text",
+        "text": "Use native iOS motion to drag and settle an attached bottom Sheet. Opening, snapping,\nand closing default to a 320 ms linear transition. Explicit transitions take precedence.\nRequires a Lynx host that can retarget a UIKit animation from the panel's visible position.\nOther sides and custom "
+      },
+      {
+        "kind": "code",
+        "text": "`surface`"
+      },
+      {
+        "kind": "text",
+        "text": " handles use standard Sheet motion. Development builds\nwarn once per conflicting iOS configuration. iOS chooses the display refresh rate."
+      }
+    ],
+    "summary_zh": [
+      {
+        "kind": "text",
+        "text": "在 iOS 上使用原生动画拖动贴底 Sheet 并吸附到目标位置。打开、吸附和关闭默认使用 320 毫秒线性过渡，显式设置的动画优先。宿主需要支持从面板当前可见位置重新设定 UIKit 动画目标。其他方向或使用自定义 "
+      },
+      {
+        "kind": "code",
+        "text": "`surface`"
+      },
+      {
+        "kind": "text",
+        "text": " 的面板采用常规动画，开发版本会针对每种冲突的 iOS 配置提示一次。实际刷新率由 iOS 决定。"
+      }
+    ],
+    "defaultValue": "false",
+    "isOption": true,
+    "isSupportIOS": true,
+    "isSupportAndroid": false,
+    "isSupportHarmony": false,
     "docTypeFallback": null
   },
   {

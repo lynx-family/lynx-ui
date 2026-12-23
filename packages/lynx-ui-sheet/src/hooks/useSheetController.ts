@@ -25,7 +25,7 @@ export interface SheetControllerOptions {
 
 export interface SheetControllerAnimationDeps {
   yRef: MainThreadRef<MotionValue<number>>
-  stopAnimationMT: () => void
+  stopAnimationMT: (next?: 'drag' | 'animate') => void
   animateToMT: (
     value: number,
     cb?: () => void,
@@ -186,7 +186,7 @@ export function useSheetController(
       onEntryTargetMT?.(target)
     }
 
-    stopAnimationMT()
+    stopAnimationMT(opts?.animate === false ? undefined : 'animate')
     const defaultConfig = opts?.isEntry ? enterAnimation : undefined
 
     const clampedIndex = Math.max(0, Math.min(index, values.length - 1))
@@ -279,7 +279,7 @@ export function useSheetController(
 
     activeSnapMTRef.current = null
     pendingSnapMTRef.current = null
-    stopAnimationMT()
+    stopAnimationMT(opts?.animate === false ? undefined : 'animate')
     leave()
     const target = 0
 
@@ -313,7 +313,7 @@ export function useSheetController(
       return
     }
 
-    stopAnimationMT()
+    stopAnimationMT('drag')
     enter()
 
     // Notify background to sync React show state
@@ -349,7 +349,7 @@ export function useSheetController(
     if (presenceStateMTRef.current === PresenceState.Leaving) {
       resurrectMT()
     } else {
-      stopAnimationMT()
+      stopAnimationMT('drag')
     }
     onDraggingMT?.()
   }

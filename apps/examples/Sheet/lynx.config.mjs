@@ -8,6 +8,7 @@ const defaultConfig = exampleConfig(
   {
     // For Website Examples
     SheetBasic: './Basic/index.tsx',
+    SheetDragToResize: './DragToResize/index.tsx',
     SheetAutoHeight: './AutoHeight/index.tsx',
     SheetControlled: './Controlled/index.tsx',
     SheetDirectional: './Directional/index.tsx',

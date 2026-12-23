@@ -7,7 +7,14 @@ import type { MainThreadRef } from '@lynx-js/react'
 
 import { animate, createMotionValue } from '@lynx-js/motion/mini'
 import type { MotionValue } from '@lynx-js/motion/mini'
+import type { MainThread } from '@lynx-js/types'
 
+import {
+  DRAG_DURATION_MS,
+  getSheetTranslationFrames,
+  retargetSheetDrag,
+} from './sheetTranslation'
+import type { SheetDragSegment } from './sheetTranslation'
 import type { SheetTransition } from '../types'
 
 interface SheetAnimation {
@@ -22,8 +29,106 @@ interface SheetAnimation {
 export function useSheetAnimation(
   position: MainThreadRef<MotionValue<number>>,
   defaultConfig: SheetTransition,
+  mover?: MainThreadRef<MainThread.Element | null>,
 ) {
   const animationMTRef = useMainThreadRef<SheetAnimation | null>(null)
+
+  const nativeHandle = useMainThreadRef<
+    ReturnType<MainThread.Element['animate']> | null
+  >(null)
+  const nativeSettle = useMainThreadRef<
+    { startedAt: number, confirmed: boolean } | null
+  >(null)
+  const dragSegment = useMainThreadRef<SheetDragSegment | null>(null)
+
+  function cancelNativeMT() {
+    'main thread'
+    const settling = nativeSettle.current
+    const handle = nativeHandle.current
+    nativeSettle.current = null
+    nativeHandle.current = null
+    if (settling && mover?.current && position.current) {
+      // Commit the logical position before removing a retained UIKit fill.
+      mover.current.setStyleProperties({
+        transform: `translate(0px, ${-position.current.get()}px)`,
+      })
+    }
+    handle?.cancel()
+  }
+
+  function handleNativeStartMT(event: MainThread.AnimationEvent) {
+    'main thread'
+    if (
+      event.params.animation_name === 'sheet-translation'
+      && nativeSettle.current
+    ) {
+      nativeSettle.current.confirmed = true
+    }
+  }
+
+  function ownsSettleTransformMT() {
+    'main thread'
+    const settle = nativeSettle.current
+    if (!settle) return false
+    // A host can decline an off-window or unsupported animation without an event.
+    if (!settle.confirmed && Date.now() - settle.startedAt > 80) {
+      cancelNativeMT()
+      return false
+    }
+    return true
+  }
+
+  function handleNativeCancelMT(event: MainThread.AnimationEvent) {
+    'main thread'
+    if (
+      event.params.animation_name === 'sheet-translation'
+      && nativeSettle.current
+    ) {
+      cancelNativeMT()
+    }
+  }
+
+  function renderTranslationMT(
+    values: number[],
+    duration: number,
+    settle = false,
+    easing = 'linear',
+  ) {
+    'main thread'
+    const element = mover?.current
+    if (!element || typeof element.animate !== 'function') return
+    const options = {
+      name: 'sheet-translation',
+      duration,
+      easing,
+      fill: settle ? 'forwards' as const : 'none' as const,
+      '-x-ios-uikit': true,
+      '-x-ios-begin-from-current-state': true,
+    }
+    // Reuse the name without cancelling. UIKit samples the visible transform
+    // before replacing the first keyframe, including on a mid-settle re-grab.
+    nativeSettle.current = settle
+      ? { startedAt: Date.now(), confirmed: false }
+      : null
+    nativeHandle.current = element.animate(
+      values.map(v => ({ transform: `translate(0px, ${-v}px)` })),
+      options,
+    )
+  }
+
+  function renderDragMT(value: number) {
+    'main thread'
+    const previous = dragSegment.current
+    if (!previous || previous.to === value) return
+    const segment = retargetSheetDrag(previous, value, Date.now())
+    dragSegment.current = segment
+    renderTranslationMT(
+      [segment.from, value],
+      DRAG_DURATION_MS,
+      false,
+      `cubic-bezier(0.333333, ${segment.firstControl}, 0.666667, 1)`,
+    )
+  }
 
   function ensurePositionMT() {
     'main thread'
@@ -33,8 +138,20 @@ export function useSheetAnimation(
     return position.current
   }
 
-  function stopAnimationMT() {
+  function stopAnimationMT(next?: 'drag' | 'animate') {
     'main thread'
+    if (mover && next === 'drag') {
+      const from = ensurePositionMT().get()
+      dragSegment.current = {
+        from,
+        to: from,
+        startedAt: Date.now(),
+        firstControl: 0,
+      }
+    } else {
+      dragSegment.current = null
+    }
+    if (!next) cancelNativeMT()
     animationMTRef.current = null
     if (!position.current) return
     position.current.stop()
@@ -48,8 +165,18 @@ export function useSheetAnimation(
     'main thread'
     const complete = onArrival
     const config = options ?? defaultConfig
-    stopAnimationMT()
+    stopAnimationMT('animate')
     const mv = ensurePositionMT()
+    if (mover?.current) {
+      const frames = getSheetTranslationFrames(
+        mv.get(),
+        value,
+        mv.getVelocity(),
+        config,
+      )
+      if (frames) renderTranslationMT(frames.values, frames.duration, true)
+      else cancelNativeMT()
+    }
     const animation: SheetAnimation = {
       value,
       complete,
@@ -61,6 +188,7 @@ export function useSheetAnimation(
     const onComplete = () => {
       'main thread'
       if (animationMTRef.current !== animation || animation.interrupted) return
+      if (nativeSettle.current) cancelNativeMT()
       animationMTRef.current = null
       complete?.()
     }
@@ -98,6 +226,7 @@ export function useSheetAnimation(
         ),
       }
     }
+    cancelNativeMT()
     animation.interrupted = true
     animationMTRef.current = animation
     if (!position.current) return
@@ -132,6 +261,10 @@ export function useSheetAnimation(
   }
 
   return {
+    renderDragMT,
+    handleNativeStartMT,
+    handleNativeCancelMT,
+    ownsSettleTransformMT,
     animateToMT,
     stopAnimationMT,
     interruptAnimationMT,
