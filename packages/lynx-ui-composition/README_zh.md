@@ -21,7 +21,7 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 ## 示例构建规则
 
-27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
+28 个组件共生成 136 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay、Portal 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
 
 构建脚本只把各组件 `examples/` 目录第一层的 `.js` 文件作为页面入口。[Slider 基础示例](slider/examples/basic.js) 生成 `dist/slider.lynxml`，[PriceRange](slider/examples/price-range.js) 生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 保留原有的 `dist/common-pre-commit-hook.lynxml` 路径。
 
@@ -36,6 +36,10 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 [ScrollCoordinator](scroll-coordinator/examples/refresh-coordinator.js) 和 [FeedList](scroll-coordinator/examples/refresh-page.js) 支持 `refreshOptions`，提供 `startRefresh()` 和 `finishRefresh()`。开启下拉刷新时，刷新头优先于顶部回弹内容。[Sheet 嵌套滚动](sheet/examples/gesture-list.js)通过 `scroll` 接收列表或滚动控制器，控制器由创建方负责销毁。
 
 用 `footer` 传入[固定底栏](sheet/examples/gesture-fixed-footer.js)，通过 `onFooterHeightChange` 为底栏预留空间。[安全区示例](sheet/examples/safe-area.js)用 `createSheetBody({ content, viewportInsets })` 创建内容区，将它的 `element` 放进面板，并把控制器作为 `body` 传给 Sheet。组件会根据面板位置和 `surfaceInsets` 计算需要避让的距离。用完后调用 `body.destroy()`。
+
+[`createPortal(popup, container)`](portal/examples/basic.js) 把弹窗节点挂到调用方指定的容器。创建时也可以省略容器，在目标就绪后调用 `portal.mount(container)`。再次传入其他容器会移动同一个节点。用 `unmount()` 暂时移除弹窗，用 `destroy()` 移除并销毁控制器。调用方负责定位和样式，批量修改后调用 `LynxRuntime.flushElementTree()` 提交。
+
+Presence、Overlay、Dialog 和 Sheet 使用第一个参数作为初始容器。调用 `setContainer(next)` 时，已挂载的弹窗会立即移动，未挂载的弹窗会在下次打开时使用新容器。移动弹窗会保留当前的开关状态和过渡阶段。
 
 Popover 和 Tooltip 支持 `placement`（如 `'bottom-start'`），也可以分别传 `position` 和 `alignment`。弹层打开时调用 `update({ enableRTL: true })`，水平对齐和偏移会随之反转。文字方向仍由 CSS 控制。用 `autoAdjust: 'size'` 可将弹层尺寸限制在可用空间内。
 
@@ -62,7 +66,7 @@ import { createTooltip } from '../index.js'
 
 独立页面使用开源 XElement 标签。在 `<lynx>` 上设置 `config='{"syncXElementRegistry":true}'` 可兼容注册旧标签的宿主。示例构建已启用该设置。在现有滚动容器中创建延迟挂载项时，建议用 `viewport` 传入实际滚动节点。省略时，组件在占位节点挂载后查找最近的滚动视图或列表。
 
-125 个页面只运行主线程脚本。另有 10 个页面包含后台脚本。LazyComponent 和 DeferredComponent 各两个页面，加上 Swiper/Lazy，共 5 个页面使用后台线程判断可见性或调度挂载。自行组装这些页面时，在后台脚本中引入一次 `dist/mount.background.js`。延迟为零时直接挂载。
+126 个页面只运行主线程脚本。另有 10 个页面包含后台脚本。LazyComponent 和 DeferredComponent 各两个页面，加上 Swiper/Lazy，共 5 个页面使用后台线程判断可见性或调度挂载。自行组装这些页面时，在后台脚本中引入一次 `dist/mount.background.js`。延迟为零时直接挂载。
 
 其余 5 个页面使用 Form、Input 和 InputOTP 的 KeyboardAwareRoot。后台线程通过 `GlobalEventEmitter` 订阅宿主的 `keyboardstatuschanged` 事件并转发键盘高度。焦点管理、测量、滚动和绘制在主线程完成。这 10 个页面均需要宿主提供 `getJSContext` 和 `getCoreContext` 事件通路。
 
