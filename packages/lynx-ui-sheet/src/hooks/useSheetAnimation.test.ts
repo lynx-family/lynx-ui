@@ -11,6 +11,7 @@ import {
 import { createMotionValue } from '@lynx-js/motion/mini'
 import type { MotionValue } from '@lynx-js/motion/mini'
 import { act, renderHook } from '@lynx-js/react/testing-library'
+import type { MainThread } from '@lynx-js/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useSheetAnimation } from './useSheetAnimation'
@@ -88,6 +89,7 @@ async function setup(
     type: 'tween',
     duration: 400,
   },
+  useUIKit = false,
 ) {
   const arrivalSpies = new Map<number, () => void>()
   let nextArrivalId = 0
@@ -99,11 +101,37 @@ async function setup(
     const positionRef = useMainThreadRef<MotionValue<number>>(
       null as unknown as MotionValue<number>,
     )
-    const animation = useSheetAnimation(positionRef, defaultConfig)
+    const mover = useMainThreadRef<MainThread.Element | null>(null)
+    const writes = useMainThreadRef<string[]>([])
+    const animation = useSheetAnimation(
+      positionRef,
+      defaultConfig,
+      useUIKit ? mover : undefined,
+    )
 
     function initMT(initial: number) {
       'main thread'
       positionRef.current = createMotionValue(initial)
+      if (useUIKit) {
+        mover.current = {
+          animate(frames: { transform: string }[], options: { name: string }) {
+            'main thread'
+            writes.current.push(
+              `${options.name} to ${frames[frames.length - 1].transform}`,
+            )
+            return {
+              cancel() {
+                'main thread'
+                writes.current.push('cancel')
+              },
+            }
+          },
+          setStyleProperties(styles: { transform: string }) {
+            'main thread'
+            writes.current.push(styles.transform)
+          },
+        } as unknown as MainThread.Element
+      }
     }
 
     function getPositionMT() {
@@ -140,6 +168,10 @@ async function setup(
 
     return {
       ...animation,
+      readWritesMT: () => {
+        'main thread'
+        return writes.current.slice()
+      },
       initMT,
       getPositionMT,
       isAnimatingMT,
@@ -152,6 +184,18 @@ async function setup(
   await runOnMainThread(result.current.initMT)(450)
 
   return {
+    nativeWrites: () => runOnMainThread(result.current.readWritesMT)(),
+    nativeOwnsTransform: () =>
+      runOnMainThread(result.current.ownsSettleTransformMT)(),
+    notifyNativeStart: () =>
+      runOnMainThread(result.current.handleNativeStartMT)(
+        {
+          params: { animation_name: 'sheet-translation' },
+        } as MainThread.AnimationEvent,
+      ),
+    beginDrag: () => runOnMainThread(result.current.stopAnimationMT)('drag'),
+    renderDrag: (value: number) =>
+      runOnMainThread(result.current.renderDragMT)(value),
     getPosition: () => runOnMainThread(result.current.getPositionMT)(),
     isAnimating: () => runOnMainThread(result.current.isAnimatingMT)(),
     getVelocity: () => runOnMainThread(result.current.getVelocityMT)(),
@@ -181,6 +225,48 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
   afterEach(() => {
     vi.advanceTimersByTime(0)
     vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('retargets a native drag and release under the same name and commits before clearing the fill', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    await sheet.setPosition(520)
+    await sheet.renderDrag(520)
+    await sheet.animateTo(800)
+    await sheet.notifyNativeStart()
+    await advanceTime(180)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+    expect(await sheet.nativeWrites()).toEqual([
+      'sheet-translation to translate(0px, -520px)',
+      'sheet-translation to translate(0px, -800px)',
+    ])
+    await advanceTime(180)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    const writes = await sheet.nativeWrites()
+    expect(writes.slice(-2)).toEqual([
+      'translate(0px, -800px)',
+      'cancel',
+    ])
+  })
+
+  it('returns transform ownership to Motion when the host declines a native settle', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.animateTo(800)
+    await advanceTime(96)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    const pos = await sheet.getPosition()
+    expect(pos).toBeGreaterThan(450)
+    expect(pos).toBeLessThan(800)
+    const writes = await sheet.nativeWrites()
+    expect(writes.slice(-2)).toEqual([
+      `translate(0px, ${-pos}px)`,
+      'cancel',
+    ])
+    await advanceTime(240)
+    expect(await sheet.getPosition()).toBe(800)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('completes an appearance animation without an arrival callback', async () => {

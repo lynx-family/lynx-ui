@@ -21,7 +21,7 @@ python3 -m http.server 18771 --bind 127.0.0.1 --directory packages/lynx-ui-compo
 
 ## 示例构建规则
 
-27 个组件共生成 135 个页面，覆盖示例注册表中启用的 133 个入口，另加独立的 Overlay 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
+27 个组件共生成 136 个页面，覆盖示例注册表中启用的 134 个入口，另加独立的 Overlay 和 Presence 示例。测试会将 JavaScript 入口文件与各组件示例配置中启用的页面逐项核对。
 
 构建脚本只把各组件 `examples/` 目录第一层的 `.js` 文件作为页面入口。[Slider 基础示例](slider/examples/basic.js) 生成 `dist/slider.lynxml`，[PriceRange](slider/examples/price-range.js) 生成 `dist/slider-price-range.lynxml`。[公共示例 PreCommitHook](shared/examples/pre-commit-hook.js) 保留原有的 `dist/common-pre-commit-hook.lynxml` 路径。
 

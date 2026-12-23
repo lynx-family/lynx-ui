@@ -29,17 +29,12 @@ function toSnappingOptions(opts?: {
 }
 
 const DEFAULT_SNAP_POINTS: SheetSnapPoint[] = ['fit']
-const DEFAULT_TRANSITION: SheetTransition = {
-  type: 'spring',
-  stiffness: 200,
-  damping: 60,
-}
 
 export function useSheetContentController(
   props: SheetContentProps,
 ) {
   const {
-    snapAnimation = DEFAULT_TRANSITION,
+    snapAnimation,
     enterAnimation,
     exitAnimation,
     surface,
@@ -97,6 +92,7 @@ export function useSheetContentController(
     initialOpen,
     surface,
     surfaceStyle: style,
+    iosUIKitMotion: props.iosUIKitMotion,
     snapAnimation,
     side,
     enableRTL,

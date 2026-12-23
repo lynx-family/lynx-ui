@@ -88,6 +88,7 @@ function SheetTouchHarness({
       main-thread:bindtouchstart={handlers.handleTouchStartMT}
       main-thread:bindtouchmove={handlers.handleTouchMoveMT}
       main-thread:bindtouchend={handlers.handleTouchEndMT}
+      main-thread:bindtouchcancel={handlers.handleTouchCancelMT}
     />
   )
 }
@@ -95,6 +96,7 @@ function SheetTouchHarness({
 async function releaseSheet(
   velocity: number,
   options: Partial<SnapTouchOptions> = {},
+  endEvent: 'touchend' | 'touchcancel' = 'touchend',
 ) {
   const onDragEndSnapMT = vi.fn()
   const onDragEndCloseMT = vi.fn()
@@ -119,7 +121,7 @@ async function releaseSheet(
 
   fireEvent.touchstart(sheet, { detail: { x: 0, y: 0 } })
   fireEvent.touchmove(sheet, { detail: end })
-  fireEvent.touchend(sheet, { detail: end })
+  fireEvent[endEvent](sheet, { detail: end })
 
   return { onDragEndSnapMT, onDragEndCloseMT }
 }
@@ -133,6 +135,12 @@ describe('sheet release velocity', () => {
       expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
     },
   )
+
+  it('returns to a snap point when the system cancels a downward drag', async () => {
+    const result = await releaseSheet(-1600, {}, 'touchcancel')
+    expect(result.onDragEndCloseMT).not.toHaveBeenCalled()
+    expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
+  })
 
   it('uses opening momentum to reach a higher snap point', async () => {
     const result = await releaseSheet(1600)

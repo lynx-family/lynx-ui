@@ -151,7 +151,7 @@ export function useSnapTouches({
     if (delta !== 0) yRef.current.set(next.position)
   }
 
-  function handleTouchEndMT() {
+  function handleTouchEndMT(canceled: boolean) {
     'main thread'
     // Only process if we started a real vertical drag
     if (!isDraggingMTRef.current) return
@@ -165,6 +165,15 @@ export function useSnapTouches({
     const velocity = yRef.current.getVelocity()
 
     const validOffsets = offsets.filter(o => o !== -1)
+    const { index } = findNearestSnap(
+      current,
+      offsets,
+      Math.max(sheetSizeMTRef.current, Math.max(...validOffsets, 0)),
+    )
+    if (canceled) {
+      onDragEndSnapMT(index)
+      return
+    }
     const min = validOffsets.length > 0 ? Math.min(...validOffsets) : 0
     const closed = 0
     const dismissLine = Math.max(min - dismissThreshold * viewportSize, closed)
@@ -176,11 +185,6 @@ export function useSnapTouches({
       return
     }
 
-    const { index } = findNearestSnap(
-      current,
-      offsets,
-      Math.max(sheetSizeMTRef.current, Math.max(...validOffsets, 0)),
-    )
     if (flingEnabled && Math.abs(velocity) >= flingMinVelocity) {
       const travel = (Math.abs(velocity) * Math.abs(velocity))
         / (2 * flingDeceleration)
@@ -217,11 +221,7 @@ export function useSnapTouches({
     }
   }
 
-  const {
-    handleTouchStartMT: handleTouchStartW,
-    handleTouchMoveMT: handleTouchMoveW,
-    handleTouchEndMT: handleTouchEndW,
-  } = useDrag({
+  return useDrag({
     side,
     enableRTL,
     claimedGestureAngles,
@@ -230,10 +230,4 @@ export function useSnapTouches({
     onMoveMT: handleTouchMoveMT,
     onEndMT: handleTouchEndMT,
   })
-
-  return {
-    handleTouchStartMT: handleTouchStartW,
-    handleTouchMoveMT: handleTouchMoveW,
-    handleTouchEndMT: handleTouchEndW,
-  }
 }

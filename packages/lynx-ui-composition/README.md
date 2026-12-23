@@ -21,7 +21,7 @@ Compare each primary page with its corresponding `Basic` example. [ScrollCoordin
 
 ## Example discovery
 
-The build produces 135 pages for 27 factories. They cover the 133 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the JavaScript entry files with the enabled entries in each example configuration.
+The build produces 136 pages for 27 factories. They cover the 134 entries enabled in the example registry and two independent Overlay and Presence demonstrations. The test suite compares the JavaScript entry files with the enabled entries in each example configuration.
 
 The build discovers each `.js` file directly under `examples/`. [Slider Basic](slider/examples/basic.js) produces `dist/slider.lynxml`, and [PriceRange](slider/examples/price-range.js) produces `dist/slider-price-range.lynxml`. The [shared PreCommitHook page](shared/examples/pre-commit-hook.js) keeps the public name `dist/common-pre-commit-hook.lynxml`.
 
