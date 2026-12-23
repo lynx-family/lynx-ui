@@ -14,7 +14,6 @@ import { example } from '../../shared/example.js'
 
 example(root => {
   const slot = anchorSlot()
-  const menu = openMenu(slot, styled(menuContent(), 'z-index:1000'))
   const scroll = createScrollView({
     className: 'scroll-view',
     content: view('scroll-view-content', slot),
@@ -23,5 +22,9 @@ example(root => {
     },
   })
   append(root, scroll.element)
+  // Keep the menu under the theme root, outside the scroller's clip.
+  const menu = openMenu(slot, styled(menuContent(), 'z-index:1000'), {
+    portal: root,
+  })
   return disposeTogether(scroll, menu)
 })

@@ -13,6 +13,7 @@ import {
   view,
 } from './elements.js'
 import { motion, spring } from './motion.js'
+import { createPortal } from '../portal/index.js'
 
 function position(anchor, size, side, gap, fraction) {
   const { left, top, width, height } = anchor
@@ -65,13 +66,15 @@ export function anchor(parent, options) {
   // Take the arrow out of flow before the first content measurement.
   const arrow = styled(view(options.arrowClass), 'position:absolute')
   const bubble = attributes(view('', arrow), { flatten: false })
+  const { portal: portalHost } = options
+  const portal = createPortal(bubble, portalHost || root)
   append(parent, root)
   let props = { show: false }
   let bounds, size, timer, origin
   let revision = 0
   let destroyed = false
   let placed = false
-  let mounted = false
+  let waitingForLayout = false
   const animation = options.motion && motion([0], ([progress]) => {
     const { target = props.content, initialScale = .8 } = options.motion
     if (!target) return
@@ -86,11 +89,6 @@ export function anchor(parent, options) {
       'scale(' + (initialScale + (1 - initialScale) * progress) + ')',
     )
   })
-  function unmount() {
-    if (destroyed || !mounted || props.show) return
-    mounted = false
-    __RemoveElement(root, bubble)
-  }
 
   function cancel() {
     revision++
@@ -180,6 +178,7 @@ export function anchor(parent, options) {
   // and reject late callbacks if the trigger changes or the page closes.
   function readMissing(attempt = 0) {
     if (destroyed || !props.show || attempt >= 5) return
+    waitingForLayout = false
     const token = ++revision
     timer = setTimeout(() => readMissing(attempt + 1), 250)
     if (!size) {
@@ -229,12 +228,19 @@ export function anchor(parent, options) {
       place()
     })
   }
+  function refreshTrigger() {
+    // The first trigger layout can precede its ancestors. Keep the scheduled
+    // viewport read even if scroll events arrive before the page settles.
+    if (waitingForLayout) return
+    cancel()
+    bounds = null
+    readMissing()
+  }
   const off = [
     listen(root, 'layoutchange', event => {
       if (props.fixToId || !detail(event).width) return
       if (props.fixed) {
-        bounds = null
-        if (props.show) readMissing()
+        if (props.show) refreshTrigger()
         return
       }
       origin = detail(event)
@@ -291,6 +297,7 @@ export function anchor(parent, options) {
     if (destroyed) return
     const prev = props
     props = { ...props, ...changes }
+    if (portalHost) props.fixed = true
     if (changes.placement) {
       const [side, alignment] = changes.placement.split('-')
       props.position = side
@@ -338,22 +345,21 @@ export function anchor(parent, options) {
         bubble,
         bubbleStyle() + 'visibility:hidden',
       )
-      if (!mounted) {
-        append(root, bubble)
-        mounted = true
-      }
+      portal.mount()
       if (!prev.show && animation) {
         animation.set(animation.read())
         animation.set([1], 420, t => spring(t * .42, options.motion))
       }
+      waitingForLayout = !!portalHost
       timer = setTimeout(readMissing, 32)
     } else if (prev.show) {
       if (animation) {
         animation.set([0], 200, t => t * t, () => {
-          unmount()
+          if (destroyed || props.show) return
+          portal.unmount()
           flush()
         })
-      } else unmount()
+      } else portal.unmount()
     }
     flush()
     if (props.show !== prev.show) {
@@ -369,7 +375,13 @@ export function anchor(parent, options) {
     hide: () => update({ show: false }),
     toggle: () => update({ show: !props.show }),
     isOpen: () => !destroyed && props.show,
-    remeasure: () => update({}, true),
+    remeasure() {
+      if (destroyed || !props.show) return
+      // Reuse the visible panel while its local trigger scrolls. External
+      // anchors must be resolved again because their IDs can be recycled.
+      if (portalHost && !props.fixToId) refreshTrigger()
+      else update({}, true)
+    },
     destroy() {
       if (destroyed) return
       destroyed = true
@@ -379,6 +391,7 @@ export function anchor(parent, options) {
       const target = props.anchor ?? props.trigger
       if (target && !props.fixToId) __RemoveElement(root, target)
       if (props.content) __RemoveElement(bubble, props.content)
+      portal.destroy()
       __RemoveElement(parent, root)
       flush()
     },

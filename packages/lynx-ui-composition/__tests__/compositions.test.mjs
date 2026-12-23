@@ -60,6 +60,79 @@ test('controlled and uncontrolled checkboxes keep separate state', () => {
   assert.deepEqual(changes, [false])
 })
 
+test('a portal owns only attachment and keeps its original destination', () => {
+  const { api, node, flushes } = runtime('portal')
+  const page = api.__CreatePage()
+  const host = node('host')
+  api.__AppendElement(page, host)
+  const panel = node('panel')
+  api.__SetInlineStyles(panel, 'position:fixed;z-index:2')
+  const portal = api.createPortal(panel)
+  const other = api.createPortal(node('other'), host)
+  assert.equal(portal.isMounted(), false)
+  portal.mount()
+  other.mount()
+  portal.mount()
+  assert.deepEqual(page.children, [host, panel])
+  assert.deepEqual(host.children, [other.element])
+  assert.equal(portal.isMounted(), true)
+  portal.unmount()
+  portal.unmount()
+  assert.equal(panel.parent, null)
+  const nextPage = api.__CreatePage()
+  portal.mount()
+  assert.equal(panel.parent, page)
+  portal.destroy()
+  portal.destroy()
+  portal.mount()
+  assert.equal(portal.isMounted(), false)
+  assert.deepEqual(page.children, [host])
+  assert.deepEqual(nextPage.children, [])
+  assert.equal(panel.style, 'position:fixed;z-index:2')
+  other.destroy()
+  assert.deepEqual(host.children, [])
+  assert.equal(flushes.length, 0)
+})
+
+test('the portal example keeps the trigger local and reopens on the page', () => {
+  const { page, click, destroy } = fixture('portal')
+  const [root, dialog] = page.children
+  assert.ok(dialog)
+  click('Proceed')
+  assert.deepEqual(page.children, [root])
+  click('Show Dialog')
+  assert.deepEqual(page.children, [root, dialog])
+  destroy()
+  assert.equal(dialog.parent, null)
+})
+
+test('overlay presence respects the portal host during exit and force mount', () => {
+  const { api, node, tick, jobs } = runtime('overlay')
+  const page = api.__CreatePage()
+  const local = node('local')
+  const host = node('host')
+  api.__AppendElement(page, local)
+  api.__AppendElement(page, host)
+  const overlay = api.createOverlay(local, {
+    content: node('content'),
+    portal: host,
+    duration: 100,
+    forceMount: true,
+  })
+  assert.deepEqual(local.children, [])
+  assert.deepEqual(host.children, [overlay.element])
+  overlay.show()
+  overlay.update(false, false)
+  assert.equal(overlay.element.parent, host)
+  tick(100)
+  assert.equal(overlay.element.parent, null)
+  overlay.show()
+  overlay.hide()
+  overlay.destroy()
+  assert.deepEqual(host.children, [])
+  assert.equal(jobs.size, 0)
+})
+
 test('presence ignores stale preparation, interrupted exits and post-destroy work', () => {
   const { api, node, tick, jobs } = runtime('presence')
   const page = api.__CreatePage()
@@ -729,7 +802,11 @@ test('all public examples have distinct composition entries', () => {
     const file = page === 'ScrollCoordinator/List' ? 'basic' : slug(entry)
     return folder + '/examples/' + file + '.js'
   })
-  expected.push('overlay/examples/basic.js', 'presence/examples/basic.js')
+  expected.push(
+    'overlay/examples/basic.js',
+    'portal/examples/basic.js',
+    'presence/examples/basic.js',
+  )
   assert.deepEqual(
     globSync('*/examples/*.js', { cwd: directory }).sort(),
     expected.sort(),
@@ -2542,6 +2619,99 @@ test('updating slider state in a change handler preserves moves and emits a sing
   fire(slider.element, 'touchmove', { x: 60, y: 0 })
   fire(slider.element, 'touchend', { x: 90, y: 0 })
   assert.deepEqual(commits, [.9])
+})
+
+test('a popover portal leaves its trigger in the scroller and uses page coordinates', () => {
+  const { api, node, calls, fire, tick, jobs } = runtime('popover')
+  const page = api.__CreatePage()
+  const scroll = node('scroll-view')
+  api.__AppendElement(page, scroll)
+  const content = node('menu')
+  const trigger = node('trigger')
+  const menu = api.createPopover(scroll, {
+    trigger,
+    content,
+    portal: true,
+    onOutsideClicked: () => menu.hide(),
+  })
+  fire(trigger, 'tap')
+  const bubble = content.parent
+  assert.equal(bubble.parent, page)
+  assert.equal(trigger.parent, menu.element)
+  assert.deepEqual(scroll.children, [menu.element])
+  assert.match(bubble.style, /position:fixed/)
+  fire(bubble, 'layoutchange', { width: 80, height: 40 })
+  fire(menu.element, 'layoutchange', { width: 40, height: 30 })
+  tick(16)
+  menu.remeasure()
+  assert.equal(calls.length, 0)
+  tick(16)
+  const measurement = calls.shift()
+  assert.equal(measurement.el, menu.element)
+  measurement.reply({
+    code: 0,
+    data: { left: 80, top: 100, width: 40, height: 30 },
+  })
+  assert.match(bubble.style, /translate\(60px,135px\)/)
+  menu.remeasure()
+  assert.doesNotMatch(bubble.style, /visibility:hidden/)
+  const stale = calls.shift()
+  menu.remeasure()
+  calls.shift().reply({
+    code: 0,
+    data: { left: 80, top: 55, width: 40, height: 30 },
+  })
+  stale.reply({ code: 0, data: { left: 80, top: 90, width: 40, height: 30 } })
+  assert.match(bubble.style, /translate\(60px,90px\)/)
+  for (const handler of page.events.get('tap')) {
+    handler({ target: { uid: content.id } })
+  }
+  assert.equal(menu.isOpen(), true)
+  fire(page, 'tap')
+  assert.equal(bubble.parent, null)
+  fire(trigger, 'tap')
+  assert.equal(bubble.parent, page)
+  menu.destroy()
+  assert.deepEqual(page.children, [scroll])
+  assert.deepEqual(scroll.children, [])
+  assert.equal(jobs.size, 0)
+})
+
+test('the scroll example mounts its menu beside the scroller under the theme root', () => {
+  const { page, find, destroy } = fixture('popover-with-scroll-view')
+  const scroll = find(n => n.tag === 'scroll-view')
+  const content = find(n => n.classes?.includes('popover-positioner'))
+  assert.equal(content.parent.parent, scroll.parent)
+  assert.equal(scroll.parent, page.children[0])
+  destroy()
+  assert.equal(content.parent, null)
+})
+
+test('a tooltip stays in its portal through an interrupted exit', () => {
+  const { api, node, tick, jobs } = runtime('tooltip')
+  const page = api.__CreatePage()
+  const host = node('host')
+  api.__AppendElement(page, host)
+  let now = 0
+  api.Date = { now: () => now }
+  const content = node('label')
+  const tip = api.createTooltip(page, {
+    trigger: node('trigger'),
+    portal: host,
+    content,
+    motion: {},
+  })
+  const bubble = content.parent
+  tip.hide()
+  assert.equal(bubble.parent, host)
+  tip.show()
+  now += 500
+  tick()
+  assert.deepEqual(host.children, [bubble])
+  tip.hide()
+  tip.destroy()
+  assert.deepEqual(host.children, [])
+  assert.equal(jobs.size, 0)
 })
 
 test('a fixed overlay keeps the same native parent during measurement, placement and reopen', () => {
