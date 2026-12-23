@@ -26,6 +26,21 @@ This repository follows a standard Monorepo structure. Understanding this is cru
     - `README.md`: Documentation.
   - Example: `packages/lynx-ui-button/` contains the Button component.
 
+- **`packages/lynx-ui-composition/`** contains the private LynXML workspace.
+  Use `@lynx-js/lynx-runtime` for page inputs, page flushes, and MTS/BTS
+  messaging. Keep each factory in `index.js` and put all its pages in `examples/`.
+  The build discovers `examples/basic.js` as the primary page and
+  `examples/<kebab-case>.js` as additional pages. Put component-specific
+  example helpers in `<component>/examples/shared/` and cross-component
+  example helpers in the workspace’s `examples/shared/`. Only files directly
+  under a component’s `examples/` are pages. Keep reusable behavior in
+  the factory or its runtime modules and test the factory independently.
+  The build rejects example imports in standalone factories and pages
+  that omit their own component. Reuse styles and data from `apps/examples`
+  without importing React or TSX entries. Build with
+  `pnpm turbo build --filter=@lynx-js/lynx-ui-composition` and verify with
+  `pnpm --filter @lynx-js/lynx-ui-composition test`. Check the generated pages
+  in a LynXML-capable host against the corresponding ReactLynx examples.
 - **`apps/examples/`**: Contains runnable examples for development and testing.
   - Authoring rules: [`apps/examples/CONTRIBUTING.md`](apps/examples/CONTRIBUTING.md).
   - Structure: `apps/examples/<Component>/<UseCase>/`

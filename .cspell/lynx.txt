@@ -98,6 +98,8 @@ jsbi
 linkbar
 longpress
 lynxjs
+lynxml
+maxlength
 napi
 objectfit
 quickjs
@@ -108,6 +110,7 @@ rslib
 rspack
 rspeedy
 scrolltobounces
+scrolltolower
 scrolltoupper
 scrollview
 skia
