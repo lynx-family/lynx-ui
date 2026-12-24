@@ -60,6 +60,154 @@ test('controlled and uncontrolled checkboxes keep separate state', () => {
   assert.deepEqual(changes, [false])
 })
 
+test('a portal moves the same popup between arbitrary containers', () => {
+  const { api, node, fire, flushes } = runtime('portal')
+  const page = api.__CreatePage()
+  const first = node('first')
+  const second = node('second')
+  const sibling = node('sibling')
+  const popup = node('popup')
+  api.__AppendElement(page, first)
+  api.__AppendElement(page, second)
+  api.__AppendElement(first, sibling)
+  api.__SetInlineStyles(popup, 'position:absolute;opacity:0.8')
+  let clicks = 0
+  api.__AddEventListener(popup, 'tap', () => clicks++)
+  const portal = api.createPortal(popup, first)
+  assert.deepEqual(first.children, [sibling, popup])
+  portal.mount(second)
+  portal.mount(second)
+  assert.deepEqual(first.children, [sibling])
+  assert.deepEqual(second.children, [popup])
+  fire(popup, 'tap')
+  assert.equal(clicks, 1)
+  assert.equal(popup.style, 'position:absolute;opacity:0.8')
+  portal.unmount()
+  portal.unmount()
+  assert.deepEqual(second.children, [])
+  portal.mount(first)
+  portal.destroy()
+  portal.destroy()
+  portal.mount(second)
+  assert.equal(popup.parent, null)
+  assert.deepEqual(first.children, [sibling])
+  assert.deepEqual(page.children, [first, second])
+  assert.equal(flushes.length, 0)
+})
+
+test('an old portal cannot detach a popup after another container takes it', () => {
+  const { api, node } = runtime('portal')
+  const popup = node('popup')
+  const first = node('first')
+  const second = node('second')
+  api.__AppendElement(first, popup)
+  const previous = api.createPortal(popup, first)
+  const current = api.createPortal(popup, second)
+  assert.equal(previous.isMounted(), false)
+  previous.destroy()
+  assert.equal(popup.parent, second)
+  current.destroy()
+  assert.deepEqual(second.children, [])
+})
+
+test('a portal can wait for its container without attaching to the page', () => {
+  const { api, node } = runtime('portal')
+  const page = api.__CreatePage()
+  const popup = node('popup')
+  const portal = api.createPortal(popup)
+  assert.equal(portal.isMounted(), false)
+  assert.deepEqual(page.children, [])
+  const container = node('container')
+  api.__AppendElement(page, container)
+  portal.mount(container)
+  assert.equal(popup.parent, container)
+  portal.destroy()
+  assert.equal(portal.isMounted(), false)
+  assert.deepEqual(container.children, [])
+})
+
+test('presence can receive its container after an open request', () => {
+  const { api, node } = runtime('presence')
+  const page = api.__CreatePage()
+  const popup = node('popup')
+  const events = []
+  const presence = api.createPresence(undefined, {
+    element: popup,
+    prepare: done => {
+      events.push(popup.parent)
+      done()
+    },
+    onOpen: () => events.push('open'),
+    onClose: () => events.push('close'),
+  })
+  presence.show()
+  presence.hide()
+  presence.show()
+  assert.equal(presence.isMounted(), false)
+  assert.deepEqual(events, [])
+  const container = node('container')
+  api.__AppendElement(page, container)
+  presence.setContainer(container)
+  assert.deepEqual(container.children, [popup])
+  assert.deepEqual(events, [container, 'open'])
+  presence.destroy()
+  assert.deepEqual(container.children, [])
+})
+
+test('moving a dialog preserves its trigger, visibility and pending exit', () => {
+  const { api, node, fire, tick, jobs } = runtime('dialog')
+  const page = api.__CreatePage()
+  const trigger = node('trigger')
+  const first = node('first')
+  const second = node('second')
+  for (const child of [trigger, first, second]) api.__AppendElement(page, child)
+  const events = []
+  const dialog = api.createDialog(first, {
+    trigger,
+    content: node('content'),
+    onOpen: () => events.push('open'),
+    onClose: () => events.push('close'),
+  })
+  fire(trigger, 'tap')
+  tick(200)
+  assert.equal(dialog.element.parent, first)
+  dialog.setContainer(second)
+  assert.deepEqual(first.children, [])
+  assert.deepEqual(second.children, [dialog.element])
+  assert.equal(dialog.getPhase(), 'entered')
+  assert.equal(trigger.parent, page)
+  dialog.hide()
+  dialog.setContainer(first)
+  assert.equal(dialog.element.parent, first)
+  tick(200)
+  assert.equal(dialog.element.parent, null)
+  assert.deepEqual(events, ['open', 'close'])
+  dialog.setContainer(second)
+  assert.equal(dialog.isMounted(), false)
+  dialog.show()
+  assert.equal(dialog.element.parent, second)
+  dialog.destroy()
+  dialog.setContainer(first)
+  assert.deepEqual(second.children, [])
+  assert.equal(jobs.size, 0)
+})
+
+test('the portal example switches containers and reopens the same popup', () => {
+  const { click, find, destroy } = fixture('portal')
+  const first = find(n => n.classes === 'container-a')
+  const second = find(n => n.classes === 'container-b')
+  const popup = find(n => n.classes === 'popup')
+  assert.equal(popup.parent, first)
+  click('Container B')
+  assert.equal(popup.parent, second)
+  click('Dismiss')
+  assert.equal(popup.parent, null)
+  click('Container A')
+  assert.equal(popup.parent, first)
+  destroy()
+  assert.equal(popup.parent, null)
+})
+
 test('presence ignores stale preparation, interrupted exits and post-destroy work', () => {
   const { api, node, tick, jobs } = runtime('presence')
   const page = api.__CreatePage()
@@ -729,7 +877,11 @@ test('all public examples have distinct composition entries', () => {
     const file = page === 'ScrollCoordinator/List' ? 'basic' : slug(entry)
     return folder + '/examples/' + file + '.js'
   })
-  expected.push('overlay/examples/basic.js', 'presence/examples/basic.js')
+  expected.push(
+    'overlay/examples/basic.js',
+    'portal/examples/basic.js',
+    'presence/examples/basic.js',
+  )
   assert.deepEqual(
     globSync('*/examples/*.js', { cwd: directory }).sort(),
     expected.sort(),
