@@ -1,5 +1,20 @@
 # @lynx-js/lynx-ui
 
+## 3.146.1
+
+### Patch Changes
+
+- Updated dependencies [[`4f9c2a8`](https://github.com/lynx-family/lynx-ui/commit/4f9c2a8682dab4c72ec4268a95b684cf57ff6086), [`341392c`](https://github.com/lynx-family/lynx-ui/commit/341392c4b6c0dd7b071c62ccad46b038fccda721)]:
+  - @lynx-js/lynx-ui-draggable@3.146.1
+  - @lynx-js/lynx-ui-scroll-view@3.146.1
+  - @lynx-js/lynx-ui-feed-list@3.146.1
+  - @lynx-js/lynx-ui-sheet@3.146.1
+  - @lynx-js/lynx-ui-sortable@3.146.1
+  - @lynx-js/lynx-ui-input@3.146.1
+  - @lynx-js/lynx-ui-tab-group@3.146.1
+  - @lynx-js/lynx-ui-form@3.146.1
+  - @lynx-js/lynx-ui-input-otp@3.146.1
+
 ## 3.146.0
 
 ### Patch Changes
