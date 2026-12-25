@@ -327,6 +327,11 @@ Main Thread Script allows executing JavaScript on the main thread. It is often u
   - Use `main-thread:` prefix for event handlers (e.g., `main-thread:bindtap`).
   - Use `runOnMainThread` to invoke MTS functions from the background thread.
   - Use `runOnBackground` to call background functions from MTS.
+  - Follow the [main-thread ref lifetime guide](CONTRIBUTING.md#main-thread-ref-lifetimes).
+    Store only the data needed for the next operation. Copy coordinates and
+    timestamps out of events. For elements, worklet callbacks, subscriptions, and keyed
+    registrations, identify the owner and release path. Check both ordinary
+    ref rebinding and unmount during an interaction.
   - Resolve members of nullable objects before capturing them in a worklet.
     The compiler can read captured members eagerly when creating the worklet,
     before optional chaining or conditions inside its body can guard them.

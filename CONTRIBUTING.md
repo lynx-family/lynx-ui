@@ -107,6 +107,63 @@ sharedDocs/introDocs/lynx-ui-<component-name>/Introduction.mdx
 > **before** updating the example code and related docs in the lynx-website repository, to avoid
 > referencing a version that does not yet exist on the registry.
 
+### Main-thread ref lifetimes
+
+**Keep the smallest value the next operation needs. Give every retained
+resource an owner and a release point.** A `useMainThreadRef` value can outlive
+the component that created it. An event can point back to its target, and a
+worklet can capture other functions and background callbacks. Those callbacks
+can keep the original ref alive across threads even after the view disappears.
+
+For example, a drag calculation needs a starting point. Copy the coordinates
+while handling the event so the ref cannot keep the event's target alive.
+
+```tsx
+const start = useMainThreadRef<{ x: number, y: number } | null>(null)
+
+function rememberStart(event: MainThread.TouchEvent) {
+  'main thread'
+  const point = event.touches[0]
+  if (point) start.current = { x: point.pageX, y: point.pageY }
+}
+```
+
+Use the lifetime of the stored value to decide when to release it.
+
+| Stored value                             | What to check in review                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Numbers, flags, plain measurements       | Reset when the interaction requires it. These values need no special memory cleanup.                                                                               |
+| Event data                               | Copy the fields used later. A shallow spread can still retain targets or nested event objects.                                                                     |
+| Element                                  | Prefer a direct `main-thread:ref`. A callback must propagate detachment to every strong copy, including parent registries.                                         |
+| Node identity                            | Use a stable primitive ID when available or a weak key for an object. A cache must recognize a replacement node and allow the previous one to be collected.        |
+| Worklet or controller                    | Follow captured functions through to their refs and background callbacks. Release the registration on replacement or owner unmount if it can keep the owner alive. |
+| Subscription, animation, timer, or frame | Unsubscribe or cancel owned work on replacement and teardown. Release saved callbacks and ignore late completions. Only dispose resources owned by this component. |
+| Keyed child registration                 | Remove stale entries when children leave or change keys. Guard against late cleanup deleting a newer registration for the same key.                                |
+
+A ref callback can receive `null` and then the same node during a render.
+Clear the live element on detach and restore it on attach. Keep any identity
+needed across that gap separately. For a callback shared by multiple attached
+nodes, release it when the last user detaches or when its owner unmounts.
+Run main-thread cleanup in the owning worklet. If cleanup starts in a React
+effect, schedule it on the main thread and capture only the state it needs.
+
+#### Checking a suspected leak
+
+1. Exercise the interaction that writes the ref. Include cancellation,
+   unmount during the interaction, same-node rebinding, and node replacement
+   where applicable. Check that remounting still works.
+2. Repeat the interaction on one page with a fixed amount of content. Compare
+   against a control that changes only the suspected reference. Keep the
+   parent mounted when testing a child registry.
+3. After animations and queued work settle, compare several rounds. On Web,
+   collect both the page and the background worker when possible. Avoid
+   keeping element handles in the test. Inspect detached nodes and retained
+   worklet contexts or refs separately. A flat DOM count can hide retained callbacks.
+4. Trace what keeps an old instance reachable. Check whether counts level
+   off after more renders and collection. Verify native behavior separately
+   before making a platform-wide claim. Keep runtime internals in diagnostic
+   probes and use observable behavior for regression tests.
+
 ## Code Quality
 
 - **Linting & Formatting**
