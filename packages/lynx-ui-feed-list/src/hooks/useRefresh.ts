@@ -138,7 +138,10 @@ export function useRefreshAndBounce(
   // when touch starts during bouncing, save current bouncingPosition and continues rubberEffect's calculation from this point.
   const bouncingTouchStartPosition = useMainThreadRef({})
   // Used to record the previous scroll position and calculate current scroll velocity.
-  const prevScroll = useMainThreadRef({})
+  const prevScroll = useMainThreadRef<{
+    timestamp?: number
+    detail?: { scrollLeft: number, scrollTop: number }
+  }>({})
   // scroll container's basic info.
   const height = useMainThreadRef(0)
   const width = useMainThreadRef(0)
@@ -871,11 +874,8 @@ export function useRefreshAndBounce(
     'main thread'
     scrollX.current = event.detail.scrollLeft
     scrollY.current = event.detail.scrollTop
-    if (!isEmpty(prevScroll.current)) {
-      const prev = prevScroll.current as {
-        timestamp: number
-        detail: { scrollTop: number, scrollLeft: number }
-      }
+    const prev = prevScroll.current
+    if (prev.detail && prev.timestamp !== undefined) {
       const timeDuration = Date.now() - prev.timestamp
       if (timeDuration > 0) {
         const delta = isVertical()
@@ -887,19 +887,22 @@ export function useRefreshAndBounce(
         }
       }
     }
-    const prev = prevScroll.current as {
-      timestamp?: number
-      detail?: { scrollTop?: number, scrollLeft?: number }
-    }
     mtsLog(
       debugLogEnabled,
       `[lynx-ui-feed-list][useRefresh] handle scroll near edge, scrollLeft: ${event.detail.scrollLeft}, scrollTop: ${event.detail.scrollTop}, velocity: ${scrollVelocity.current}, prevTimestamp: ${
-        String(prev?.timestamp)
-      }, prevScrollLeft: ${String(prev?.detail?.scrollLeft)}, prevScrollTop: ${
-        String(prev?.detail?.scrollTop)
+        String(prev.timestamp)
+      }, prevScrollLeft: ${String(prev.detail?.scrollLeft)}, prevScrollTop: ${
+        String(prev.detail?.scrollTop)
       }`,
     )
-    prevScroll.current = event
+    // Scroll events carry the target element. Keep only the velocity sample.
+    prevScroll.current = {
+      timestamp: event.timestamp,
+      detail: {
+        scrollLeft: event.detail.scrollLeft,
+        scrollTop: event.detail.scrollTop,
+      },
+    }
   }
 
   function finishRefresh() {

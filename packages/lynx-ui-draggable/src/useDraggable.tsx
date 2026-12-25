@@ -121,7 +121,7 @@ export const useDraggable = (
   const currentTranslate = useMainThreadRef<Point>({ x: 0, y: 0 })
   const transitionAtTouchStart = useMainThreadRef<Point>({ x: 0, y: 0 })
   const touchStartPoint = useMainThreadRef<
-    MainThread.TouchEvent | MainThread.MouseEvent | null
+    (Point & { isTouch: boolean }) | null
   >(null)
 
   const directionInclude = (
@@ -163,21 +163,10 @@ export const useDraggable = (
     event,
   ) => {
     'main thread'
-    if (touchStartPoint.current) {
-      if ('touches' in event && 'touches' in touchStartPoint.current) { // MainThread.TouchEvent
-        return {
-          x: getPagePoint(event).x - getPagePoint(touchStartPoint.current).x,
-          y: getPagePoint(event).y - getPagePoint(touchStartPoint.current).y,
-        }
-      }
-      if ('button' in event && 'button' in touchStartPoint.current) { // MainThread.MouseEvent
-        return {
-          x: getPagePoint(event).x - getPagePoint(touchStartPoint.current).x,
-          y: getPagePoint(event).y - getPagePoint(touchStartPoint.current).y,
-        }
-      }
-    }
-    return { x: 0, y: 0 }
+    const start = touchStartPoint.current
+    if (start?.isTouch !== ('touches' in event)) return { x: 0, y: 0 }
+    const point = getPagePoint(event)
+    return { x: point.x - start.x, y: point.y - start.y }
   }, [touchStartPoint])
 
   const resetInternalValues = useCallback(() => {
@@ -207,9 +196,14 @@ export const useDraggable = (
     event: MainThread.TouchEvent | MainThread.MouseEvent,
   ) => {
     'main thread'
-    touchStartPoint.current = event
+    const point = getPagePoint(event)
+    touchStartPoint.current = {
+      x: point.x,
+      y: point.y,
+      isTouch: 'touches' in event,
+    }
     transitionAtTouchStart.current = currentTranslate.current
-    onMTSDragStart?.(getPagePoint(event), event)
+    onMTSDragStart?.(point, event)
     if (hasDragStart) {
       runOnBackground(onDragStartJS)(getPagePoint(event))
     }
