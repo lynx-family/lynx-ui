@@ -107,6 +107,13 @@ sharedDocs/introDocs/lynx-ui-<component-name>/Introduction.mdx
 > **before** updating the example code and related docs in the lynx-website repository, to avoid
 > referencing a version that does not yet exist on the registry.
 
+### Main Thread Script
+
+For gestures, animations, or shared main-thread state, see the
+[Main Thread Script guide](docs/engineering/main-thread-script.md).
+It covers thread boundaries, worklet captures, resource ownership, and
+[how to investigate retained views](docs/engineering/main-thread-script.md#investigate-retention).
+
 ## Code Quality
 
 - **Linting & Formatting**

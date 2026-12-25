@@ -320,35 +320,15 @@ This library follows the **Headless** pattern, focusing on logic, state manageme
 
 ### Main Thread Script (MTS)
 
-Main Thread Script allows executing JavaScript on the main thread. It is often used for gesture handling and animations to achieve native-like performance by avoiding communication overhead between threads.
+Before changing a worklet, gesture, animation, or main-thread ref, read the
+[Main Thread Script guide](docs/engineering/main-thread-script.md).
 
-- **Usage**:
-  - Use `'main thread'` directive at the beginning of the function.
-  - Use `main-thread:` prefix for event handlers (e.g., `main-thread:bindtap`).
-  - Use `runOnMainThread` to invoke MTS functions from the background thread.
-  - Use `runOnBackground` to call background functions from MTS.
-  - Resolve members of nullable objects before capturing them in a worklet.
-    The compiler can read captured members eagerly when creating the worklet,
-    before optional chaining or conditions inside its body can guard them.
-    Capture the resolved optional value instead.
-  - Do not mutate a `MainThreadRef` or motion value captured through React context
-    from a nested descendant worklet when another component must observe the
-    change. For a main-thread event hot path, perform the mutation directly in
-    the registered event worklet; otherwise, expose a background-thread command
-    from the component that owns the state and let an owner-defined worklet
-    perform the main-thread mutation. Keep element refs and main-thread flags
-    local when only one component uses them.
-
-  ```typescript
-  // Example: Handling a tap on the main thread
-  <view
-    main-thread:bindtap={(event) => {
-      'main thread'
-      console.log('Tapped on main thread', event)
-      // Perform animations or state updates on main thread
-    }}
-  />
-  ```
+- Keep continuous interaction updates on the main thread. Cross threads for
+  commands and notifications that the receiving side needs.
+- Capture only the data needed by the worklet. Resolve nullable object
+  members before capture.
+- Give shared state one owner. Define when each retained resource is released
+  and check that cleanup cannot invalidate a newer attachment.
 
 ### Linting & Formatting
 
