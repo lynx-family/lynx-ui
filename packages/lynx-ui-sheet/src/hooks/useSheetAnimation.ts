@@ -42,15 +42,25 @@ export function useSheetAnimation(
     ReturnType<MainThread.Element['animate']> | null
   >(null)
   const nativeTransform = useMainThreadRef<
-    { startedAt: number, confirmed: boolean, dragging: boolean } | null
+    { frame: number | null, dragging: boolean } | null
   >(null)
   const dragSegment = useMainThreadRef<SheetDragSegment | null>(null)
+
+  function clearConfirmationMT() {
+    'main thread'
+    const active = nativeTransform.current
+    if (active && active.frame !== null) {
+      cancelAnimationFrame(active.frame)
+      active.frame = null
+    }
+  }
 
   function cancelNativeMT() {
     'main thread'
     const active = nativeTransform.current
     const handle = nativeHandle.current
     if (active?.dragging) dragSegment.current = null
+    clearConfirmationMT()
     nativeTransform.current = null
     nativeHandle.current = null
     if (active && mover?.current && position.current) {
@@ -68,20 +78,34 @@ export function useSheetAnimation(
       event.params.animation_name === 'sheet-translation'
       && nativeTransform.current
     ) {
-      nativeTransform.current.confirmed = true
+      clearConfirmationMT()
     }
   }
 
   function ownsNativeTransformMT() {
     'main thread'
-    const active = nativeTransform.current
-    if (!active) return false
-    // A host can decline an off-window or unsupported animation without an event.
-    if (!active.confirmed && Date.now() - active.startedAt > 80) {
-      cancelNativeMT()
-      return false
+    return nativeTransform.current !== null
+  }
+
+  function awaitNativeStartMT(dragging: boolean) {
+    'main thread'
+    clearConfirmationMT()
+    const active = { dragging, frame: null as number | null }
+    nativeTransform.current = active
+    const deadline = Date.now() + 80
+    // A silent host can leave the finger still and layout's translation cached.
+    // Commit the latest position directly even if no further move arrives.
+    function checkStart() {
+      'main thread'
+      if (nativeTransform.current !== active || active.frame === null) return
+      if (Date.now() >= deadline) {
+        active.frame = null
+        cancelNativeMT()
+        return
+      }
+      active.frame = requestAnimationFrame(checkStart)
     }
-    return true
+    active.frame = requestAnimationFrame(checkStart)
   }
 
   function handleNativeCancelMT(event: MainThread.AnimationEvent) {
@@ -119,11 +143,7 @@ export function useSheetAnimation(
     // Retargeting every move must not restart the host confirmation timeout.
     // A release starts a separate animation and needs its own confirmation.
     if (settle || !nativeTransform.current?.dragging) {
-      nativeTransform.current = {
-        startedAt: Date.now(),
-        confirmed: false,
-        dragging: !settle,
-      }
+      awaitNativeStartMT(!settle)
     }
     try {
       nativeHandle.current = element.animate(
@@ -281,6 +301,7 @@ export function useSheetAnimation(
   }
 
   return {
+    cancelNativeMT,
     renderDragMT,
     handleNativeStartMT,
     handleNativeCancelMT,

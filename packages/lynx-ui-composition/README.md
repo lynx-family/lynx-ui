@@ -66,7 +66,7 @@ Call the factories inside `renderPage`. For example, the [Tooltip page](tooltip/
 
 Use the public XElement tags in standalone pages. Set `config='{"syncXElementRegistry":true}'` on `<lynx>` to also use hosts that register legacy tag names. The example build enables this setting. Pass the actual scroll node as `viewport` when creating a lazy item inside an existing scroll view. Otherwise it looks for the nearest scroll view or list when the placeholder is attached.
 
-126 pages run on the main thread alone. Ten pages also include a background script. The two LazyComponent pages, the two DeferredComponent pages and Swiper/Lazy use the background runtime for visibility checks and scheduling. When assembling these pages manually, include `dist/mount.background.js` once in the background script. A zero-frame delay mounts immediately.
+127 pages run on the main thread alone. Ten pages also include a background script. The two LazyComponent pages, the two DeferredComponent pages and Swiper/Lazy use the background runtime for visibility checks and scheduling. When assembling these pages manually, include `dist/mount.background.js` once in the background script. A zero-frame delay mounts immediately.
 
 The other five pages use KeyboardAwareRoot in Form, Input and InputOTP. The background runtime subscribes to the host's `keyboardstatuschanged` event through `GlobalEventEmitter` and forwards the keyboard height. Focus, measurement, scrolling and painting stay on the main thread. All ten pages need the host's `getJSContext` and `getCoreContext` event bridge.
 

@@ -537,6 +537,45 @@ describe('Sheet local viewport calculations and resizing', () => {
     await expect(preMeasure.getY()).resolves.toBe(350)
   })
 
+  it('retires native motion before replacing the moving element', async () => {
+    SystemInfo.platform = 'iOS'
+    SystemInfo.engineVersion = '4.6'
+    const { result } = renderHook(() => {
+      const snap = useSnap({
+        iosUIKitMotion: true,
+        side: 'bottom',
+        snapPoints: [400, 600],
+        initialOpen: true,
+        screenHeight: 800,
+        screenWidth: 400,
+      })
+      const cancellations = useMainThreadRef(0)
+      function attachMT() {
+        'main thread'
+        snap.setSurfaceMTRef({
+          setStyleProperties: () => undefined,
+        } as unknown as MainThread.Element)
+        snap.setSheetMTRef({
+          setStyleProperties: () => undefined,
+          animate: () => ({
+            cancel: () => {
+              cancellations.current++
+            },
+          }),
+        } as unknown as MainThread.Element)
+        return cancellations.current
+      }
+      return { attachMT, snap }
+    })
+    const attach = runOnMainThread(result.current.attachMT)
+    expect(await attach()).toBe(0)
+    await runOnMainThread(result.current.snap.snapToMT)(1)
+    await advanceTimers(16)
+    expect(await attach()).toBe(1)
+    await advanceTimers(400)
+    expect(await attach()).toBe(1)
+  })
+
   it('drives surface transform and sheetProgress on MTS before BTS useEffect runs', async () => {
     cleanup()
     const movingStyle: Record<string, string> = {}

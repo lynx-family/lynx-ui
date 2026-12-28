@@ -26,6 +26,10 @@ Use it when a UI needs a dismissible panel that slides from an edge of the viewp
   remain unchanged.
 - **`SheetBackdrop`**: Renders the scrim behind the sheet and optionally closes the sheet on tap.
 - **`SheetContent`**: Renders the moving sheet or drawer surface and receives consumer sizing/styling.
+  Use `iosUIKitMotion` on an attached bottom Sheet for native iOS drag and snap
+  animations. It requires Lynx 4.6+ with UIKit retargeting support. Other sides,
+  custom `surface` handles, and unsupported hosts use standard motion. Explicit
+  transitions take precedence. iOS chooses the refresh rate.
 - **`SheetNestedScrollContent`**: Content layer that coordinates sheet dragging and nested native scrolling. Keep `SheetContent` for the existing raw-touch behavior.
 - **`SheetFooter`**: Optional footer for bottom sheets. Place one directly inside either content component, outside scrolling nodes.
 - **`SheetHandle`**: Optional drag handle. It renders its `children`, so custom handle visuals can be placed directly inside the draggable target. Use it for bottom sheets when a visible handle is desired; horizontal drawers usually do not need it unless the design intentionally calls for a side grip.
@@ -44,6 +48,19 @@ Use it when a UI needs a dismissible panel that slides from an edge of the viewp
 - The native coordinator uses the same `gestureConfig.minDistance` as the Sheet pan before selecting an axis. It continues observing boundaries during smaller movements so initial touch jitter cannot freeze the boundary before Sheet recognition.
 - To isolate a same-axis native scrolling region, bind its own `NativeGesture`, call `manager.consumeGesture(true)` in its `onBegin` callback, and include it in `SheetNestedScrollContent.gestureRelations.waitFor`. An unbound region still participates in the ancestor pan.
 - Use `gestureConfig`, `gestureRelations`, and `scrollHandoff` on `SheetNestedScrollContent` for recognition thresholds, external gesture relationships, and scroll handoff policy rather than replacing the Sheet pan.
+
+## Native iOS Motion
+
+Motion tracks the logical position for layout and callbacks while UIKit moves
+the panel. Keep the animation event handlers on the moving element. Layout
+must skip transform writes while UIKit controls it, including when a snap
+replaces a drag in the same frame.
+
+Drag updates share one 80 ms window for the host to report an animation start.
+A snap gets a fresh window. If the host rejects the request or stays silent,
+commit the latest logical position and return control to layout, even when the
+finger is still. Cancel pending frame checks on confirmation or cleanup.
+Release the animation before replacing the moving element.
 
 ## Snap Start Rules
 

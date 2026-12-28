@@ -168,6 +168,7 @@ export function useSnap({
     resumeAnimationMT,
     retargetAnimationMT,
     renderDragMT,
+    cancelNativeMT,
     handleNativeStartMT,
     handleNativeCancelMT,
     ownsNativeTransformMT,
@@ -658,6 +659,8 @@ export function useSnap({
     ) {
       runOnBackground(warnMissingSheetAnimate)()
     }
+    // Retire the old element's fill before layout replaces the shared ref.
+    if (useUIKitMotion && sheetMTRef.current !== element) cancelNativeMT()
     setLayoutSheetMTRef(element, renderedStyleKey)
   }
 
@@ -869,7 +872,7 @@ export function useSnap({
       ? handleNativeCancelMT
       : undefined,
     ...surfaceLayout,
-    setSheetMTRef: hasFitSnapPoint || (__DEV__ && useUIKitMotion)
+    setSheetMTRef: hasFitSnapPoint || useUIKitMotion
       ? setSheetMTRef
       : setLayoutSheetMTRef,
     setSurfaceMTRef: hasFitSnapPoint

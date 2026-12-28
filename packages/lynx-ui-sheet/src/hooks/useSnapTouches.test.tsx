@@ -142,6 +142,23 @@ describe('sheet release velocity', () => {
     expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
   })
 
+  it.each([
+    { offsets: [0, 400, 640], expectedIndex: 1 },
+    { offsets: [640, -1, 0, 400], expectedIndex: 3 },
+    { offsets: [0], expectedIndex: 0 },
+  ])(
+    'cancels to the nearest available open snap in $offsets',
+    async ({ offsets, expectedIndex }) => {
+      const result = await releaseSheet(
+        -1600,
+        { snapOffsets: offsets },
+        'touchcancel',
+      )
+      expect(result.onDragEndCloseMT).not.toHaveBeenCalled()
+      expect(result.onDragEndSnapMT).toHaveBeenCalledWith(expectedIndex)
+    },
+  )
+
   it('uses opening momentum to reach a higher snap point', async () => {
     const result = await releaseSheet(1600)
     expect(result.onDragEndCloseMT).not.toHaveBeenCalled()

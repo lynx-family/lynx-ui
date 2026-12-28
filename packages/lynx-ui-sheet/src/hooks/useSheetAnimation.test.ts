@@ -285,18 +285,45 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
     expect(await sheet.nativeWrites()).toEqual(['translate(0px, -520px)'])
   })
 
+  it('commits a stationary drag without another layout or ownership check', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    await sheet.setPosition(520)
+    await sheet.renderDrag(520)
+    await advanceTime(96)
+    expect(await sheet.nativeWrites()).toEqual([
+      'sheet-translation forwards to translate(0px, -520px)',
+      'translate(0px, -520px)',
+      'cancel',
+    ])
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+  })
+
+  it('gives a replacement snap its own confirmation deadline', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    await sheet.renderDrag(520)
+    await advanceTime(64)
+    await sheet.animateTo(800)
+    await advanceTime(48)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+    await sheet.notifyNativeStart()
+    await advanceTime(96)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+  })
+
   it('returns an unconfirmed drag to layout even when every frame retargets it', async () => {
     const sheet = await setup({ type: 'tween', duration: 320 }, true)
     await sheet.beginDrag()
     for (let i = 1; i <= 7; i++) {
       await sheet.setPosition(450 + i)
       await sheet.renderDrag(450 + i)
-      expect(await sheet.nativeOwnsTransform()).toBe(i <= 6)
+      expect(await sheet.nativeOwnsTransform()).toBe(i <= 5)
       await advanceTime(16)
     }
     const writes = await sheet.nativeWrites()
     expect(writes.slice(-2)).toEqual([
-      'translate(0px, -457px)',
+      'translate(0px, -455px)',
       'cancel',
     ])
   })
@@ -353,14 +380,16 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
     const warn = vi.spyOn(console, 'warn')
     const sheet = await setup({ type: 'tween', duration: 320 }, true)
     await sheet.animateTo(800)
-    await advanceTime(96)
+    await advanceTime(64)
+    const lastPositionBeforeTimeout = await sheet.getPosition()
+    await advanceTime(32)
     expect(await sheet.nativeOwnsTransform()).toBe(false)
     const pos = await sheet.getPosition()
     expect(pos).toBeGreaterThan(450)
     expect(pos).toBeLessThan(800)
     const writes = await sheet.nativeWrites()
     expect(writes.slice(-2)).toEqual([
-      `translate(0px, ${-pos}px)`,
+      `translate(0px, ${-lastPositionBeforeTimeout}px)`,
       'cancel',
     ])
     await advanceTime(240)

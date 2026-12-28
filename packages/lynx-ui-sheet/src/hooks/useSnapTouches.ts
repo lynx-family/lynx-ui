@@ -165,13 +165,17 @@ export function useSnapTouches({
     const velocity = yRef.current.getVelocity()
 
     const validOffsets = offsets.filter(o => o !== -1)
+    const openOffsets = canceled ? validOffsets.filter(o => o > 0) : undefined
+    const snapOffsetsForRelease = openOffsets?.length ? openOffsets : offsets
     const { index } = findNearestSnap(
       current,
-      offsets,
+      snapOffsetsForRelease,
       Math.max(sheetSizeMTRef.current, Math.max(...validOffsets, 0)),
     )
     if (canceled) {
-      onDragEndSnapMT(index)
+      onDragEndSnapMT(
+        openOffsets?.length ? offsets.indexOf(openOffsets[index]) : index,
+      )
       return
     }
     const min = validOffsets.length > 0 ? Math.min(...validOffsets) : 0
