@@ -159,6 +159,10 @@ these files and fails when the committed output is stale.
 
 #### TypeDoc API references
 
+- For props that require a minimum Lynx SDK version, use `@since` with the SDK version
+  (for example, `@since 4.6`) alongside the applicable platform tags. Include the minimum
+  SDK version and any fallback behavior in the English and Chinese descriptions so readers
+  can see them in the generated API reference.
 - Keep component function signatures used only to type implementations beside their component
   exports. Keep implementation-only component aliases out of `src/types/index.docs.ts`.
 - Keep `src/types/index.docs.ts` focused on documented public props, refs, events, and related
