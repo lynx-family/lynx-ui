@@ -6,11 +6,15 @@ import { runOnMainThread } from '@lynx-js/react'
 
 import { renderHook } from '@lynx-js/react/testing-library'
 import type { MainThread } from '@lynx-js/types'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { SheetSide } from '../types'
 import { useSheetSurface } from './useSheetSurface'
 import { useSnap } from './useSnap'
+
+beforeEach(() => {
+  SystemInfo.lynxSdkVersion = '4.6'
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -99,4 +103,26 @@ it('reports a missing element animation API once and ignores a detached element'
   expect(warn).toHaveBeenCalledWith(
     expect.stringContaining('the host does not expose element.animate()'),
   )
+})
+
+it('keeps older iOS engines on standard motion even when the SDK is newer', () => {
+  SystemInfo.platform = 'iOS'
+  SystemInfo.engineVersion = '4.5.9'
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  const mount = () =>
+    renderHook(() =>
+      useSnap({
+        iosUIKitMotion: true,
+        side: 'bottom',
+        snapPoints: [400],
+      })
+    )
+  const old = mount()
+  expect(old.result.current.onNativeAnimationStartMT).toBeUndefined()
+  old.unmount()
+  mount().unmount()
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('Lynx 4.6'))
+  SystemInfo.engineVersion = '4.6.0'
+  expect(mount().result.current.onNativeAnimationStartMT).toBeDefined()
 })

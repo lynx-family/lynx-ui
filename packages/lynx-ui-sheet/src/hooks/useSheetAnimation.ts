@@ -25,7 +25,12 @@ interface SheetAnimation {
   startedAt: number
 }
 
-/** Own cancellation and resumption of the panel's main-thread animation. */
+/**
+ * Own cancellation and resumption of the panel's main-thread animation.
+ * @param position Logical panel position shared with layout and callbacks.
+ * @param defaultConfig Transition for snaps without an explicit override.
+ * @param mover Attached bottom panel when UIKit motion is enabled.
+ */
 export function useSheetAnimation(
   position: MainThreadRef<MotionValue<number>>,
   defaultConfig: SheetTransition,
@@ -96,7 +101,10 @@ export function useSheetAnimation(
   ) {
     'main thread'
     const element = mover?.current
-    if (!element || typeof element.animate !== 'function') return
+    if (!element || typeof element.animate !== 'function') {
+      cancelNativeMT()
+      return
+    }
     const options = {
       name: 'sheet-translation',
       duration,
@@ -110,10 +118,15 @@ export function useSheetAnimation(
     nativeSettle.current = settle
       ? { startedAt: Date.now(), confirmed: false }
       : null
-    nativeHandle.current = element.animate(
-      values.map(v => ({ transform: `translate(0px, ${-v}px)` })),
-      options,
-    )
+    try {
+      nativeHandle.current = element.animate(
+        values.map(v => ({ transform: `translate(0px, ${-v}px)` })),
+        options,
+      )
+    } catch {
+      // A host can reject the options synchronously. Let Motion finish the snap.
+      cancelNativeMT()
+    }
   }
 
   function renderDragMT(value: number) {

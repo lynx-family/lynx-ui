@@ -4,6 +4,8 @@
 
 import { useEffect } from '@lynx-js/react'
 
+import { lynxSDKVersionStringToNumber } from '@lynx-js/lynx-ui-common'
+
 import type { SheetSide } from '../types'
 
 const reportedFallbacks = new Set<string>()
@@ -29,10 +31,22 @@ export function useSheetUIKitMotion(
   hasSurface: boolean,
 ) {
   const requestedOnIOS = requested && SystemInfo.platform === 'iOS'
-  const enabled = requestedOnIOS && side === 'bottom' && !hasSurface
+  // Older engines expose animate() but ignore the UIKit retargeting options.
+  const supported = requestedOnIOS
+    && lynxSDKVersionStringToNumber(
+        SystemInfo.engineVersion ?? SystemInfo.lynxSdkVersion ?? '',
+      ) >= lynxSDKVersionStringToNumber('4.6')
+  const enabled = supported && side === 'bottom' && !hasSurface
 
   useEffect(() => {
     if (!__DEV__ || !requestedOnIOS || enabled) return
+    if (!supported) {
+      warnOnce(
+        'UIKit motion requires Lynx 4.6 or later',
+        'Use an iOS host with UIKit animation retargeting support.',
+      )
+      return
+    }
     const conflicts = []
     if (side !== 'bottom') conflicts.push(`side="${side}"`)
     if (hasSurface) conflicts.push('a custom surface')
@@ -40,7 +54,7 @@ export function useSheetUIKitMotion(
       `this Sheet uses ${conflicts.join(' and ')}`,
       'Use an attached bottom Sheet without a custom surface to enable UIKit motion.',
     )
-  }, [requestedOnIOS, enabled, side, hasSurface])
+  }, [requestedOnIOS, supported, enabled, side, hasSurface])
 
   return enabled
 }

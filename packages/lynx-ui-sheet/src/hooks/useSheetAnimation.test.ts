@@ -89,7 +89,7 @@ async function setup(
     type: 'tween',
     duration: 400,
   },
-  useUIKit = false,
+  useUIKit: boolean | 'reject' = false,
 ) {
   const arrivalSpies = new Map<number, () => void>()
   let nextArrivalId = 0
@@ -116,6 +116,7 @@ async function setup(
         mover.current = {
           animate(frames: { transform: string }[], options: { name: string }) {
             'main thread'
+            if (useUIKit === 'reject') throw new Error('Unsupported options')
             writes.current.push(
               `${options.name} to ${frames[frames.length - 1].transform}`,
             )
@@ -248,6 +249,42 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
       'translate(0px, -800px)',
       'cancel',
     ])
+  })
+
+  it('finishes the snap through Motion when the host rejects animation options', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, 'reject')
+    const arrived = vi.fn()
+    await sheet.animateTo(800, arrived)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    await advanceTime(360)
+    expect(await sheet.getPosition()).toBe(800)
+    expect(arrived).toHaveBeenCalledTimes(1)
+  })
+
+  it('only completes the latest snap after a re-grab and rapid reversals', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    const interrupted = vi.fn()
+    const arrived = vi.fn()
+    await sheet.animateTo(800, interrupted)
+    await sheet.notifyNativeStart()
+    await advanceTime(120)
+    await sheet.beginDrag()
+    await sheet.setPosition(540)
+    await sheet.renderDrag(540)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    await sheet.animateTo(300, interrupted)
+    await sheet.notifyNativeStart()
+    await advanceTime(48)
+    await sheet.animateTo(800, arrived)
+    await sheet.notifyNativeStart()
+    await advanceTime(280)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+    expect(arrived).not.toHaveBeenCalled()
+    await advanceTime(80)
+    expect(interrupted).not.toHaveBeenCalled()
+    expect(arrived).toHaveBeenCalledTimes(1)
+    expect(await sheet.getPosition()).toBe(800)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
   })
 
   it('returns transform ownership to Motion when the host declines a native settle', async () => {
