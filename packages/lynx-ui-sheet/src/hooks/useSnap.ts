@@ -170,7 +170,7 @@ export function useSnap({
     renderDragMT,
     handleNativeStartMT,
     handleNativeCancelMT,
-    ownsSettleTransformMT,
+    ownsNativeTransformMT,
   } = useSheetAnimation(
     yRef,
     snapAnimation ?? (useUIKitMotion ? UIKIT_TRANSITION : SNAP_TRANSITION),
@@ -620,7 +620,7 @@ export function useSnap({
     allowOverDrag,
     sheetSizeMTRef,
     movingSurfaceMTRef: sheetMTRef,
-    ownsSettleTransformMT: useUIKitMotion ? ownsSettleTransformMT : undefined,
+    ownsNativeTransformMT: useUIKitMotion ? ownsNativeTransformMT : undefined,
     maxSnapSize,
     hasFitSnapPoint,
     fitMinSize,

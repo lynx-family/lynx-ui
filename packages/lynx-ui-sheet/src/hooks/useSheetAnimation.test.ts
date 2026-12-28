@@ -114,11 +114,16 @@ async function setup(
       positionRef.current = createMotionValue(initial)
       if (useUIKit) {
         mover.current = {
-          animate(frames: { transform: string }[], options: { name: string }) {
+          animate(
+            frames: { transform: string }[],
+            options: { name: string, fill: string },
+          ) {
             'main thread'
             if (useUIKit === 'reject') throw new Error('Unsupported options')
             writes.current.push(
-              `${options.name} to ${frames[frames.length - 1].transform}`,
+              `${options.name} ${options.fill} to ${
+                frames[frames.length - 1].transform
+              }`,
             )
             return {
               cancel() {
@@ -187,7 +192,7 @@ async function setup(
   return {
     nativeWrites: () => runOnMainThread(result.current.readWritesMT)(),
     nativeOwnsTransform: () =>
-      runOnMainThread(result.current.ownsSettleTransformMT)(),
+      runOnMainThread(result.current.ownsNativeTransformMT)(),
     notifyNativeStart: () =>
       runOnMainThread(result.current.handleNativeStartMT)(
         {
@@ -234,13 +239,14 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
     await sheet.beginDrag()
     await sheet.setPosition(520)
     await sheet.renderDrag(520)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
     await sheet.animateTo(800)
     await sheet.notifyNativeStart()
     await advanceTime(180)
     expect(await sheet.nativeOwnsTransform()).toBe(true)
     expect(await sheet.nativeWrites()).toEqual([
-      'sheet-translation to translate(0px, -520px)',
-      'sheet-translation to translate(0px, -800px)',
+      'sheet-translation forwards to translate(0px, -520px)',
+      'sheet-translation forwards to translate(0px, -800px)',
     ])
     await advanceTime(180)
     expect(await sheet.nativeOwnsTransform()).toBe(false)
@@ -249,6 +255,62 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
       'translate(0px, -800px)',
       'cancel',
     ])
+  })
+
+  it('commits the held drag position before removing its native fill on stop', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    await sheet.setPosition(520)
+    await sheet.renderDrag(520)
+    await sheet.notifyNativeStart()
+    await advanceTime(160)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+    await sheet.stopAnimation()
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    const writes = await sheet.nativeWrites()
+    expect(writes.slice(-2)).toEqual([
+      'translate(0px, -520px)',
+      'cancel',
+    ])
+  })
+
+  it('uses layout for the rest of a drag after a native rejection', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, 'reject')
+    await sheet.beginDrag()
+    await sheet.setPosition(520)
+    await sheet.renderDrag(520)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    await sheet.setPosition(550)
+    await sheet.renderDrag(550)
+    expect(await sheet.nativeWrites()).toEqual(['translate(0px, -520px)'])
+  })
+
+  it('returns an unconfirmed drag to layout even when every frame retargets it', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    for (let i = 1; i <= 7; i++) {
+      await sheet.setPosition(450 + i)
+      await sheet.renderDrag(450 + i)
+      expect(await sheet.nativeOwnsTransform()).toBe(i <= 6)
+      await advanceTime(16)
+    }
+    const writes = await sheet.nativeWrites()
+    expect(writes.slice(-2)).toEqual([
+      'translate(0px, -457px)',
+      'cancel',
+    ])
+  })
+
+  it('requires a new start event when a confirmed drag becomes a snap', async () => {
+    const sheet = await setup({ type: 'tween', duration: 320 }, true)
+    await sheet.beginDrag()
+    await sheet.renderDrag(520)
+    await sheet.notifyNativeStart()
+    await advanceTime(100)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
+    await sheet.animateTo(800)
+    await advanceTime(96)
+    expect(await sheet.nativeOwnsTransform()).toBe(false)
   })
 
   it('finishes the snap through Motion when the host rejects animation options', async () => {
@@ -271,7 +333,7 @@ describe('Sheet animation ownership with the installed motion runtime', () => {
     await sheet.beginDrag()
     await sheet.setPosition(540)
     await sheet.renderDrag(540)
-    expect(await sheet.nativeOwnsTransform()).toBe(false)
+    expect(await sheet.nativeOwnsTransform()).toBe(true)
     await sheet.animateTo(300, interrupted)
     await sheet.notifyNativeStart()
     await advanceTime(48)

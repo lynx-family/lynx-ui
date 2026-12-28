@@ -42,7 +42,7 @@ interface SheetSurfaceLayoutOptions {
   surfaceStyle?: SheetContentProps['style']
   screenHeight: number
   screenWidth: number
-  ownsSettleTransformMT?: () => boolean
+  ownsNativeTransformMT?: () => boolean
   allowOverDrag: boolean
   sheetSizeMTRef: MainThreadRef<number>
   movingSurfaceMTRef?: MainThreadRef<MainThread.Element | null>
@@ -81,7 +81,7 @@ export function useSheetSurfaceLayout({
   screenHeight,
   screenWidth,
   allowOverDrag,
-  ownsSettleTransformMT,
+  ownsNativeTransformMT,
   sheetSizeMTRef,
   movingSurfaceMTRef,
   maxSnapSize,
@@ -306,8 +306,8 @@ export function useSheetSurfaceLayout({
       const moverPatch: Record<string, string> = {}
       if (applied.translation !== translation) {
         applied.translation = translation
-        // Writing an intermediate transform cancels the native UIView animator.
-        if (!ownsSettleTransformMT?.()) moverPatch.transform = translation
+        // A direct drag write can cancel a UIKit snap in the same flush.
+        if (!ownsNativeTransformMT?.()) moverPatch.transform = translation
       }
       if (applied.moverHeight !== moverHeight) {
         applied.moverHeight = moverHeight
