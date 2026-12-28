@@ -4,8 +4,10 @@
 
 import type { MainThread } from '@lynx-js/types'
 
+export type NativeNodeKey = WeakSet<object> | number | string
+
 export interface MainThreadStyleSyncState {
-  nodeKey: unknown
+  nodeKey: NativeNodeKey | null
   styleKey: string | undefined
 }
 
@@ -64,9 +66,20 @@ export function hasMainAxisInsets(
     : isPositiveInset(insets.top) || isPositiveInset(insets.bottom)
 }
 
-export function getNativeNodeKeyMT(element: MainThread.Element): unknown {
+// Ref rebinding briefly passes null. Remember only the last node, weakly,
+// so a detached subtree can be collected even if its handlers capture the ref.
+export function getNativeNodeKeyMT(
+  element: MainThread.Element,
+  previous: NativeNodeKey | null,
+): NativeNodeKey {
   'main thread'
-  return (element as unknown as { element?: unknown }).element ?? element
+  const node = (element as { element?: object | number | string }).element
+    ?? element
+  if (typeof node === 'number' || typeof node === 'string') return node
+  if (previous instanceof WeakSet && previous.has(node)) return previous
+  const key = new WeakSet<object>()
+  key.add(node)
+  return key
 }
 
 /**
@@ -80,7 +93,7 @@ export function syncMainThreadStyleKeyMT(
   alwaysResetSameNode = false,
 ): MainThreadStyleSyncResult {
   'main thread'
-  const nodeKey = getNativeNodeKeyMT(element)
+  const nodeKey = getNativeNodeKeyMT(element, state.nodeKey)
   const isNewNode = nodeKey !== state.nodeKey
   const isFirstAttach = state.nodeKey === null
   const styleResetByReact = !isNewNode

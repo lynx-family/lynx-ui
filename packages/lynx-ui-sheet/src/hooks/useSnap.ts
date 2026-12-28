@@ -43,11 +43,13 @@ import {
   getMainAxisLayoutSize,
   getMainAxisSize,
   getMaxSnapSize,
+  getNativeNodeKeyMT,
   isHorizontalSide,
   resolveFitBoundSize,
   resolveSheetSide,
   toPxJS,
 } from '../utils'
+import type { NativeNodeKey } from '../utils'
 
 export interface SnappingOptions {
   animate?: boolean
@@ -134,7 +136,7 @@ export function useSnap({
   const allowOverDrag = effectiveRubberBand !== false
   const sheetMTRef = useMainThreadRef<MainThread.Element | null>(null)
   const contentMTRef = useMainThreadRef<MainThread.Element | null>(null)
-  const lastContentNodeKeyMTRef = useMainThreadRef<unknown>(null)
+  const lastContentNodeKeyMTRef = useMainThreadRef<NativeNodeKey | null>(null)
   const yRef = useMotionValueRef<number>(0)
   const autoOpenedMTRef = useMainThreadRef(false)
   const closedBeforeOpenMTRef = useMainThreadRef(false)
@@ -291,8 +293,7 @@ export function useSnap({
       'main thread'
       contentMTRef.current = el
       if (!el) return
-      const rawNode = (el as unknown as { element?: unknown }).element
-      const nodeKey = rawNode ?? el
+      const nodeKey = getNativeNodeKeyMT(el, lastContentNodeKeyMTRef.current)
       const isSameNode = nodeKey === lastContentNodeKeyMTRef.current
       lastContentNodeKeyMTRef.current = nodeKey
       if (
@@ -573,6 +574,18 @@ export function useSnap({
     ((height: number) => void) | null
   >(null)
 
+  // Both surface refs can rebind while the same sheet is mounted. Release
+  // their shared controller callback when fit sizing ends or the owner unmounts.
+  useEffect(() => {
+    if (!hasFitSnapPoint) return
+    return () => {
+      runOnMainThread(() => {
+        'main thread'
+        fitLayoutHandlerMTRef.current = null
+      })()
+    }
+  }, [hasFitSnapPoint, fitLayoutHandlerMTRef])
+
   function dispatchFitBodyLayoutMT(height: number) {
     'main thread'
     fitLayoutHandlerMTRef.current?.(height)
@@ -636,7 +649,9 @@ export function useSnap({
     renderedStyleKey?: string,
   ) {
     'main thread'
-    if (hasFitSnapPoint) fitLayoutHandlerMTRef.current = resolveIntrinsicBodyMT
+    if (element && hasFitSnapPoint) {
+      fitLayoutHandlerMTRef.current = resolveIntrinsicBodyMT
+    }
     if (
       __DEV__ && useUIKitMotion && element
       && typeof element.animate !== 'function'
@@ -651,7 +666,9 @@ export function useSnap({
     renderedStyleKey?: string,
   ) {
     'main thread'
-    fitLayoutHandlerMTRef.current = resolveIntrinsicBodyMT
+    if (element && hasFitSnapPoint) {
+      fitLayoutHandlerMTRef.current = resolveIntrinsicBodyMT
+    }
     setLayoutSurfaceMTRef(element, renderedStyleKey)
   }
 

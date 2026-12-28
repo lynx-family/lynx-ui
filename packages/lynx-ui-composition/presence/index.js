@@ -2,11 +2,12 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { append, flush } from '../shared/elements.js'
+import { createPortal } from '../portal/index.js'
+import { flush } from '../shared/elements.js'
 
 // Keep requested visibility separate from attachment during preparation and exit.
 export function createPresence(
-  parent,
+  container,
   {
     element,
     prepare,
@@ -17,17 +18,19 @@ export function createPresence(
     onClose,
   },
 ) {
+  const portal = createPortal(element)
   let phase = 'left'
-  let mounted = false
   let requested = false
   let revision = 0
   let timer
   let destroyed = false
-  function attach(next) {
-    if (mounted === next) return
-    mounted = next
-    if (next) append(parent, element)
-    else __RemoveElement(parent, element)
+  function setContainer(next) {
+    if (destroyed || !next || next === container) return
+    container = next
+    if (portal.isMounted()) {
+      portal.mount(container)
+      flush()
+    } else update(requested)
   }
   function paint(next) {
     phase = next
@@ -36,9 +39,15 @@ export function createPresence(
   function update(show, keep = forceMount) {
     if (destroyed) return
     forceMount = keep
-    if (show === requested) {
-      if (phase === 'left' && mounted !== keep) {
-        attach(keep)
+    // Wait for the first container before starting preparation or callbacks.
+    if (!container) {
+      requested = show
+      return
+    }
+    if (show === requested && (!show || portal.isMounted())) {
+      if (phase === 'left' && portal.isMounted() !== keep) {
+        if (keep) portal.mount(container)
+        else portal.unmount()
         paint('left')
         flush()
       }
@@ -56,7 +65,7 @@ export function createPresence(
         if (token !== revision) return
         paint(show ? 'entered' : 'left')
         if (token !== revision) return
-        if (!show && !forceMount) attach(false)
+        if (!show && !forceMount) portal.unmount()
         flush()
         if (show) onOpen?.()
         else onClose?.()
@@ -65,7 +74,7 @@ export function createPresence(
       else finish()
     }
     if (show) {
-      attach(true)
+      portal.mount(container)
       paint('measuring')
       if (token !== revision) return
       flush()
@@ -79,7 +88,7 @@ export function createPresence(
     requested = false
     revision++
     if (timer !== undefined) clearTimeout(timer)
-    attach(false)
+    portal.destroy()
     phase = 'left'
     flush()
   }
@@ -87,7 +96,8 @@ export function createPresence(
   return {
     element,
     update,
-    isMounted: () => mounted,
+    setContainer,
+    isMounted: portal.isMounted,
     isOpen: () => requested,
     getPhase: () => phase,
     show: () => update(true),

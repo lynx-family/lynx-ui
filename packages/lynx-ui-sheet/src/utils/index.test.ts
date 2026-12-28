@@ -5,6 +5,7 @@
 import { runOnMainThread } from '@lynx-js/react'
 
 import { renderHook } from '@lynx-js/react/testing-library'
+import type { MainThread } from '@lynx-js/types'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -20,9 +21,43 @@ import {
   resolveSheetSide,
   toPxJS,
 } from './direction'
+import { syncMainThreadStyleKeyMT } from './styleSync'
+import type { MainThreadStyleSyncState } from './styleSync'
 
 beforeEach(() => {
   renderHook(() => null)
+})
+
+it('tracks only the last node weakly when refs reattach', async () => {
+  const result = await runOnMainThread(() => {
+    'main thread'
+    const state: MainThreadStyleSyncState = {
+      nodeKey: null,
+      styleKey: undefined,
+    }
+    const first = {}
+    const attach = (element: object, style: string) =>
+      syncMainThreadStyleKeyMT(
+        state,
+        { element } as unknown as MainThread.Element,
+        style,
+      )
+    const initial = attach(first, 'a')
+    const weak = state.nodeKey instanceof WeakSet && state.nodeKey.has(first)
+    const rebound = attach(first, 'a')
+    const changed = attach(first, 'b')
+    const replaced = attach({}, 'b')
+    const restored = attach(first, 'b')
+    return { weak, initial, rebound, changed, replaced, restored }
+  })()
+  expect(result).toMatchObject({
+    weak: true,
+    initial: { isFirstAttach: true, isNewNode: true },
+    rebound: { isNewNode: false, styleResetByReact: false },
+    changed: { isNewNode: false, styleResetByReact: true },
+    replaced: { isFirstAttach: false, isNewNode: true },
+    restored: { isNewNode: true },
+  })
 })
 
 describe('sheet side utils', () => {

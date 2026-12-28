@@ -96,7 +96,10 @@ export function useBounce(options: UseBounceOptions): BounceHandlers {
   const bouncingTouchStartPosition = useMainThreadRef({})
 
   // Used to record the previous scroll position and calculate current scroll velocity.
-  const prevScroll = useMainThreadRef({})
+  const prevScroll = useMainThreadRef<{
+    timestamp?: number
+    detail?: { scrollLeft: number, scrollTop: number }
+  }>({})
 
   // scroll container's basic info.
   const height = useMainThreadRef(
@@ -646,11 +649,8 @@ export function useBounce(options: UseBounceOptions): BounceHandlers {
     'main thread'
     scrollX.current = event.detail.scrollLeft
     scrollY.current = event.detail.scrollTop
-    if (!isEmpty(prevScroll.current)) {
-      const prev = prevScroll.current as {
-        timestamp: number
-        detail: { scrollTop: number, scrollLeft: number }
-      }
+    const prev = prevScroll.current
+    if (prev.detail && prev.timestamp !== undefined) {
       const timeDuration = Date.now() - prev.timestamp
       if (timeDuration > 0) {
         const deltaY = isVertical()
@@ -668,7 +668,14 @@ export function useBounce(options: UseBounceOptions): BounceHandlers {
       debugLogEnabled,
       `[lynx-ui-scroll-view][useBounce] handle scroll near edge, scrollLeft: ${event.detail.scrollLeft}, scrollTop: ${event.detail.scrollTop}, velocity: ${scrollVelocity.current}`,
     )
-    prevScroll.current = event
+    // Scroll events carry the target element. Keep only the velocity sample.
+    prevScroll.current = {
+      timestamp: event.timestamp,
+      detail: {
+        scrollLeft: event.detail.scrollLeft,
+        scrollTop: event.detail.scrollTop,
+      },
+    }
   }
 
   function onUpperDisexposure(_event: CommonEvent) {
