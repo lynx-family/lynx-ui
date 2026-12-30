@@ -35,6 +35,21 @@ function partitionBundleAnalysisArgs(args) {
       continue
     }
 
+    if (
+      (arg.startsWith('-m') || arg.startsWith('-r'))
+      && !arg.startsWith('--')
+      && arg.length > 2
+    ) {
+      rspeedyArgs.push(arg)
+      continue
+    }
+
+    if (arg.startsWith('-c') && !arg.startsWith('--') && arg.length > 2) {
+      throw new Error(
+        'Custom --config cannot be combined with RSPEEDY_BUNDLE_ANALYSIS.',
+      )
+    }
+
     const eqIndex = arg.indexOf('=')
     const flagName = eqIndex === -1 ? arg : arg.slice(0, eqIndex)
     if (flagName === '--environment') {
@@ -75,32 +90,68 @@ function runPnpm(args) {
   })
 }
 
+function resolveTurboSelectedExamplePackages(turboArgs) {
+  const stdout = execFileSync(
+    'pnpm',
+    [
+      'exec',
+      'turbo',
+      'build',
+      '--filter=./apps/examples/*',
+      ...turboArgs,
+      '--dry=json',
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  )
+  const plan = JSON.parse(stdout)
+  const examplePackages = []
+  for (const task of plan.tasks ?? []) {
+    if (
+      typeof task.taskId === 'string'
+      && task.taskId.endsWith('#build')
+      && typeof task.directory === 'string'
+      && task.directory.startsWith('apps/examples/')
+      && typeof task.package === 'string'
+    ) {
+      examplePackages.push(task.package)
+    }
+  }
+  return [...new Set(examplePackages)].sort()
+}
+
 const forwardedArgs = process.argv.slice(2)
 
 if (process.env['RSPEEDY_BUNDLE_ANALYSIS']) {
   const { rspeedyArgs, turboArgs } = partitionBundleAnalysisArgs(forwardedArgs)
-  // Build workspace library dependencies first via Turbo, then build example
-  // packages with the bundle-analysis wrapper config so published
-  // lynx.config.mjs files stay free of monorepo-only imports.
-  runPnpm([
-    'exec',
-    'turbo',
-    'build',
-    '--filter=./apps/examples/*...',
-    '--filter=!./apps/examples/*',
-    ...turboArgs,
-  ])
-  runPnpm([
-    '--filter',
-    './apps/examples/*',
-    '--workspace-concurrency=4',
-    'exec',
-    'rspeedy',
-    'build',
-    '--config',
-    '../../../tools/configs/bundleAnalysisConfig.mjs',
-    ...rspeedyArgs,
-  ])
+  const selectedExamples = resolveTurboSelectedExamplePackages(turboArgs)
+  if (selectedExamples.length > 0) {
+    // Build workspace library dependencies first via Turbo, then build the
+    // Turbo-selected example packages with the bundle-analysis wrapper config
+    // so published lynx.config.mjs files stay free of monorepo-only imports.
+    runPnpm([
+      'exec',
+      'turbo',
+      'build',
+      ...selectedExamples.map(pkg => `--filter=${pkg}...`),
+      ...selectedExamples.map(pkg => `--filter=!${pkg}`),
+      ...turboArgs,
+    ])
+    runPnpm([
+      ...selectedExamples.flatMap(pkg => ['--filter', pkg]),
+      '--workspace-concurrency=4',
+      'exec',
+      'rspeedy',
+      'build',
+      '--config',
+      '../../../tools/configs/bundleAnalysisConfig.mjs',
+      ...rspeedyArgs,
+    ])
+  }
 } else {
   runPnpm([
     'exec',
