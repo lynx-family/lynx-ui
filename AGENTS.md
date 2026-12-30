@@ -225,6 +225,10 @@ pnpm check:all
 
 ## Publishing
 
+The pkg.pr.new preview job packs from a fresh checkout. Include
+`apps/examples/*/dist` in the build artifact alongside library outputs and
+check for native bundles after extraction. Some examples are native-only.
+
 Stable releases are automated by [publish.yml](.github/workflows/publish.yml)
 on `main`. Changesets creates or updates a release PR; after that PR is
 merged, the workflow packs and publishes packages using npm Trusted Publishing.
