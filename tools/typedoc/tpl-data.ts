@@ -326,7 +326,7 @@ const doSingleTypeCalc = (
       case 'array':
         return renderArrayType(t.elementType, isZhContext, currentPkgName)
       case 'literal':
-        return String(t.value)
+        return doLiteralTypeCalc(t.value)
       case 'templateLiteral':
         return t.head + t.tail?.map((ti: any) => ti?.[1]).join(',')
       case 'union':
