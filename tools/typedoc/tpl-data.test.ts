@@ -170,6 +170,17 @@ describe('doTypeCalc', () => {
     expect(doTypeCalc(type, false)).toBe(expected)
   })
 
+  it('quotes string literals alongside other union members', () => {
+    expect(doTypeCalc({
+      type: 'union',
+      types: [
+        { type: 'intrinsic', name: 'boolean' },
+        { type: 'literal', value: 'expand-only' },
+        { type: 'literal', value: 'edge-collapse' },
+      ],
+    }, false)).toBe('boolean | "expand-only" | "edge-collapse"')
+  })
+
   it('preserves fields in object return types nested inside Promise', () => {
     expect(doTypeCalc({
       type: 'reflection',

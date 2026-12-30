@@ -420,7 +420,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "listType",
-    "type": "single | flow | waterfall",
+    "type": "\"single\" | \"flow\" | \"waterfall\"",
     "summary": [
       {
         "kind": "text",
@@ -772,7 +772,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "scrollOrientation",
-    "type": "vertical | horizontal",
+    "type": "\"vertical\" | \"horizontal\"",
     "summary": [
       {
         "kind": "text",
@@ -1594,7 +1594,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "scrollIntoID",
-    "type": "(animated: boolean, alignTo: top | bottom | middle | none, listItemID: string, id: string, index: number, offset?: number, success?: (res: unknown) => void, fail?: (res: unknown) => void) => void",
+    "type": "(animated: boolean, alignTo: \"top\" | \"bottom\" | \"middle\" | \"none\", listItemID: string, id: string, index: number, offset?: number, success?: (res: unknown) => void, fail?: (res: unknown) => void) => void",
     "summary": [
       {
         "kind": "text",
@@ -1632,7 +1632,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "scrollTo",
-    "type": "(animated: boolean, alignTo: top | bottom | middle | none, index?: number, offset?: number, success?: (res: unknown) => void, fail?: (res: unknown) => void) => void",
+    "type": "(animated: boolean, alignTo: \"top\" | \"bottom\" | \"middle\" | \"none\", index?: number, offset?: number, success?: (res: unknown) => void, fail?: (res: unknown) => void) => void",
     "summary": [
       {
         "kind": "text",
@@ -1767,7 +1767,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "onScrollToBounces",
-    "type": "(e: {direction: upper | lower}) => void",
+    "type": "(e: {direction: \"upper\" | \"lower\"}) => void",
     "summary": [],
     "summary_zh": [],
     "defaultValue": "",
@@ -1779,7 +1779,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "singleSidedBounce",
-    "type": "none | upper | lower | both | iOSBounces",
+    "type": "\"none\" | \"upper\" | \"lower\" | \"both\" | \"iOSBounces\"",
     "summary": [],
     "summary_zh": [],
     "defaultValue": "",
@@ -1856,7 +1856,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "mode",
-    "type": "native | hook",
+    "type": "\"native\" | \"hook\"",
     "summary": [
       {
         "kind": "text",
@@ -1941,7 +1941,7 @@ import { UIApiTable, ClassRenderPropTable } from "@lynx-ui";
   },
   {
     "name": "onStartRefresh",
-    "type": "(e: {triggeredBy: startRefresh | drag}) => void",
+    "type": "(e: {triggeredBy: \"startRefresh\" | \"drag\"}) => void",
     "summary": [],
     "summary_zh": [],
     "defaultValue": "",
