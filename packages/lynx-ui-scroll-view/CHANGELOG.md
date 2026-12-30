@@ -1,5 +1,11 @@
 # @lynx-js/lynx-ui-scroll-view
 
+## 3.146.1
+
+### Patch Changes
+
+- Release detached views after dragging or scrolling by keeping only the input data needed to calculate movement and velocity. ([#438](https://github.com/lynx-family/lynx-ui/pull/438))
+
 ## 3.144.0
 
 ### Patch Changes

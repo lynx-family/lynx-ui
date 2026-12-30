@@ -1,5 +1,11 @@
 # @lynx-js/skill-lynx-ui
 
+## 3.133.15
+
+### Patch Changes
+
+- Use clean lynxjs.org URLs under `/next/ui/` in the component index and reference guides. ([#440](https://github.com/lynx-family/lynx-ui/pull/440))
+
 ## 3.133.14
 
 ### Patch Changes
