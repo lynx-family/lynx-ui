@@ -1,6 +1,6 @@
 name: pkg.pr.new
 
-# cspell:ignore worktree
+# cspell:ignore worktree compgen
 
 on:
   pull_request:
@@ -60,7 +60,16 @@ jobs:
         with:
           name: package-artifacts-${{ github.sha }}
       - name: Extract Package Artifacts
-        run: tar -xzf package-artifacts.tgz
+        run: |
+          tar -xzf package-artifacts.tgz
+          # Check the restored files even when this PR has no changeset to publish.
+          for config in apps/examples/*/lynx.config.mjs; do
+            dir=$(dirname "$config")
+            if ! compgen -G "$dir/dist/*.lynx.bundle" > /dev/null; then
+              echo "Missing prebuilt Lynx bundles in $dir/dist" >&2
+              exit 1
+            fi
+          done
       # Use the PR head only to decide whether this PR needs a preview. Build,
       # resolve, and publish the complete merge-ref release plan together.
       - name: Collect Packages with Changesets
