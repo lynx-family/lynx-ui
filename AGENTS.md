@@ -124,7 +124,9 @@ Keep example build and TypeScript settings shared during development.
 The example `prepack` hook runs `tools/scripts/pack-example.mjs` to generate
 a standalone package in `.publish/`. Keep the hook and `publishConfig.directory`
 aligned with the example template. Set `publishConfig.linkDirectory` to `false`
-so local consumers always link to the source directory. After changing packaging, run
+so local consumers always link to the source directory. Keep workspace-only plugins
+in `tools/configs/exampleConfig.mjs` and shared settings in `standaloneExampleConfig.mjs`.
+After changing packaging, run
 `pnpm check:standalone-examples` after the workspace build.
 
 ### 3.1 Example Theming With LUNA

@@ -61,6 +61,7 @@ pnpm --dir apps/examples/Button pack --out "$PWD/button.tgz"
 
 The prepack hook creates a fresh `.publish/` directory from the package's `files` list.
 It bundles local config helpers, resolves inherited TypeScript options and prepares the standalone manifest.
+The published config uses the repository’s dprint formatting and omits the workspace bundle analysis plugin.
 Edit the original example or shared config files. Packing replaces the generated directory.
 
 Run `pnpm check:standalone-examples` after the workspace build to extract every example outside the repository,

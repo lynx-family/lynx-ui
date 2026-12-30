@@ -66,6 +66,11 @@ try {
     const expected = bundles()
     assert.ok(expected.length > 0)
     fs.rmSync(dist, { recursive: true })
+    const config = fs.readFileSync(path.join(cwd, 'lynx.config.mjs'), 'utf8')
+    assert.doesNotMatch(
+      config,
+      /RSPEEDY_BUNDLE_ANALYSIS|lynx-ui:bundle-analysis-stats/u,
+    )
     const file = path.join(cwd, 'package.json')
     const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
     assert.equal(manifest.name, example.name)

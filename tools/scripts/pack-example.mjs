@@ -41,6 +41,15 @@ for (
 const rslib = await createRslib({
   config: {
     source: { entry: { 'lynx.config': './lynx.config.mjs' } },
+    // Skip the workspace wrapper that adds bundle analysis to every example.
+    resolve: {
+      alias: {
+        '../../../tools/configs/exampleConfig.mjs': path.resolve(
+          import.meta.dirname,
+          '../configs/standaloneExampleConfig.mjs',
+        ),
+      },
+    },
     lib: [{
       format: 'esm',
       syntax: 'esnext',
@@ -54,6 +63,13 @@ const rslib = await createRslib({
   },
 })
 await rslib.build()
+const configPath = path.join(stage, 'lynx.config.mjs')
+fs.writeFileSync(
+  configPath,
+  execFileSync('dprint', ['fmt', '--stdin', 'mjs'], {
+    input: fs.readFileSync(configPath),
+  }),
+)
 
 // Keep the project's globs but drop tsc's expanded file list, including workspace typings.
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
