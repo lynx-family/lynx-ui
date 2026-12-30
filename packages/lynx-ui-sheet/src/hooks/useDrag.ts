@@ -17,7 +17,7 @@ export interface UseDragOptions {
   onStartMT?: (e: MainThread.TouchEvent) => void
   onFirstMoveMT?: (e: MainThread.TouchEvent) => void
   onMoveMT: (e: MainThread.TouchEvent) => void
-  onEndMT: (e: MainThread.TouchEvent) => void
+  onEndMT: (canceled: boolean) => void
 }
 
 function isAngleInRanges(angle: number, ranges: [number, number][]) {
@@ -89,18 +89,29 @@ export function useDrag({
     }
   }
 
-  function handleTouchEndMT(event: MainThread.TouchEvent) {
+  function finishTouchMT(canceled: boolean) {
     'main thread'
     if (!isMainAxisLockedMTRef.current) {
-      onEndMT(event)
+      onEndMT(canceled)
     }
     gestureLockedMTRef.current = false
     isMainAxisLockedMTRef.current = false
+  }
+
+  function handleTouchEndMT() {
+    'main thread'
+    finishTouchMT(false)
+  }
+
+  function handleTouchCancelMT() {
+    'main thread'
+    finishTouchMT(true)
   }
 
   return {
     handleTouchStartMT,
     handleTouchMoveMT,
     handleTouchEndMT,
+    handleTouchCancelMT,
   }
 }

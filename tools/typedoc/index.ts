@@ -42,6 +42,7 @@ export async function runTypeDocForPackage(
       '@Harmony',
       '@param',
       '@defaultValue',
+      '@since',
       '@deprecated',
       '@docTypeFallback',
     ],

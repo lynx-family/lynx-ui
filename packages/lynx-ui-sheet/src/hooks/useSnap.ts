@@ -22,6 +22,10 @@ import type { SheetLayoutRect, SheetPositionerDimensions } from '../context'
 import { useSheetAnimation } from './useSheetAnimation'
 import { useSheetController } from './useSheetController'
 import { useSheetSurfaceLayout } from './useSheetSurfaceLayout'
+import {
+  useSheetUIKitMotion,
+  warnMissingSheetAnimate,
+} from './useSheetUIKitMotion'
 import type {
   SheetContentProps,
   SheetRootProps,
@@ -57,6 +61,7 @@ export interface SnapOptions {
   snapPoints: SheetSnapPoint[]
   initialSnap?: number
   initialOpen?: boolean
+  iosUIKitMotion?: boolean
   surface?: SheetSurfaceHandle
   surfaceStyle?: SheetContentProps['style']
   snapAnimation?: SheetTransition
@@ -83,13 +88,27 @@ export interface SnapOptions {
   openEpochMTRef?: MainThreadRef<number>
 }
 
+const UIKIT_TRANSITION: SheetTransition = { type: 'tween', duration: 320 }
+const SNAP_TRANSITION: SheetTransition = {
+  type: 'spring',
+  stiffness: 200,
+  damping: 60,
+}
+const PRESENCE_TRANSITION: SheetTransition = {
+  type: 'spring',
+  stiffness: 300,
+  damping: 30,
+  mass: 1,
+}
+
 export function useSnap({
   snapPoints = [],
   initialSnap = 0,
   initialOpen = false,
+  iosUIKitMotion = false,
   surface,
   surfaceStyle,
-  snapAnimation = { type: 'spring', stiffness: 200, damping: 60 },
+  snapAnimation,
   side = 'bottom',
   enableRTL = false,
   screenHeight: userScreenHeight,
@@ -102,18 +121,8 @@ export function useSnap({
   onPositionChangeMT,
   onPresenceChangeMT,
   onDismiss,
-  enterAnimation = {
-    type: 'spring',
-    stiffness: 300,
-    damping: 30,
-    mass: 1,
-  },
-  exitAnimation = {
-    type: 'spring',
-    stiffness: 300,
-    damping: 30,
-    mass: 1,
-  },
+  enterAnimation,
+  exitAnimation,
   onBeforeDismiss,
   onEntered,
   sheetProgress,
@@ -148,13 +157,41 @@ export function useSnap({
   const fitSizeMTRef = useMainThreadRef<number>(0)
   const fitMeasuredMTRef = useMainThreadRef(false)
   const currentSnapIndex = useMainThreadRef<number>(initialSnap)
+  const useUIKitMotion = useSheetUIKitMotion(iosUIKitMotion, side, !!surface)
+  function canAnimateNativelyMT() {
+    'main thread'
+    return useUIKitMotion && typeof sheetMTRef.current?.animate === 'function'
+  }
+
+  function getSnapTransitionMT() {
+    'main thread'
+    return snapAnimation
+      ?? (canAnimateNativelyMT() ? UIKIT_TRANSITION : SNAP_TRANSITION)
+  }
+
+  function getPresenceTransitionMT(entering: boolean) {
+    'main thread'
+    const transition = entering ? enterAnimation : exitAnimation
+    return transition
+      ?? (canAnimateNativelyMT() ? UIKIT_TRANSITION : PRESENCE_TRANSITION)
+  }
+
   const {
     animateToMT,
     stopAnimationMT,
     interruptAnimationMT,
     resumeAnimationMT,
     retargetAnimationMT,
-  } = useSheetAnimation(yRef, snapAnimation)
+    renderDragMT,
+    syncNativeMoverMT,
+    handleNativeStartMT,
+    handleNativeCancelMT,
+    ownsNativeTransformMT,
+  } = useSheetAnimation(
+    yRef,
+    getSnapTransitionMT,
+    useUIKitMotion ? sheetMTRef : undefined,
+  )
 
   const defaultScreen = getDefaultScreenSize()
   const fallbackScreenHeight: number = userScreenHeight ?? defaultScreen.height
@@ -335,6 +372,7 @@ export function useSnap({
 
   function handleMotionValueChangeMT(v: number) {
     'main thread'
+    renderDragMT(v)
     onPositionChangeMT?.(Math.max(0, v))
     if (resolvedSide !== 'bottom') updateFooterPositionMT(v)
     if (sheetProgress) {
@@ -498,8 +536,7 @@ export function useSnap({
         'main thread'
         surfaceLifecycleMTRef.current?.settle()
       },
-      enterAnimation,
-      exitAnimation,
+      getPresenceTransitionMT,
       initialSnap,
       retargetAnimationMT,
     },
@@ -598,6 +635,7 @@ export function useSnap({
     allowOverDrag,
     sheetSizeMTRef,
     movingSurfaceMTRef: sheetMTRef,
+    ownsNativeTransformMT: useUIKitMotion ? ownsNativeTransformMT : undefined,
     maxSnapSize,
     hasFitSnapPoint,
     fitMinSize,
@@ -621,7 +659,7 @@ export function useSnap({
     setSurfaceMTRef: setLayoutSurfaceMTRef,
   } = surfaceLayout
 
-  function setSheetMTRefWithFit(
+  function setSheetMTRef(
     element: MainThread.Element | null,
     renderedStyleKey?: string,
   ) {
@@ -629,6 +667,13 @@ export function useSnap({
     if (element && hasFitSnapPoint) {
       fitLayoutHandlerMTRef.current = resolveIntrinsicBodyMT
     }
+    if (
+      __DEV__ && useUIKitMotion && element
+      && typeof element.animate !== 'function'
+    ) {
+      runOnBackground(warnMissingSheetAnimate)()
+    }
+    syncNativeMoverMT(element)
     setLayoutSheetMTRef(element, renderedStyleKey)
   }
 
@@ -835,8 +880,12 @@ export function useSnap({
       updateFooterHeightMT,
     },
     setContentMTRef,
+    onNativeAnimationStartMT: useUIKitMotion ? handleNativeStartMT : undefined,
+    onNativeAnimationCancelMT: useUIKitMotion
+      ? handleNativeCancelMT
+      : undefined,
     ...surfaceLayout,
-    setSheetMTRef: hasFitSnapPoint ? setSheetMTRefWithFit : setLayoutSheetMTRef,
+    setSheetMTRef,
     setSurfaceMTRef: hasFitSnapPoint
       ? setSurfaceMTRefWithFit
       : setLayoutSurfaceMTRef,

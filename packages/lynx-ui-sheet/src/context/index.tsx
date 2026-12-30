@@ -298,6 +298,7 @@ export interface SheetDragContextValue {
   dragHandlers: {
     handleTouchStartMT?: (e: MainThread.TouchEvent) => void
     handleTouchMoveMT?: (e: MainThread.TouchEvent) => void
+    handleTouchCancelMT?: (e: MainThread.TouchEvent) => void
     handleTouchEndMT?: (e: MainThread.TouchEvent) => void
     gesture?: GestureKind
   }

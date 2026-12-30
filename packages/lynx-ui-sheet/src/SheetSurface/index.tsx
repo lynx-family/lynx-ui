@@ -25,6 +25,8 @@ import { serializeStyleKey } from '../utils'
 import { isFitSnapPoint } from '../utils/direction'
 
 export interface SheetSurfaceProps extends SheetContentProps {
+  onNativeAnimationCancelMT?: (event: MainThread.AnimationEvent) => void
+  onNativeAnimationStartMT?: (event: MainThread.AnimationEvent) => void
   dragHandlers: SheetDragContextValue['dragHandlers']
   sheetGesture?: GestureKind
   resolvedSide: 'top' | 'bottom' | 'left' | 'right'
@@ -314,6 +316,9 @@ export function SheetSurface(props: SheetSurfaceProps) {
       main-thread:bindtouchmove={dragOnContent
         ? dragHandlers.handleTouchMoveMT
         : undefined}
+      main-thread:bindtouchcancel={dragOnContent
+        ? dragHandlers.handleTouchCancelMT
+        : undefined}
       main-thread:bindtouchend={dragOnContent
         ? dragHandlers.handleTouchEndMT
         : undefined}
@@ -349,6 +354,9 @@ export function SheetSurface(props: SheetSurfaceProps) {
     <view
       style={verticalMovementStyle}
       main-thread:ref={setVerticalSheetRefMT}
+      enable-new-animator={props.onNativeAnimationStartMT ? true : undefined}
+      main-thread:bindanimationstart={props.onNativeAnimationStartMT}
+      main-thread:bindanimationcancel={props.onNativeAnimationCancelMT}
       flatten={false}
       implicit-animation='false'
       event-through={true}
@@ -368,6 +376,9 @@ export function SheetSurface(props: SheetSurfaceProps) {
           : undefined}
         main-thread:bindtouchmove={dragOnSurface
           ? dragHandlers.handleTouchMoveMT
+          : undefined}
+        main-thread:bindtouchcancel={dragOnSurface
+          ? dragHandlers.handleTouchCancelMT
           : undefined}
         main-thread:bindtouchend={dragOnSurface
           ? dragHandlers.handleTouchEndMT

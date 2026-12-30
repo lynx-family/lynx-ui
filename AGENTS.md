@@ -159,6 +159,10 @@ these files and fails when the committed output is stale.
 
 #### TypeDoc API references
 
+- For props that require a minimum Lynx SDK version, use `@since` with the SDK version
+  (for example, `@since 4.6`) alongside the applicable platform tags. Include the minimum
+  SDK version and any fallback behavior in the English and Chinese descriptions so readers
+  can see them in the generated API reference.
 - Keep component function signatures used only to type implementations beside their component
   exports. Keep implementation-only component aliases out of `src/types/index.docs.ts`.
 - Keep `src/types/index.docs.ts` focused on documented public props, refs, events, and related
@@ -311,6 +315,11 @@ This library follows the **Headless** pattern, focusing on logic, state manageme
   // LICENSE file in the root directory of this source tree.
   ```
 
+- **Diagnostics**: Use ReactLynx’s `__DEV__` flag for automatic development warnings
+  when a component falls back to another behavior. Explain the cause and remedy
+  once per configuration. Reserve `debugLog` for detailed diagnostics that callers
+  explicitly enable.
+
 ### Styling
 
 - Use `clsx` for conditional class names.
@@ -329,6 +338,9 @@ Before changing a worklet, gesture, animation, or main-thread ref, read the
   members before capture.
 - Give shared state one owner. Define when each retained resource is released
   and check that cleanup cannot invalidate a newer attachment.
+- When a native animation controls a style, keep logical state current and
+  suspend competing writes to that style. Restore the latest value on cancellation
+  or a missing start event, and release the animation before replacing its element.
 
 ### Linting & Formatting
 

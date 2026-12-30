@@ -418,6 +418,19 @@ export interface SheetSurfaceHandle {
  */
 export interface SheetContentProps extends ComponentBasicProps {
   /**
+   * Use native iOS motion to drag and settle an attached bottom Sheet. Opening, snapping,
+   * and closing default to a 320 ms linear transition. Explicit transitions take precedence.
+   * Requires a Lynx 4.6+ host that can retarget a UIKit animation from the panel's visible position.
+   * Older engines, other sides, and custom `surface` handles use standard Sheet motion.
+   * Development builds warn once per conflicting iOS configuration.
+   * iOS chooses the display refresh rate.
+   * @since 4.6
+   * @iOS
+   * @defaultValue false
+   * @zh 在 iOS 上使用原生动画拖动贴底 Sheet 并吸附到目标位置。打开、吸附和关闭默认使用 320 毫秒线性过渡，显式设置的动画优先。需要 Lynx 4.6 或更高版本，且宿主支持从面板当前可见位置重新设定 UIKit 动画目标。Lynx 版本低于 4.6、面板位于其他方向或使用自定义 `surface` 时，采用常规动画，开发版本会针对每种冲突的 iOS 配置提示一次。实际刷新率由 iOS 决定。
+   */
+  iosUIKitMotion?: boolean
+  /**
    * Optional handle returned by `useSheetSurface({ frame, cornerRadius })`.
    * Both options are optional. `frame` is a `SheetSurfaceFrame`.
    * `cornerRadius` accepts a radius in logical pixels or an object with

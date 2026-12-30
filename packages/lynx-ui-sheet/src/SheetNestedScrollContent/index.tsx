@@ -116,6 +116,8 @@ export function SheetNestedScrollContent(props: SheetNestedScrollContentProps) {
         setSurfaceMTRef={snap.setSurfaceMTRef}
         setViewportMTRef={snap.setViewportMTRef}
         setSheetMTRef={snap.setSheetMTRef}
+        onNativeAnimationStartMT={snap.onNativeAnimationStartMT}
+        onNativeAnimationCancelMT={snap.onNativeAnimationCancelMT}
         setContentMTRef={snap.setContentMTRef}
         handleSheetLayoutChangeMT={snap.handleSheetLayoutChangeMT}
       >

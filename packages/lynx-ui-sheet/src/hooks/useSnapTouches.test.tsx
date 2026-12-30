@@ -16,6 +16,7 @@ import { useSnapTouches } from './useSnapTouches'
 import type { SnapTouchOptions } from './useSnapTouches'
 
 interface ReleaseTestProps {
+  startPosition: number
   velocity: number
   options: Partial<SnapTouchOptions>
   onSnap: (index: number) => void
@@ -24,6 +25,7 @@ interface ReleaseTestProps {
 }
 
 function SheetTouchHarness({
+  startPosition,
   velocity,
   options,
   onSnap,
@@ -39,7 +41,7 @@ function SheetTouchHarness({
 
   const initY = () => {
     'main thread'
-    let offset = 100
+    let offset = startPosition
     yRef.current = {
       get: () => offset,
       getVelocity: () => velocity,
@@ -88,6 +90,7 @@ function SheetTouchHarness({
       main-thread:bindtouchstart={handlers.handleTouchStartMT}
       main-thread:bindtouchmove={handlers.handleTouchMoveMT}
       main-thread:bindtouchend={handlers.handleTouchEndMT}
+      main-thread:bindtouchcancel={handlers.handleTouchCancelMT}
     />
   )
 }
@@ -95,6 +98,8 @@ function SheetTouchHarness({
 async function releaseSheet(
   velocity: number,
   options: Partial<SnapTouchOptions> = {},
+  endEvent: 'touchend' | 'touchcancel' = 'touchend',
+  startPosition = 100,
 ) {
   const onDragEndSnapMT = vi.fn()
   const onDragEndCloseMT = vi.fn()
@@ -102,6 +107,7 @@ async function releaseSheet(
 
   const { container } = render(
     <SheetTouchHarness
+      startPosition={startPosition}
       velocity={velocity}
       options={options}
       onSnap={onDragEndSnapMT}
@@ -119,7 +125,7 @@ async function releaseSheet(
 
   fireEvent.touchstart(sheet, { detail: { x: 0, y: 0 } })
   fireEvent.touchmove(sheet, { detail: end })
-  fireEvent.touchend(sheet, { detail: end })
+  fireEvent[endEvent](sheet, { detail: end })
 
   return { onDragEndSnapMT, onDragEndCloseMT }
 }
@@ -133,6 +139,40 @@ describe('sheet release velocity', () => {
       expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
     },
   )
+
+  it('returns to a snap point when the system cancels a downward drag', async () => {
+    const result = await releaseSheet(-1600, {}, 'touchcancel')
+    expect(result.onDragEndCloseMT).not.toHaveBeenCalled()
+    expect(result.onDragEndSnapMT).toHaveBeenCalledWith(0)
+  })
+
+  it.each([
+    { offsets: [0, 400, 640], expectedIndex: 1 },
+    { offsets: [640, -1, 0, 400], expectedIndex: 3 },
+    { offsets: [0], expectedIndex: 0 },
+  ])(
+    'cancels to the nearest available open snap in $offsets',
+    async ({ offsets, expectedIndex }) => {
+      const result = await releaseSheet(
+        -1600,
+        { snapOffsets: offsets },
+        'touchcancel',
+      )
+      expect(result.onDragEndCloseMT).not.toHaveBeenCalled()
+      expect(result.onDragEndSnapMT).toHaveBeenCalledWith(expectedIndex)
+    },
+  )
+
+  it('cancels to a higher open snap when it is closer', async () => {
+    const result = await releaseSheet(
+      -1600,
+      { snapOffsets: [0, 400, 640] },
+      'touchcancel',
+      600,
+    )
+    expect(result.onDragEndCloseMT).not.toHaveBeenCalled()
+    expect(result.onDragEndSnapMT).toHaveBeenCalledWith(2)
+  })
 
   it('uses opening momentum to reach a higher snap point', async () => {
     const result = await releaseSheet(1600)
