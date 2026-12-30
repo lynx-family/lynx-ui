@@ -25,7 +25,8 @@
   "scripts": {
     "build": "rspeedy build",
     "build:dev": "rspeedy build --mode=development",
-    "dev": "rspeedy dev"
+    "dev": "rspeedy dev",
+    "prepack": "node ../../../tools/scripts/pack-example.mjs"
   },
   "dependencies": {
     "@lynx-js/luna-styles": "workspace:*",
@@ -40,6 +41,8 @@
     "@types/react": "catalog:"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "directory": ".publish",
+    "linkDirectory": false
   }
 }

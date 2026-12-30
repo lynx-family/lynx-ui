@@ -49,3 +49,20 @@ npx turbo watch dev --filter '@lynx-example/lynx-ui-button'
 
 - **Package not found**: Ensure you are using the correct package name from the `package.json` file, not just the directory name.
 - **Turbo errors**: Make sure you have installed dependencies in the root directory using `pnpm install`.
+
+## Packing standalone examples
+
+From the repository root, build the workspace and pack an example into a directory outside its generated staging area.
+
+```bash
+pnpm turbo build
+pnpm --dir apps/examples/Button pack --out "$PWD/button.tgz"
+```
+
+The prepack hook creates a fresh `.publish/` directory from the package's `files` list.
+It bundles local config helpers, resolves inherited TypeScript options and prepares the standalone manifest.
+The published config uses the repository’s dprint formatting and omits the workspace bundle analysis plugin.
+Edit the original example or shared config files. Packing replaces the generated directory.
+
+Run `pnpm check:standalone-examples` after the workspace build to extract every example outside the repository,
+install dependencies using local workspace tarballs, and typecheck and rebuild from source.

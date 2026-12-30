@@ -130,6 +130,15 @@ jobs:
       runs-on: lynx-ubuntu-26.04-medium
       run: pnpm check:package-types
 
+  check-standalone-examples:
+    name: Check Standalone Examples
+    needs: build
+    uses: ./.github/workflows/common-test.yml
+    with:
+      turbo-cache-key: ${{ needs.build.outputs.turbo-cache-key }}
+      runs-on: lynx-ubuntu-26.04-medium
+      run: pnpm check:standalone-examples
+
   generated-documentation:
     name: Generated Documentation
     needs: build
@@ -313,6 +322,7 @@ jobs:
       - luna-vars
       - check-exports
       - check-package-types
+      - check-standalone-examples
       - generated-documentation
       - rslint
       - test-publish

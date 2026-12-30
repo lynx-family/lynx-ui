@@ -250,6 +250,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Checkbox:
     dependencies:
@@ -275,6 +276,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Common:
     dependencies:
@@ -303,9 +305,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
-      rsbuild-plugin-select-entry:
-        specifier: workspace:*
-        version: link:../../../tools/rsbuild-plugin-select-entry
+    publishDirectory: .publish
 
   apps/examples/DeferredComponent:
     dependencies:
@@ -334,6 +334,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Dialog:
     dependencies:
@@ -374,6 +375,7 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+    publishDirectory: .publish
 
   apps/examples/Draggable:
     dependencies:
@@ -402,6 +404,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/FeedList:
     dependencies:
@@ -430,6 +433,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Form:
     dependencies:
@@ -455,6 +459,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Input:
     dependencies:
@@ -480,6 +485,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/InputOTP:
     dependencies:
@@ -505,6 +511,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/LazyComponent:
     dependencies:
@@ -533,6 +540,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/List:
     dependencies:
@@ -561,6 +569,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Popover:
     dependencies:
@@ -604,6 +613,7 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+    publishDirectory: .publish
 
   apps/examples/RadioGroup:
     dependencies:
@@ -635,6 +645,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/ScrollCoordinator:
     dependencies:
@@ -663,6 +674,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/ScrollView:
     dependencies:
@@ -694,6 +706,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Sheet:
     dependencies:
@@ -728,6 +741,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Slider:
     dependencies:
@@ -759,6 +773,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Sortable:
     dependencies:
@@ -787,6 +802,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/SwipeAction:
     dependencies:
@@ -815,6 +831,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Swiper:
     dependencies:
@@ -846,6 +863,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Switch:
     dependencies:
@@ -886,6 +904,7 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+    publishDirectory: .publish
 
   apps/examples/TabGroup:
     dependencies:
@@ -917,6 +936,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Toast:
     dependencies:
@@ -945,6 +965,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/Tooltip:
     dependencies:
@@ -973,6 +994,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   apps/examples/ViewPager:
     dependencies:
@@ -1001,6 +1023,7 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+    publishDirectory: .publish
 
   luna/examples/luna-design-system:
     dependencies:

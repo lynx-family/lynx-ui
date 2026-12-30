@@ -26,6 +26,7 @@
     "build": "rspeedy build",
     "build:dev": "rspeedy build --mode=development",
     "dev": "rspeedy dev",
+    "prepack": "node ../../../tools/scripts/pack-example.mjs",
     "test": "vitest"
   },
   "dependencies": {
@@ -38,10 +39,11 @@
     "@lynx-js/react-rsbuild-plugin": "catalog:",
     "@lynx-js/rspeedy": "catalog:",
     "@lynx-js/types": "catalog:",
-    "@types/react": "catalog:",
-    "rsbuild-plugin-select-entry": "workspace:*"
+    "@types/react": "catalog:"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "directory": ".publish",
+    "linkDirectory": false
   }
 }

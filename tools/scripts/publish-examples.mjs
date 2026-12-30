@@ -41,7 +41,13 @@ const tag = tagIdx === -1 ? 'latest' : process.argv[tagIdx + 1]
 const failFast = process.argv.includes('--fail-fast')
 
 // Dirs to never copy into a published package
-const IGNORE_DIRS = new Set(['node_modules', 'dist', '.rspeedy', '.turbo'])
+const IGNORE_DIRS = new Set([
+  'node_modules',
+  'dist',
+  '.publish',
+  '.rspeedy',
+  '.turbo',
+])
 const IGNORE_FILES = new Set(['.DS_Store'])
 
 // Convert PascalCase/camelCase to kebab-case.
