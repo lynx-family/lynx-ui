@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 
-import { build } from 'esbuild'
+import { createRslib } from '@rslib/core'
 
 const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const stage = '.publish'
@@ -38,14 +38,22 @@ for (
 }
 
 // Inline repository helpers, leaving plugin imports for the consumer's installation.
-await build({
-  entryPoints: ['lynx.config.mjs'],
-  outfile: path.join(stage, 'lynx.config.mjs'),
-  bundle: true,
-  packages: 'external',
-  platform: 'node',
-  format: 'esm',
+const rslib = await createRslib({
+  config: {
+    source: { entry: { 'lynx.config': './lynx.config.mjs' } },
+    lib: [{
+      format: 'esm',
+      syntax: 'esnext',
+      autoExternal: { devDependencies: true },
+    }],
+    output: {
+      distPath: { root: stage },
+      cleanDistPath: false,
+      filename: { js: '[name].mjs' },
+    },
+  },
 })
+await rslib.build()
 
 // Keep the project's globs but drop tsc's expanded file list, including workspace typings.
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')

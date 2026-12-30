@@ -96,7 +96,6 @@
     "@vitest/eslint-plugin": "^1.1.24",
     "cspell": "^8.17.1",
     "dprint": "^0.48.0",
-    "esbuild": "0.28.0",
     "eslint": "^9.39.4",
     "eslint-import-resolver-typescript": "^3.7.0",
     "eslint-plugin-import": "^2.32.0",
