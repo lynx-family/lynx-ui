@@ -1740,6 +1740,9 @@ importers:
       '@lynx-js/luna-styles':
         specifier: workspace:*
         version: link:../../luna/packages/luna-styles
+      '@lynx-js/luna-tailwind':
+        specifier: workspace:*
+        version: link:../../luna/packages/luna-tailwind
       '@lynx-js/lynx-runtime':
         specifier: 0.0.3
         version: 0.0.3
