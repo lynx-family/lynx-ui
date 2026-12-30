@@ -238,3 +238,4 @@ apps/examples/scripts/packages/
 apps/examples/scripts/tmp
 
 .codex
+/apps/examples/*/.publish/

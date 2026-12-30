@@ -9,10 +9,20 @@
   },
   "license": "Apache-2.0",
   "type": "module",
+  "files": [
+    "LICENSE",
+    "CHANGELOG.md",
+    "dist/",
+    "**/*.tsx",
+    "**/*.ts",
+    "**/*.css",
+    "lynx.config.mjs"
+  ],
   "scripts": {
     "build": "rspeedy build",
     "build:dev": "rspeedy build --mode=development",
     "dev": "rspeedy dev",
+    "prepack": "node ../../../tools/scripts/pack-example.mjs",
     "test": "vitest"
   },
   "dependencies": {
@@ -20,10 +30,15 @@
     "clsx": "catalog:"
   },
   "devDependencies": {
+    "@lynx-js/qrcode-rsbuild-plugin": "catalog:",
     "@lynx-js/react-rsbuild-plugin": "catalog:",
     "@lynx-js/rspeedy": "catalog:",
     "@lynx-js/types": "catalog:",
     "@types/react": "catalog:",
     "vitest": "catalog:"
+  },
+  "publishConfig": {
+    "directory": ".publish",
+    "linkDirectory": false
   }
 }
