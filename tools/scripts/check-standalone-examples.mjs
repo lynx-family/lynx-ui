@@ -16,6 +16,9 @@ const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..',
 )
+const rootPackageManager = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+).packageManager
 
 function parseArgs(argv) {
   let baseRef = null
@@ -24,6 +27,9 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
+    if (arg === '--') {
+      continue
+    }
     if (arg === '--base' && argv[i + 1]) {
       baseRef = argv[i + 1]
       i += 1
@@ -216,6 +222,9 @@ function rewriteStandaloneManifest(projectDir, workspaceTarballs) {
 
   manifest.private = true
   delete manifest.publishConfig
+  if (typeof rootPackageManager === 'string' && rootPackageManager.length > 0) {
+    manifest.packageManager = rootPackageManager
+  }
 
   for (const section of ['dependencies', 'devDependencies']) {
     const deps = manifest[section]
