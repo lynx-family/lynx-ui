@@ -158,9 +158,24 @@ export function useSnap({
   const fitMeasuredMTRef = useMainThreadRef(false)
   const currentSnapIndex = useMainThreadRef<number>(initialSnap)
   const useUIKitMotion = useSheetUIKitMotion(iosUIKitMotion, side, !!surface)
-  const defaultPresenceTransition = useUIKitMotion
-    ? UIKIT_TRANSITION
-    : PRESENCE_TRANSITION
+  function canAnimateNativelyMT() {
+    'main thread'
+    return useUIKitMotion && typeof sheetMTRef.current?.animate === 'function'
+  }
+
+  function getSnapTransitionMT() {
+    'main thread'
+    return snapAnimation
+      ?? (canAnimateNativelyMT() ? UIKIT_TRANSITION : SNAP_TRANSITION)
+  }
+
+  function getPresenceTransitionMT(entering: boolean) {
+    'main thread'
+    const transition = entering ? enterAnimation : exitAnimation
+    return transition
+      ?? (canAnimateNativelyMT() ? UIKIT_TRANSITION : PRESENCE_TRANSITION)
+  }
+
   const {
     animateToMT,
     stopAnimationMT,
@@ -168,13 +183,13 @@ export function useSnap({
     resumeAnimationMT,
     retargetAnimationMT,
     renderDragMT,
-    cancelNativeMT,
+    syncNativeMoverMT,
     handleNativeStartMT,
     handleNativeCancelMT,
     ownsNativeTransformMT,
   } = useSheetAnimation(
     yRef,
-    snapAnimation ?? (useUIKitMotion ? UIKIT_TRANSITION : SNAP_TRANSITION),
+    getSnapTransitionMT,
     useUIKitMotion ? sheetMTRef : undefined,
   )
 
@@ -521,8 +536,7 @@ export function useSnap({
         'main thread'
         surfaceLifecycleMTRef.current?.settle()
       },
-      enterAnimation: enterAnimation ?? defaultPresenceTransition,
-      exitAnimation: exitAnimation ?? defaultPresenceTransition,
+      getPresenceTransitionMT,
       initialSnap,
       retargetAnimationMT,
     },
@@ -659,8 +673,7 @@ export function useSnap({
     ) {
       runOnBackground(warnMissingSheetAnimate)()
     }
-    // Retire the old element's fill before layout replaces the shared ref.
-    if (useUIKitMotion && sheetMTRef.current !== element) cancelNativeMT()
+    syncNativeMoverMT(element)
     setLayoutSheetMTRef(element, renderedStyleKey)
   }
 
@@ -872,9 +885,7 @@ export function useSnap({
       ? handleNativeCancelMT
       : undefined,
     ...surfaceLayout,
-    setSheetMTRef: hasFitSnapPoint || useUIKitMotion
-      ? setSheetMTRef
-      : setLayoutSheetMTRef,
+    setSheetMTRef,
     setSurfaceMTRef: hasFitSnapPoint
       ? setSurfaceMTRefWithFit
       : setLayoutSurfaceMTRef,

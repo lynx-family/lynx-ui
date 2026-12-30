@@ -83,8 +83,10 @@ async function setup() {
         getResolvedSnapPointValues,
         onSnapChangeMT,
         onSnapStartMT,
-        enterAnimation: { type: 'tween', duration: 400 },
-        exitAnimation: { type: 'tween', duration: 400 },
+        getPresenceTransitionMT: () => {
+          'main thread'
+          return { type: 'tween', duration: 400 }
+        },
         initialSnap: 0,
       },
     )

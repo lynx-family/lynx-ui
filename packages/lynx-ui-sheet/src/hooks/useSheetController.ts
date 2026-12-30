@@ -41,8 +41,7 @@ export interface SheetControllerAnimationDeps {
   onDraggingMT?: () => void
   onClosedBeforeEntryMT?: () => void
   onSettledMT?: () => void
-  enterAnimation: SheetTransition
-  exitAnimation: SheetTransition
+  getPresenceTransitionMT: (entering: boolean) => SheetTransition
   initialSnap: number
   retargetAnimationMT?: (value: number, complete: () => void) => boolean
 }
@@ -81,8 +80,7 @@ export function useSheetController(
     onDraggingMT,
     onClosedBeforeEntryMT,
     onSettledMT,
-    enterAnimation,
-    exitAnimation,
+    getPresenceTransitionMT,
     initialSnap,
     retargetAnimationMT,
   } = deps
@@ -187,7 +185,9 @@ export function useSheetController(
     }
 
     stopAnimationMT(opts?.animate === false ? undefined : 'animate')
-    const defaultConfig = opts?.isEntry ? enterAnimation : undefined
+    const defaultConfig = opts?.isEntry
+      ? getPresenceTransitionMT(true)
+      : undefined
 
     const clampedIndex = Math.max(0, Math.min(index, values.length - 1))
     // A new snap can interrupt the opening animation before presence reaches
@@ -288,7 +288,7 @@ export function useSheetController(
       yRef.current.jump(target)
       left()
     } else {
-      const config = opts?.animationConfig ?? exitAnimation
+      const config = opts?.animationConfig ?? getPresenceTransitionMT(false)
       animateToMT(
         target,
         () => {
@@ -398,7 +398,7 @@ export function useSheetController(
           left()
         }
       },
-      opts?.animationConfig ?? exitAnimation,
+      opts?.animationConfig ?? getPresenceTransitionMT(false),
     )
   }
 

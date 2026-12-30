@@ -60,7 +60,12 @@ Drag updates share one 80 ms window for the host to report an animation start.
 A snap gets a fresh window. If the host rejects the request or stays silent,
 commit the latest logical position and return control to layout, even when the
 finger is still. Cancel pending frame checks on confirmation or cleanup.
-Release the animation before replacing the moving element.
+A rerender can briefly detach and reattach the same native node. Preserve
+its animation across that rebind. Release the animation before a different
+node takes over or on the next frame if the node stays detached.
+
+Choose default transitions when the animation starts. If the attached element
+lacks `animate()`, use the standard springs for opening, snapping, and closing.
 
 ## Snap Start Rules
 

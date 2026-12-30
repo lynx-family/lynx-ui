@@ -105,7 +105,10 @@ async function setup(
     const writes = useMainThreadRef<string[]>([])
     const animation = useSheetAnimation(
       positionRef,
-      defaultConfig,
+      () => {
+        'main thread'
+        return defaultConfig
+      },
       useUIKit ? mover : undefined,
     )
 

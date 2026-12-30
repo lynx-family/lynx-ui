@@ -537,6 +537,132 @@ describe('Sheet local viewport calculations and resizing', () => {
     await expect(preMeasure.getY()).resolves.toBe(350)
   })
 
+  it('keeps native drag updates across a same-node ref rebind and releases a detached mover', async () => {
+    SystemInfo.platform = 'iOS'
+    SystemInfo.engineVersion = '4.6'
+    const { result } = renderHook(() => {
+      const snap = useSnap({
+        iosUIKitMotion: true,
+        snapPoints: [400, 600],
+        screenHeight: 800,
+        screenWidth: 400,
+      })
+      const calls = useMainThreadRef<string[]>([])
+      function attachMT() {
+        'main thread'
+        snap.setSheetMTRef({
+          element: 42,
+          setStyleProperties: () => undefined,
+          animate: () => {
+            calls.current.push('animate')
+            return {
+              cancel: () => {
+                calls.current.push('cancel')
+              },
+            }
+          },
+        } as unknown as MainThread.Element)
+      }
+      return {
+        dragMT: () => {
+          'main thread'
+          snap.setSurfaceMTRef(
+            {
+              setStyleProperties: () => undefined,
+            } as unknown as MainThread.Element,
+          )
+          attachMT()
+          snap.showMT({ animate: false })
+          snap.onDragStartMT()
+          snap.yRef.current.set(420)
+          snap.onNativeAnimationStartMT?.({
+            params: { animation_name: 'sheet-translation' },
+          } as MainThread.AnimationEvent)
+          snap.setSheetMTRef(null)
+          attachMT()
+          snap.yRef.current.set(460)
+        },
+        detachMT: () => {
+          'main thread'
+          snap.setSheetMTRef(null)
+        },
+        readMT: () => {
+          'main thread'
+          return calls.current.slice()
+        },
+      }
+    })
+    await runOnMainThread(result.current.dragMT)()
+    await advanceTimers(96)
+    expect(await runOnMainThread(result.current.readMT)()).toEqual([
+      'animate',
+      'animate',
+    ])
+    await runOnMainThread(result.current.detachMT)()
+    await advanceTimers(16)
+    expect(await runOnMainThread(result.current.readMT)()).toEqual([
+      'animate',
+      'animate',
+      'cancel',
+    ])
+  })
+
+  it('uses standard timings without element.animate and honors explicit transitions', async () => {
+    SystemInfo.platform = 'iOS'
+    SystemInfo.engineVersion = '4.6'
+    const sample = async (iosUIKitMotion: boolean, explicit: boolean) => {
+      const transition = explicit
+        ? { type: 'tween' as const, duration: 160 }
+        : undefined
+      const { result, unmount } = renderHook(() => {
+        const snap = useSnap({
+          iosUIKitMotion,
+          snapPoints: [400, 600],
+          screenHeight: 800,
+          screenWidth: 400,
+          enterAnimation: transition,
+          snapAnimation: transition,
+          exitAnimation: transition,
+        })
+        return {
+          snap,
+          attachMT: () => {
+            'main thread'
+            const element = {
+              setStyleProperties: () => undefined,
+            } as unknown as MainThread.Element
+            snap.setSurfaceMTRef(element)
+            snap.setSheetMTRef(element)
+          },
+          positionMT: () => {
+            'main thread'
+            return snap.yRef.current.get()
+          },
+        }
+      })
+      await runOnMainThread(result.current.attachMT)()
+      const positions: number[] = []
+      const record = async () => {
+        await advanceTimers(80)
+        positions.push(await runOnMainThread(result.current.positionMT)())
+        await advanceTimers(3000)
+      }
+      await runOnMainThread(result.current.snap.showMT)()
+      await record()
+      await runOnMainThread(result.current.snap.snapToMT)(1)
+      await record()
+      await runOnMainThread(result.current.snap.closeMT)()
+      await record()
+      unmount()
+      return positions
+    }
+    const standard = await sample(false, false)
+    const overridden = await sample(false, true)
+    expect(overridden).not.toEqual(standard)
+    expect(await sample(true, false)).toEqual(standard)
+    expect(await sample(true, true)).toEqual(overridden)
+  })
+
   it('retires native motion before replacing the moving element', async () => {
     SystemInfo.platform = 'iOS'
     SystemInfo.engineVersion = '4.6'

@@ -16,6 +16,15 @@ import {
 } from './sheetTranslation'
 import type { SheetDragSegment } from './sheetTranslation'
 import type { SheetTransition } from '../types'
+import { getNativeNodeKeyMT } from '../utils/styleSync'
+import type { NativeNodeKey } from '../utils/styleSync'
+
+interface NativeTransform {
+  nodeKey: NativeNodeKey
+  dragging: boolean
+  frame: number | null
+  detachFrame: number | null
+}
 
 interface SheetAnimation {
   value: number
@@ -28,12 +37,12 @@ interface SheetAnimation {
 /**
  * Own cancellation and resumption of the panel's main-thread animation.
  * @param position Logical panel position shared with layout and callbacks.
- * @param defaultConfig Transition for snaps without an explicit override.
+ * @param getDefaultConfigMT Resolve snap timing against the attached mover.
  * @param mover Attached bottom panel when UIKit motion is enabled.
  */
 export function useSheetAnimation(
   position: MainThreadRef<MotionValue<number>>,
-  defaultConfig: SheetTransition,
+  getDefaultConfigMT: () => SheetTransition,
   mover?: MainThreadRef<MainThread.Element | null>,
 ) {
   const animationMTRef = useMainThreadRef<SheetAnimation | null>(null)
@@ -41,9 +50,7 @@ export function useSheetAnimation(
   const nativeHandle = useMainThreadRef<
     ReturnType<MainThread.Element['animate']> | null
   >(null)
-  const nativeTransform = useMainThreadRef<
-    { frame: number | null, dragging: boolean } | null
-  >(null)
+  const nativeTransform = useMainThreadRef<NativeTransform | null>(null)
   const dragSegment = useMainThreadRef<SheetDragSegment | null>(null)
 
   function clearConfirmationMT() {
@@ -61,6 +68,9 @@ export function useSheetAnimation(
     const handle = nativeHandle.current
     if (active?.dragging) dragSegment.current = null
     clearConfirmationMT()
+    if (active && active.detachFrame !== null) {
+      cancelAnimationFrame(active.detachFrame)
+    }
     nativeTransform.current = null
     nativeHandle.current = null
     if (active && mover?.current && position.current) {
@@ -70,6 +80,31 @@ export function useSheetAnimation(
       })
     }
     handle?.cancel()
+  }
+
+  function syncNativeMoverMT(element: MainThread.Element | null) {
+    'main thread'
+    const active = nativeTransform.current
+    if (!active) return
+    // ReactLynx can detach and reattach the same node within a single commit.
+    if (active.detachFrame !== null) {
+      cancelAnimationFrame(active.detachFrame)
+      active.detachFrame = null
+    }
+    if (!element) {
+      active.detachFrame = requestAnimationFrame(() => {
+        'main thread'
+        if (nativeTransform.current !== active || active.detachFrame === null) {
+          return
+        }
+        active.detachFrame = null
+        cancelNativeMT()
+      })
+    } else if (
+      !mover || getNativeNodeKeyMT(element, active.nodeKey) !== active.nodeKey
+    ) {
+      cancelNativeMT()
+    }
   }
 
   function handleNativeStartMT(event: MainThread.AnimationEvent) {
@@ -87,10 +122,18 @@ export function useSheetAnimation(
     return nativeTransform.current !== null
   }
 
-  function awaitNativeStartMT(dragging: boolean) {
+  function awaitNativeStartMT(element: MainThread.Element, dragging: boolean) {
     'main thread'
     clearConfirmationMT()
-    const active = { dragging, frame: null as number | null }
+    const active: NativeTransform = {
+      nodeKey: getNativeNodeKeyMT(
+        element,
+        nativeTransform.current?.nodeKey ?? null,
+      ),
+      dragging,
+      frame: null,
+      detachFrame: null,
+    }
     nativeTransform.current = active
     const deadline = Date.now() + 80
     // A silent host can leave the finger still and layout's translation cached.
@@ -143,7 +186,7 @@ export function useSheetAnimation(
     // Retargeting every move must not restart the host confirmation timeout.
     // A release starts a separate animation and needs its own confirmation.
     if (settle || !nativeTransform.current?.dragging) {
-      awaitNativeStartMT(!settle)
+      awaitNativeStartMT(element, !settle)
     }
     try {
       nativeHandle.current = element.animate(
@@ -204,10 +247,10 @@ export function useSheetAnimation(
   ) {
     'main thread'
     const complete = onArrival
-    const config = options ?? defaultConfig
+    const config = options ?? getDefaultConfigMT()
     stopAnimationMT('animate')
     const mv = ensurePositionMT()
-    if (mover?.current) {
+    if (typeof mover?.current?.animate === 'function') {
       const frames = getSheetTranslationFrames(
         mv.get(),
         value,
@@ -301,7 +344,7 @@ export function useSheetAnimation(
   }
 
   return {
-    cancelNativeMT,
+    syncNativeMoverMT,
     renderDragMT,
     handleNativeStartMT,
     handleNativeCancelMT,
