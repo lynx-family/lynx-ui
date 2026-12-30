@@ -1,5 +1,11 @@
 # @lynx-js/lynx-ui-sheet
 
+## 3.146.1
+
+### Patch Changes
+
+- Fix a memory leak that kept detached Sheet elements alive after repeated open and close cycles. ([#437](https://github.com/lynx-family/lynx-ui/pull/437))
+
 ## 3.146.0
 
 ### Patch Changes

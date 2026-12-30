@@ -1,5 +1,12 @@
 # @lynx-js/lynx-ui-tab-group
 
+## 3.146.1
+
+### Patch Changes
+
+- Updated dependencies [[`4f9c2a8`](https://github.com/lynx-family/lynx-ui/commit/4f9c2a8682dab4c72ec4268a95b684cf57ff6086)]:
+  - @lynx-js/lynx-ui-scroll-view@3.146.1
+
 ## 3.146.0
 
 ### Patch Changes

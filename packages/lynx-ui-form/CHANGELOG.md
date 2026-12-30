@@ -1,5 +1,12 @@
 # @lynx-js/lynx-ui-form
 
+## 3.146.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @lynx-js/lynx-ui-input@3.146.1
+
 ## 3.144.0
 
 ### Patch Changes
