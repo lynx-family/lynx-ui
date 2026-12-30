@@ -19,10 +19,14 @@ const REQUIRED_SOURCE_TEST_EXCLUSIONS = [
   '!src/**/__tests__/**',
 ]
 
-const DISALLOWED_FILE_PATTERNS = [
-  /^tsconfig(?:\.[^/]+)?\.json$/u,
+const COMMON_DISALLOWED_FILE_PATTERNS = [
+  /^tsconfig\.[^/]+\.json$/u,
   /^docs(?:\/\*\*)?$/u,
   /^README_zh\.md$/u,
+]
+
+const LIBRARY_DISALLOWED_FILE_PATTERNS = [
+  /^tsconfig\.json$/u,
 ]
 
 function isFile(filePath) {
@@ -286,6 +290,11 @@ export function inspectPackageManifest(
 ) {
   const issues = []
   const normalizedRelPath = normalizePosixPath(packageRelPath)
+  const isExamplePackage = normalizedRelPath === 'apps/examples'
+    || normalizedRelPath.startsWith('apps/examples/')
+  const disallowedPatterns = isExamplePackage
+    ? COMMON_DISALLOWED_FILE_PATTERNS
+    : [...COMMON_DISALLOWED_FILE_PATTERNS, ...LIBRARY_DISALLOWED_FILE_PATTERNS]
 
   if (manifest.repository && typeof manifest.repository === 'object') {
     const repoDir = manifest.repository.directory
@@ -332,7 +341,7 @@ export function inspectPackageManifest(
 
     const normalizedEntry = normalizePosixPath(entry)
     if (
-      DISALLOWED_FILE_PATTERNS.some(pattern => pattern.test(normalizedEntry))
+      disallowedPatterns.some(pattern => pattern.test(normalizedEntry))
     ) {
       issues.push(
         `unneeded internal file "${entry}" must not be included in "files"`,
@@ -392,6 +401,16 @@ export function inspectPackageManifest(
     && !manifest.files.includes('SKILL.md')
   ) {
     issues.push('"files" must include "SKILL.md" when SKILL.md exists')
+  }
+
+  if (
+    isExamplePackage
+    && isFile(path.join(packageDir, 'tsconfig.json'))
+    && !manifest.files.includes('tsconfig.json')
+  ) {
+    issues.push(
+      '"files" must include "tsconfig.json" when tsconfig.json exists in an example package',
+    )
   }
 
   const includesSrc = manifest.files.some(entry => {

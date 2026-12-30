@@ -20,13 +20,13 @@
     "**/*.tsx",
     "**/*.ts",
     "**/*.css",
-    "lynx.config.mjs"
+    "lynx.config.mjs",
+    "tsconfig.json"
   ],
   "scripts": {
     "build": "rspeedy build",
     "build:dev": "rspeedy build --mode=development",
-    "dev": "rspeedy dev",
-    "test": "vitest"
+    "dev": "rspeedy dev"
   },
   "dependencies": {
     "@lynx-js/luna-styles": "workspace:*",
@@ -40,9 +40,11 @@
     "@lynx-js/react-rsbuild-plugin": "catalog:",
     "@lynx-js/rspeedy": "catalog:",
     "@lynx-js/tailwind-preset": "catalog:tailwind",
+    "@lynx-js/types": "catalog:",
     "@types/react": "catalog:",
     "rsbuild-plugin-tailwindcss": "catalog:tailwind",
-    "tailwindcss": "catalog:tailwind"
+    "tailwindcss": "catalog:tailwind",
+    "typescript": "catalog:"
   },
   "publishConfig": {
     "access": "public"

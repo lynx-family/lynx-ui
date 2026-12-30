@@ -250,6 +250,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Checkbox:
     dependencies:
@@ -272,9 +275,15 @@ importers:
       '@lynx-js/rspeedy':
         specifier: 'catalog:'
         version: 0.16.1(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@rspack/core@2.1.5(@swc/helpers@0.5.23))(core-js@3.47.0)(typescript@5.9.3)(webpack@5.106.2(postcss@8.5.14))
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Common:
     dependencies:
@@ -303,9 +312,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
-      rsbuild-plugin-select-entry:
-        specifier: workspace:*
-        version: link:../../../tools/rsbuild-plugin-select-entry
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/DeferredComponent:
     dependencies:
@@ -334,6 +343,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Dialog:
     dependencies:
@@ -365,6 +377,9 @@ importers:
       '@lynx-js/tailwind-preset':
         specifier: catalog:tailwind
         version: 0.5.0(tailwindcss@3.4.17)
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
@@ -374,6 +389,9 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Draggable:
     dependencies:
@@ -402,6 +420,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/FeedList:
     dependencies:
@@ -430,6 +451,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Form:
     dependencies:
@@ -452,9 +476,15 @@ importers:
       '@lynx-js/rspeedy':
         specifier: 'catalog:'
         version: 0.16.1(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@rspack/core@2.1.5(@swc/helpers@0.5.23))(core-js@3.47.0)(typescript@5.9.3)(webpack@5.106.2(postcss@8.5.14))
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Input:
     dependencies:
@@ -477,9 +507,15 @@ importers:
       '@lynx-js/rspeedy':
         specifier: 'catalog:'
         version: 0.16.1(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@rspack/core@2.1.5(@swc/helpers@0.5.23))(core-js@3.47.0)(typescript@5.9.3)(webpack@5.106.2(postcss@8.5.14))
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/InputOTP:
     dependencies:
@@ -502,9 +538,15 @@ importers:
       '@lynx-js/rspeedy':
         specifier: 'catalog:'
         version: 0.16.1(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@rspack/core@2.1.5(@swc/helpers@0.5.23))(core-js@3.47.0)(typescript@5.9.3)(webpack@5.106.2(postcss@8.5.14))
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/LazyComponent:
     dependencies:
@@ -533,6 +575,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/List:
     dependencies:
@@ -561,6 +606,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Popover:
     dependencies:
@@ -604,6 +652,9 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/RadioGroup:
     dependencies:
@@ -635,6 +686,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/ScrollCoordinator:
     dependencies:
@@ -663,6 +717,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/ScrollView:
     dependencies:
@@ -694,6 +751,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Sheet:
     dependencies:
@@ -728,6 +788,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Slider:
     dependencies:
@@ -759,6 +822,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Sortable:
     dependencies:
@@ -787,6 +853,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/SwipeAction:
     dependencies:
@@ -815,6 +884,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Swiper:
     dependencies:
@@ -846,6 +918,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Switch:
     dependencies:
@@ -877,6 +952,9 @@ importers:
       '@lynx-js/tailwind-preset':
         specifier: catalog:tailwind
         version: 0.5.0(tailwindcss@3.4.17)
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.1.0
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
@@ -886,6 +964,9 @@ importers:
       tailwindcss:
         specifier: catalog:tailwind
         version: 3.4.17
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/TabGroup:
     dependencies:
@@ -917,6 +998,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Toast:
     dependencies:
@@ -945,6 +1029,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/Tooltip:
     dependencies:
@@ -973,6 +1060,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/examples/ViewPager:
     dependencies:
@@ -1001,6 +1091,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.28
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   luna/examples/luna-design-system:
     dependencies:

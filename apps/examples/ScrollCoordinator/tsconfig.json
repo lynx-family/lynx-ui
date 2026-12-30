@@ -1,5 +1,31 @@
 {
-  "extends": "../tsconfig.json",
-  "include": ["."],
-  "exclude": ["dist", "node_modules"],
+  "compilerOptions": {
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": true,
+    "jsx": "preserve",
+    "jsxImportSource": "@lynx-js/react",
+    "lib": [
+      "ESNext",
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "target": "ESNext",
+    "types": [
+      "@lynx-js/types",
+      "@lynx-js/rspeedy/client",
+    ],
+    "verbatimModuleSyntax": true,
+  },
+  "include": [
+    ".",
+  ],
+  "exclude": [
+    "dist",
+    "node_modules",
+  ],
 }

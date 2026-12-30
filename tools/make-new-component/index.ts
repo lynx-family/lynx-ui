@@ -14,14 +14,6 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const TEMPLATE_DIR = path.join(__dirname, './template')
 const LYNX_UI_SRC = path.join(__dirname, '../../packages/lynx-ui/src')
-const EXAMPLES_TSCONFIG_PATH = path.join(
-  __dirname,
-  '../../apps/examples/tsconfig.json',
-)
-const EXAMPLES_PACKAGE_PATH = path.join(
-  __dirname,
-  '../../apps/examples/package.json',
-)
 
 // Add constants for fields that shouldn't be merged
 const PACKAGE_JSON_PRESERVE_FIELDS = [

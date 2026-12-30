@@ -95,6 +95,11 @@ Use this workflow to create, run, and review component examples.
    - When adding examples for an existing component, follow that component's
      established example patterns. For a new component, use examples from
      components with similar behavior and layouts as references.
+   - Keep each `apps/examples/<Component>` package self-contained so its
+     published `@lynx-example/lynx-ui-*` tarball can install, type-check, and
+     build standalone outside the monorepo (`lynx.config.mjs` and
+     `tsconfig.json` must not import or extend files outside the package
+     directory, and `files` must include `tsconfig.json`).
    - `@lynx-example/lynx-ui-*` packages are configured in a `fixed` Changesets
      group so they always release together at a single unified version; for an
      initial example package release, align its starting version with the
@@ -211,6 +216,7 @@ pnpm check:all
 - **`pnpm check:sherif`**: Lints `package.json` files for potential issues using Sherif.
 - **`pnpm check:exports`**: Verifies that `@lynx-js/lynx-ui` re-exports the expected public surface from included sub-packages.
 - **`pnpm check:package-files`**: Verifies publishable workspace package `files` arrays, required metadata, entry coverage, and source test exclusions.
+- **`pnpm check:standalone-examples`**: Packs `@lynx-example/lynx-ui-*` tarballs and verifies standalone install, `tsc -b --noEmit`, and `rspeedy build` outside the monorepo.
 - **`pnpm check:package-readmes`**: Verifies that every package under `packages/` has a `README_zh.md`.
 - **`pnpm spell`**: Runs CSpell to check for spelling errors.
 

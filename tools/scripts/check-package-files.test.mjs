@@ -372,3 +372,57 @@ test('inspectWorkspacePackageFiles ignores private packages and validates publis
   assert.deepEqual(result.checkedPackages, ['packages/public-pkg'])
   assert.deepEqual(result.failures, [])
 })
+
+test('allows and requires tsconfig.json in publishable example packages', (t) => {
+  const root = createTempDir(t)
+  const exampleDir = path.join(root, 'apps/examples/Button')
+  mkdirSync(path.join(exampleDir, 'Basic'), { recursive: true })
+  writeFileSync(path.join(exampleDir, 'Basic/index.tsx'), 'export {}\n')
+  writeFileSync(path.join(exampleDir, 'LICENSE'), 'Apache-2.0\n')
+  writeFileSync(path.join(exampleDir, 'lynx.config.mjs'), 'export default {}\n')
+  writeFileSync(path.join(exampleDir, 'tsconfig.json'), '{}\n')
+
+  const baseManifest = {
+    name: '@lynx-example/lynx-ui-button',
+    version: '0.0.1',
+    repository: {
+      type: 'git',
+      url: 'git+https://github.com/lynx-family/lynx-ui.git',
+      directory: 'apps/examples/Button',
+    },
+    files: [
+      'LICENSE',
+      'CHANGELOG.md',
+      'dist/',
+      '**/*.tsx',
+      '**/*.ts',
+      '**/*.css',
+      'lynx.config.mjs',
+      'tsconfig.json',
+    ],
+    publishConfig: {
+      access: 'public',
+    },
+  }
+
+  assert.deepEqual(
+    inspectPackageManifest(exampleDir, baseManifest, {
+      packageRelPath: 'apps/examples/Button',
+    }),
+    [],
+  )
+
+  const missingTsconfigIssues = inspectPackageManifest(
+    exampleDir,
+    {
+      ...baseManifest,
+      files: baseManifest.files.filter(entry => entry !== 'tsconfig.json'),
+    },
+    { packageRelPath: 'apps/examples/Button' },
+  )
+  assert.ok(
+    missingTsconfigIssues.includes(
+      '"files" must include "tsconfig.json" when tsconfig.json exists in an example package',
+    ),
+  )
+})

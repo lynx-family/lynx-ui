@@ -2,17 +2,49 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
-import { exampleConfig } from '../../../tools/configs/exampleConfig.mjs'
+import { pluginQRCode } from '@lynx-js/qrcode-rsbuild-plugin'
+import { pluginReactLynx } from '@lynx-js/react-rsbuild-plugin'
+import { defineConfig } from '@lynx-js/rspeedy'
 
-const defaultConfig = exampleConfig(
-  {
-    ViewPagerBasic: './Basic/index.tsx',
-    ViewPagerGallery: './Gallery/index.tsx',
-    ViewPagerAutoHeight: './AutoHeight/index.tsx',
-    ViewPagerDynamicHeight: './DynamicHeight/index.tsx',
-    ViewPagerNestedList: './NestedList/index.tsx',
-    ViewPagerShowcase: './Showcase/index.tsx',
+export default defineConfig({
+  environments: {
+    web: {},
+    lynx: {},
   },
-)
-
-export default defaultConfig
+  source: {
+    entry: {
+      ViewPagerBasic: './Basic/index.tsx',
+      ViewPagerGallery: './Gallery/index.tsx',
+      ViewPagerAutoHeight: './AutoHeight/index.tsx',
+      ViewPagerDynamicHeight: './DynamicHeight/index.tsx',
+      ViewPagerNestedList: './NestedList/index.tsx',
+      ViewPagerShowcase: './Showcase/index.tsx',
+    },
+  },
+  output: {
+    distPath: {
+      intermediate: '.rspeedy',
+      root: 'dist',
+    },
+    filename: '[name].[platform].bundle',
+  },
+  tools: {
+    rspack: {
+      resolve: {
+        mainFields: ['jsnext:source', 'lynx', 'module', 'browser'],
+      },
+    },
+  },
+  plugins: [
+    pluginQRCode({
+      schema(url) {
+        return `${url}?fullscreen=true&luna_theme=lunaris-dark&bar_color=0d0d0d&bg_color=0d0d0d`
+      },
+    }),
+    pluginReactLynx({
+      enableCSSSelector: true,
+      enableCSSInheritance: true,
+      enableNewGesture: true,
+    }),
+  ],
+})
